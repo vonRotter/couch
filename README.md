@@ -919,7 +919,8 @@ night match yours and crops grow while you are away.
   aloud, and the last page shows the farm animals' hearts.
 - **Fishing:** Grumbleton gives you a rod. Cast with B, wait for the bite (B), then reel in by
   pressing B in the green zone (C lets go); 16 fish by place and real time of day (river, pier, shore and the dive boat),
-  with a fish log of pictures.
+  with a fish log of pictures. The town pond south of the square is fresh water, not joined to the sea: it gives
+  the still-water river fish (minnow, carp, catfish, koi), never sea fish.
 - **Diving:** from the dive boat, swim a side-view sea: pick kelp and clams, open treasure chests and
   catch sea critters with a bubble net. Air never punishes; running out just pulls you up with your
   haul. Flippers and a big tank open the coral reef and the deep trench; a sea lamp opens a dark

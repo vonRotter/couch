@@ -16,11 +16,11 @@ import { MUSEUM_CRABS, SHELL_IDS } from './crabdata.js';
  * shape: fish, flat, puffer, squid, octopus, round, lantern.
  */
 export const FISH = {
-  minnow: { where: 'river', hours: [0, 24], rare: 0, sell: 15, color: 0x9ad0c8, color2: 0xd8f0e8, shape: 'fish', size: 0.5, speed: 0.9, zone: 0.3, hits: 2 },
+  minnow: { where: 'river', pond: true, hours: [0, 24], rare: 0, sell: 15, color: 0x9ad0c8, color2: 0xd8f0e8, shape: 'fish', size: 0.5, speed: 0.9, zone: 0.3, hits: 2 },
   trout: { where: 'river', hours: [5, 12], rare: 0, sell: 35, color: 0x8fa86a, color2: 0xff9fb0, shape: 'fish', size: 0.8, speed: 1.2, zone: 0.24, hits: 3 },
-  carp: { where: 'river', hours: [0, 24], rare: 1, sell: 40, color: 0xc89a4a, color2: 0xf0d090, shape: 'fish', size: 0.9, speed: 1.1, zone: 0.24, hits: 3 },
-  catfish: { where: 'river', hours: [19, 5], rare: 1, sell: 60, color: 0x6a6a7a, color2: 0xb0b0c0, shape: 'fish', size: 1.0, speed: 1.3, zone: 0.2, hits: 3, whiskers: true },
-  koi: { where: 'river', hours: [16, 20], rare: 2, sell: 150, color: 0xffffff, color2: 0xff6a3a, shape: 'fish', size: 0.9, speed: 1.6, zone: 0.16, hits: 4, spots: true },
+  carp: { where: 'river', pond: true, hours: [0, 24], rare: 1, sell: 40, color: 0xc89a4a, color2: 0xf0d090, shape: 'fish', size: 0.9, speed: 1.1, zone: 0.24, hits: 3 },
+  catfish: { where: 'river', pond: true, hours: [19, 5], rare: 1, sell: 60, color: 0x6a6a7a, color2: 0xb0b0c0, shape: 'fish', size: 1.0, speed: 1.3, zone: 0.2, hits: 3, whiskers: true },
+  koi: { where: 'river', pond: true, hours: [16, 20], rare: 2, sell: 150, color: 0xffffff, color2: 0xff6a3a, shape: 'fish', size: 0.9, speed: 1.6, zone: 0.16, hits: 4, spots: true },
   sardine: { where: 'pier', hours: [6, 18], rare: 0, sell: 15, color: 0x8fb8d8, color2: 0xe8f4ff, shape: 'fish', size: 0.5, speed: 1.0, zone: 0.3, hits: 2 },
   mackerel: { where: 'pier', hours: [0, 24], rare: 0, sell: 25, color: 0x3f7fa8, color2: 0xd8e8f0, shape: 'fish', size: 0.7, speed: 1.2, zone: 0.26, hits: 2, stripes: true },
   puffer: { where: 'pier', hours: [9, 17], rare: 1, sell: 55, color: 0xffd23f, color2: 0xfff3c0, shape: 'puffer', size: 0.7, speed: 1.4, zone: 0.22, hits: 3 },
@@ -119,7 +119,8 @@ export const inSeasonFish = (def, season = seasonOf(now())) => !def.seasons || d
 
 /** Choose a fish for a place, hour and season (rare ones are rare). */
 export function pickFish(where, hour, rand = Math.random, season = seasonOf(now())) {
-  const list = FISH_IDS.filter((id) => FISH[id].where === where && inHours(FISH[id], hour) && inSeasonFish(FISH[id], season));
+  // the town pond (not joined to the sea): the still-water river fish (pond: true), never sea fish (play-test: sardines)
+  const list = FISH_IDS.filter((id) => (FISH[id].where === where || (where === 'pond' && FISH[id].pond)) && inHours(FISH[id], hour) && inSeasonFish(FISH[id], season));
   const w = list.map((id) => [10, 5, 1.6][FISH[id].rare]);
   let r = rand() * w.reduce((a, b) => a + b, 0);
   for (let i = 0; i < list.length; i++) if ((r -= w[i]) <= 0) return list[i];

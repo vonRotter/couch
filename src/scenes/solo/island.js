@@ -32,6 +32,7 @@ import { Fishing } from './fishing.js';
 import { Cafe } from './cafe.js';
 import { DiveScene } from './dive.js';
 import { IslandMap, heightAt, slopeAt, riverDist, SEA_Y, DIVE_BOAT, CAFE, HOME, FIELD, BIN, MAILBOX, STORE, HALL, BRIDGE, ROCKFALL, BRANCHES, FINDS, PLACES, SPREAD, FERRY } from './map.js';
+import { POND } from './hopdata.js';
 import './strings12.js';
 import { Farm, tileAt, tileCenter, stageOf, minutesLeft, FIELDS, cropNight } from './farm.js';
 import { Homes, makeHomeMats } from './homes.js';
@@ -1968,7 +1969,7 @@ export class SoloIslandScene extends BaseScene {
     for (const d of [3.2, 4.4, 2.2, 1.4]) {
       const x = P.x + P.fx * d, z = P.z + P.fz * d;
       if (heightAt(x, z) > -0.55 || this.map.deckAt(x, z, st.bridge)) continue;
-      const where = z > 150 ? this.isle2.fishWhere(x, z) : deck?.boat ? 'boat' : riverDist(x, z) < 4 && z < 34 ? 'river' : 'pier';
+      const where = z > 150 ? this.isle2.fishWhere(x, z) : deck?.boat ? 'boat' : Math.hypot(x - POND.x, z - POND.z) < POND.r + 0.8 ? 'pond' : riverDist(x, z) < 4 && z < 34 ? 'river' : 'pier';
       return { where, x, z };
     }
     return null;
@@ -2054,7 +2055,7 @@ export class SoloIslandScene extends BaseScene {
     if (f) {
       const when = f.hours[0] === 0 && f.hours[1] === 24 ? t('isl.when.any') : t('isl.when.hours', { a: f.hours[0], b: f.hours[1] });
       const seasons = f.seasons ? ` · ${f.seasons.map((sn) => SEASON_ICON[sn]).join('')} ${esc(t('isl.log.seasons', { list: f.seasons.map((sn) => t(`isl.seasonIn.${sn}`)).join(t('isl.or')) }))}` : '';
-      info = `${got ? esc(cap(t(`isl.i.${id}`))) : esc(t('isl.log.unknown'))} · ${esc(t(`isl.where.${f.where}`))} · ${esc(when)}${nightOnly(id) ? ' 🌙' : ''}${seasons}${got ? ` · ${esc(t('isl.log.caughtN', { n: L[id] }))}` : ''}${f.rare === 2 ? ' · ★' : ''}`;
+      info = `${got ? esc(cap(t(`isl.i.${id}`))) : esc(t('isl.log.unknown'))} · ${esc(t(`isl.where.${f.pond ? 'riverPond' : f.where}`))} · ${esc(when)}${nightOnly(id) ? ' 🌙' : ''}${seasons}${got ? ` · ${esc(t('isl.log.caughtN', { n: L[id] }))}` : ''}${f.rare === 2 ? ' · ★' : ''}`;
     } else {
       // a night-only dive find (sea.js NIGHT_FINDS)
       info = `${got ? esc(cap(t(`isl.i.${id}`))) : esc(t('isl.log.unknown'))} · ${esc(t('isl.where.reef'))} · 🌙 ${esc(t('isl.log.nightOnly'))}${got ? ` · ${esc(t('isl.log.caughtN', { n: L[id] }))}` : ''}`;

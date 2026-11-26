@@ -15,7 +15,7 @@ addStrings({
     'isl.i.sushi': 'sushi', 'isl.i.seaweedSalad': 'seaweed salad', 'isl.i.tempura': 'shrimp tempura', 'isl.i.crabCake': 'crab cake',
     'isl.i.clamChowder': 'clam chowder', 'isl.i.strawberryShake': 'strawberry shake', 'isl.i.pumpkinPie': 'pumpkin pie', 'isl.i.seafoodPlatter': 'seafood platter',
     'isl.i.fish': 'any fish', 'isl.i.seafish': 'any sea fish',
-    'isl.where.river': 'river', 'isl.where.pier': 'sea, from the shore or the pier', 'isl.where.boat': 'from the dive boat', 'isl.where.reef': 'the reef (diving)',
+    'isl.where.river': 'river', 'isl.where.riverPond': 'river or the town pond', 'isl.where.pier': 'sea, from the shore or the pier', 'isl.where.boat': 'from the dive boat', 'isl.where.reef': 'the reef (diving)',
     'isl.when.any': 'any time', 'isl.when.hours': '{a}:00 to {b}:00',
     // fishing
     'isl.h.cast': '[B] cast your line', 'isl.h.log': '[B] open the fish log', 'isl.h.book': '[B] open the recipe book',
@@ -78,7 +78,7 @@ addStrings({
     'isl.i.sushi': 'sushi', 'isl.i.seaweedSalad': 'tangsalat', 'isl.i.tempura': 'reketempura', 'isl.i.crabCake': 'krabbekake',
     'isl.i.clamChowder': 'muslingsuppe', 'isl.i.strawberryShake': 'jordbærshake', 'isl.i.pumpkinPie': 'gresskarpai', 'isl.i.seafoodPlatter': 'sjømatfat',
     'isl.i.fish': 'en fisk', 'isl.i.seafish': 'en havfisk',
-    'isl.where.river': 'elva', 'isl.where.pier': 'havet, fra stranda eller brygga', 'isl.where.boat': 'fra dykkerbåten', 'isl.where.reef': 'korallrevet (dykking)',
+    'isl.where.river': 'elva', 'isl.where.riverPond': 'elva eller dammen i byen', 'isl.where.pier': 'havet, fra stranda eller brygga', 'isl.where.boat': 'fra dykkerbåten', 'isl.where.reef': 'korallrevet (dykking)',
     'isl.when.any': 'hele døgnet', 'isl.when.hours': 'kl. {a} til {b}',
     'isl.h.cast': '[B] kast ut snøret', 'isl.h.log': '[B] åpne fiskeboka', 'isl.h.book': '[B] åpne oppskriftsboka',
     'isl.fish.wait': 'Vent på napp ... ([B] sveiv inn)', 'isl.fish.bite': 'Napp! Trykk [B]!',
