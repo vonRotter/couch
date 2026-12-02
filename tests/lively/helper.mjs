@@ -22,6 +22,11 @@ export async function open({ width = 1280, height = 720, query = '' } = {}) {
   page.errors = [];
   page.on('console', (m) => { if (m.type() === 'error') page.errors.push(m.text()); });
   page.on('pageerror', (e) => page.errors.push(String(e && e.stack || e)));
+  // The look is pinned by the address: the owner's default look (core/gfx.js DEFAULT_LOOK: glow, living world, softer
+  // light), so every test sees what a child sees, and the automatic step-down (which depends on how fast this machine
+  // draws) never changes a test halfway. GFX=none runs a test with simple graphics; a test's own ?gfx= wins.
+  const look = process.env.GFX ?? 'glow,life,light';
+  if (look && !/[?&]gfx=/.test(query)) query += (query.includes('?') ? '&' : '?') + 'gfx=' + look;
   await page.goto(BASE + query);
   await page.waitForFunction(() => !!window.game && !!window.game.current, null, { timeout: 30000 });
   page.browser = browser;

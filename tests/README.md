@@ -20,6 +20,8 @@ Each file prints `PASS name` / `FAIL name: why` per test and exits with 1 if any
 
 - `ISLAND_URL` sets another address (default `http://localhost:5173/`).
 - `SHOTS_DIR=/some/folder` saves screenshots (named `lively-*.png`) there.
+- Every page opens with the default graphics look pinned by address (`?gfx=glow,life,light`); `GFX=none` runs with
+  simple graphics (`GFX=all`, or any list, also works), and a test's own `?gfx=` wins.
 - playwright is taken from `require('playwright')` (a global install), else the repo's `playwright-core`.
 
 ## What is where

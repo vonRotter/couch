@@ -2,7 +2,7 @@
 
 The owner wants to "push the graphics just a bit" and chooses from pictures. Four looks, each with its own switch,
 on the solo island first (core/gfx.js: the switches and the post-processing chain; solo/gfxlook.js: the island's
-side). Nothing changes for anyone until a look is switched on: `DEFAULT_LOOK` in core/gfx.js is all off.
+side). During the trial `DEFAULT_LOOK` in core/gfx.js was all off; the owner's choice is at the end of this log.
 
 ## Switches
 
@@ -10,7 +10,7 @@ side). Nothing changes for anyone until a look is switched on: `DEFAULT_LOOK` in
 - Tests and the comparison: `game.gfx.trial(['glow', 'mini'])`.
 - Players (per device, saved): Help me play > Graphics… (Simple graphics and each look). A choice there wins over
   `?gfx=`.
-- The default for everyone: `DEFAULT_LOOK` in core/gfx.js (all off for the trial).
+- The default for everyone: `DEFAULT_LOOK` in core/gfx.js (all off during the trial; now glow, life and light).
 
 ## The comparison
 
@@ -126,3 +126,13 @@ bloom mips on top, mini two blur passes. With both on they share one composer.
 Full suite (README command) on an untouched copy of the tree at bc11dd1 on its own dev server: every file passes.
 The four last games files (coop4, learning, solo, story) were cut off by a container restart (their dev server went
 away: ERR_CONNECTION_REFUSED) and were run again on the same copy.
+
+## The owner's choice (after the comparison page)
+
+- On for a new device: glow and colour, living world, softer light (`DEFAULT_LOOK`). The automatic step-down is now
+  live: a device that draws slowly in its first seconds on the island steps down to simple graphics by itself.
+- The miniature look stays an option in Help me play > Graphics, off until chosen.
+- The looks go on to the dive and to the Game Hall and the cottage next (the underwater round).
+- Tests: `tests/lively/helper.mjs` opens every page with `?gfx=glow,life,light` (the default look, pinned so the
+  step-down, which depends on the machine's speed, never changes a test); `GFX=none` runs a test with simple
+  graphics, and a test's own `?gfx=` wins. switches.test.mjs checks that a new device starts with the default look.

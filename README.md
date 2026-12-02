@@ -374,10 +374,11 @@ tokens, so they name what each player presses (their device, their remapping) an
   Pilots' stall tip and Rooftop Rush's signs. The farming steps and Bean Brigade's tips are once per save:
   turning tutorials on again does not replay them (Bean Brigade's battle menu has "Tips").
 
-### Graphics (a trial)
+### Graphics
 
-Four looks that can each be switched on, on the solo island first (the other scenes draw as before); all four
-are off until the owner picks (`DEFAULT_LOOK` in `src/core/gfx.js`):
+Four looks that can each be switched on, on the solo island first (the other scenes draw as before). The owner's
+choice after the trial (`DEFAULT_LOOK` in `src/core/gfx.js`): glow and colour, living world, and softer light are on
+for a new device; the miniature look is an option, off until chosen:
 
 - **Glow and colour**: lamps, lanterns, lit windows, the lighthouse lamp and beam, arcade screens and fireflies
   glow softly at night (the magic ball always), and a gentle colour grade follows the hour (warm morning, neutral
@@ -391,9 +392,10 @@ are off until the owner picks (`DEFAULT_LOOK` in `src/core/gfx.js`):
   sharp. Off in menus, panels and dialogs, in the Game Hall and the cottage, and with Strong outlines.
 
 Switches: Help me play > **Graphics…** (this device's choice: Simple graphics turns every look off), or the
-address for the trial: `?gfx=glow,life,light,mini` (any of them), `?gfx=all`, `?gfx=none`. A device that starts
+address (never saved): `?gfx=glow,life,light,mini` (any of them), `?gfx=all`, `?gfx=none`. A device that starts
 with looks on from the defaults and runs slowly in its first seconds on the island steps down to simple graphics
-by itself (once, with a toast). Reduce flashing stops the glow's slow breath and the fireflies' twinkle; name tags,
+by itself (once, with a toast). The tests pin the default look by address (`tests/lively/helper.mjs`; `GFX=none`
+for simple graphics), so the step-down never changes a test. Reduce flashing stops the glow's slow breath and the fireflies' twinkle; name tags,
 the HUD and every panel are page text and never blurred or tinted. `node tests/graphics/compare.mjs` takes the
 before/after screenshots (tests/graphics/LOG.md has what each look does and costs).
 
@@ -1574,7 +1576,7 @@ src/
     passport-strings.js  its text (skills, genres, the read-aloud genre cards, trials), English and Norwegian
     parentpage.js    the parent page behind a hold (play time, genres, skills, help taken, skips)
     outline.js       strong outlines: markA11y(model, kind), refreshOutlines(scene, on)
-    gfx.js           the graphics trial's switches (?gfx=, Help me play > Graphics, simple graphics, the automatic
+    gfx.js           the graphics looks' switches (?gfx=, Help me play > Graphics, simple graphics, the automatic
                      step-down) and post-processing (bloom on marked glowing things, colour grade, tilt-shift)
     roster.js        joined players, colors, hats, saved star count
     character.js     the shared bean buddy (squash/stretch, blink, hats)

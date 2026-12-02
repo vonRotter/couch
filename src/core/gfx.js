@@ -22,8 +22,9 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 // screen as before.
 
 export const EFFECTS = ['glow', 'life', 'light', 'mini'];
-// What a device starts with before anyone chooses (the owner's choice after the trial: tests/graphics/LOG.md).
-export const DEFAULT_LOOK = Object.freeze({ glow: false, life: false, light: false, mini: false });
+// What a device starts with before anyone chooses: the owner's choice after the trial (tests/graphics/LOG.md) is glow,
+// living world and softer light on, the miniature look an option in Help me play > Graphics.
+export const DEFAULT_LOOK = Object.freeze({ glow: true, life: true, light: true, mini: false });
 const KEY = 'couch.gfx';
 // the automatic step-down: after WARM seconds on an opted-in scene, FRAMES frames; a median slower than SLOW_MS
 const WARM = 2.5, FRAMES = 90, SLOW_MS = 40;

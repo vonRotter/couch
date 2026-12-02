@@ -161,6 +161,7 @@ await test('the Help me play Graphics page switches the looks (English and Norwe
     const row = M.el.querySelector('.assist-row.gfx')?.textContent;
     M.openGfx();
     const html = M.el.textContent;
+    const glow0 = window.game.gfx.on.glow; // on by default (DEFAULT_LOOK)
     M.gIndex = 1; M.changeGfx('glow');
     const glow = window.game.gfx.on.glow;
     M.render();
@@ -168,11 +169,12 @@ await test('the Help me play Graphics page switches the looks (English and Norwe
     M.changeGfx('simple');
     const simple = window.game.gfx.simple;
     M.changeGfx('simple');
-    return { row, html, glow, after, simple, back: window.game.gfx.on, saved: localStorage.getItem('couch.gfx') };
+    return { row, html, glow0, glow, after, simple, back: window.game.gfx.on, saved: localStorage.getItem('couch.gfx') };
   });
   assert(r.row?.includes('Graphics'), 'a Graphics row ' + r.row);
   for (const w of ['Simple graphics', 'Glow and colour', 'Living world', 'Softer light', 'Miniature look']) assert(r.html.includes(w), w + ' in ' + r.html);
-  assert(r.glow && /on/.test(r.after) && r.simple && r.back.glow, JSON.stringify(r));
+  // a new device starts with glow on; the row switches it off (and shows it), simple graphics and back keep that choice
+  assert(r.glow0 && !r.glow && /off/.test(r.after) && r.simple && !r.back.glow && r.back.life && r.back.light, JSON.stringify(r));
   assert(!/gfx\.|assist\.gfx/.test(r.html), 'no raw keys');
   await page.evaluate(() => { window.game.toggleLanguage(); window.game.assistMenu.render(); });
   const no = await page.evaluate(() => window.game.assistMenu.el.textContent);
@@ -187,7 +189,10 @@ await test('a slow start steps down to simple graphics once (only from the defau
   const r = await page.evaluate(() => {
     const g = window.game.gfx;
     localStorage.removeItem('couch.gfx');
+    const prev = g.defaults;
     g.url = null; g.watch = null;
+    // a device that never chose and has no address starts with the owner's default look (core/gfx.js DEFAULT_LOOK)
+    const fresh = { ...g.on };
     g.defaults = { glow: true, life: true, light: true, mini: true };
     const fast = g.judge(Array(90).fill(17));
     const onFast = g.on.glow;
@@ -199,7 +204,8 @@ await test('a slow start steps down to simple graphics once (only from the defau
     out.chosen = g.watch;
     g.watch = null; g.trial(['glow']); g.measure(g.on);
     out.url = g.watch;
-    g.defaults = { glow: false, life: false, light: false, mini: false };
+    g.defaults = prev;
+    out.fresh = fresh;
     return out;
   });
   // the toast (the island queues its pop-ups: toasts.js)
@@ -207,6 +213,7 @@ await test('a slow start steps down to simple graphics once (only from the defau
   for (let i = 0; i < 12 && !toast; i++) { await sim(page, 0.5); toast = await page.evaluate(() => document.body.textContent.includes('this device seemed slow')); }
   assert(!r.fast && r.onFast && r.slow && r.simple && r.saved.simple && r.saved.auto && toast, JSON.stringify({ ...r, toast }));
   assert(r.chosen === null && r.url === null, 'no measuring after a choice or with ?gfx= ' + JSON.stringify(r));
+  assert(r.fresh.glow && r.fresh.life && r.fresh.light && !r.fresh.mini, 'a new device: glow, living world and softer light on, the miniature look off ' + JSON.stringify(r.fresh));
   assert(!page.errors.length, page.errors.join('\n'));
 });
 
