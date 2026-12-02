@@ -3,6 +3,7 @@
 // Writes <spot>-<look>.png and index.html (a grid per spot, relative image paths) to GFX_DIR.
 //   node tests/graphics/compare.mjs            the screenshots and the page
 //   node tests/graphics/compare.mjs --cost     also the relative cost: ms per frame per look (1280x720, scale 1)
+//   node tests/graphics/compare.mjs --cost-only   only the cost (nothing else running: the numbers are noisy otherwise)
 //   ONLY=square,beach LOOKS=now,glow           a part of it
 // The page's game loop is stopped while shooting (each look draws the same frozen moment).
 import { createRequire } from 'module';
@@ -16,7 +17,8 @@ let pw;
 try { pw = require('playwright'); } catch { pw = require('playwright-core'); }
 
 const OUT = process.env.GFX_DIR || path.join(os.tmpdir(), 'couch-gfx');
-const COST = process.argv.includes('--cost');
+const COST = process.argv.includes('--cost') || process.argv.includes('--cost-only');
+const COST_ONLY = process.argv.includes('--cost-only'); // no screenshots, no page: only the numbers (cost.json)
 const LOOKS = [
   ['now', []], ['glow', ['glow']], ['life', ['life']], ['light', ['light']], ['mini', ['mini']],
   ['all', ['glow', 'life', 'light', 'mini']],
@@ -137,7 +139,8 @@ fs.mkdirSync(OUT, { recursive: true });
 const only = process.env.ONLY ? process.env.ONLY.split(',') : null;
 const spots = SPOTS.filter((s) => !only || only.includes(s.id));
 const meta = [];
-const page = await openPage(2);
+const page = COST_ONLY ? null : await openPage(2);
+if (page) {
 await startIsland(page, { time: at(...spots[0].days[0], 10), save: (S) => { S.unlocks.greenhouse = true; S.unlocks.barn = true; S.unlocks.bridge = true; } });
 for (const spot of spots) {
   // a fresh start per spot (the stopped loop and the frozen moment are per page): reload and open the island again
@@ -160,6 +163,7 @@ for (const spot of spots) {
 }
 if (page.errors.length) console.log('console errors:\n' + page.errors.join('\n'));
 await page.browser.close();
+}
 
 let costs = null;
 if (COST) {
@@ -180,9 +184,15 @@ if (COST) {
   await cp.browser.close();
   fs.writeFileSync(path.join(OUT, 'cost.json'), JSON.stringify(costs, null, 1));
 }
-
 // the page: one grid per spot, "now" first
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const costLine = (costs) => `<p>Relative cost (software rendering, 1280×720, ms per frame; only the ratios mean anything): ${Object.entries(costs).map(([s, c]) => `${esc(s)}: ${Object.entries(c).map(([k, v]) => `${esc(LOOK_NAME[k])} ${v.toFixed(0)}`).join(', ')}`).join(' · ')}</p>`;
+if (COST_ONLY) {
+  // an existing page gets the new numbers in place of its old ones
+  const file = path.join(OUT, 'index.html');
+  if (fs.existsSync(file)) fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/<p>Relative cost[^]*?<\/p>/, costLine(costs)));
+  process.exit(0);
+}
 const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Graphics trial</title>
 <style>
@@ -198,10 +208,10 @@ a { color: inherit; }
 </style></head><body>
 <h1>Graphics trial: the solo island</h1>
 <p>The same frozen moment and camera per spot: now (every look off), each look alone, and all four. 1280×720 at device scale 2. Click a picture for full size.</p>
-${costs ? `<p>Relative cost (software rendering, 1280×720, ms per frame; only the ratios mean anything): ${Object.entries(costs).map(([s, c]) => `${esc(s)}: ${Object.entries(c).map(([k, v]) => `${esc(LOOK_NAME[k])} ${v.toFixed(0)}`).join(', ')}`).join(' · ')}</p>` : ''}
+${costs ? costLine(costs) : ''}
 ${meta.map(({ spot, info, shots }) => `<h2>${esc(spot.name)}</h2><p>${esc(info.day.join('-'))} ${String(Math.floor(info.hour)).padStart(2, '0')}:${String(Math.round((info.hour % 1) * 60)).padStart(2, '0')} · ${esc(info.season)}${info.rainy ? ' · rainy' : ''}</p>
 <div class="grid">${shots.map((s) => `<figure><a href="${s.file}"><img src="${s.file}" alt="${esc(spot.name)}: ${esc(LOOK_NAME[s.k])}" loading="lazy"></a><figcaption>${esc(LOOK_NAME[s.k])}<br><small>${esc(LOOK_NOTE[s.k])}</small></figcaption></figure>`).join('')}</div>`).join('\n')}
 </body></html>`;
 fs.writeFileSync(path.join(OUT, 'index.html'), html);
 console.log(`\n${path.join(OUT, 'index.html')}`);
-process.exit(page.errors.length ? 1 : 0);
+process.exit(page?.errors.length ? 1 : 0);

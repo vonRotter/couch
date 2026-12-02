@@ -8,6 +8,9 @@ side). Nothing changes for anyone until a look is switched on: `DEFAULT_LOOK` in
 
 - Address (the trial, never saved): `?gfx=glow,life,light,mini` (any of them), `?gfx=all`, `?gfx=none`.
 - Tests and the comparison: `game.gfx.trial(['glow', 'mini'])`.
+- Players (per device, saved): Help me play > Graphics… (Simple graphics and each look). A choice there wins over
+  `?gfx=`.
+- The default for everyone: `DEFAULT_LOOK` in core/gfx.js (all off for the trial).
 
 ## The comparison
 
@@ -15,7 +18,7 @@ side). Nothing changes for anyone until a look is switched on: `DEFAULT_LOOK` in
 beach on a summer day, the lighthouse on an autumn evening, the cottage on a winter night, a close shot of the bean
 with Aunt Hazel), each frozen (the game loop stops) and shot with now / each look alone / all four, 1280x720 at
 device scale 2, plus `index.html` (a grid per spot). `--cost` adds ms per frame per look (SwiftShader, 1280x720,
-scale 1: relative only).
+scale 1: relative only); `--cost-only` measures without shooting and puts the new numbers in an existing page.
 
 ## Steps
 
@@ -71,3 +74,55 @@ scale 1: relative only).
 7. Tests: tests/graphics/switches.test.mjs (7 tests). Note for test writers: in SwiftShader a 1280x720 frame with
    the looks on takes about a second of GPU time, the rAF loop queues frames faster than that, and a screenshot then
    waits for the queue: the test pauses the loop for its screenshots (and gives a panel over the island 120 s).
+
+## Relative cost
+
+SwiftShader (software rendering) at 1280x720, scale 1, ms per frame with the loop stopped (each frame read back),
+the same frozen moment per look. Only the ratios mean anything; a real GPU is far faster, and full-screen passes cost
+relatively more in software than on a GPU. Measured with `--cost-only` on a nearly quiet machine:
+
+| look | square (spring morning) | lighthouse (autumn evening) |
+| --- | --- | --- |
+| now (all off) | 367 ms (1.0x) | 256 ms (1.0x) |
+| glow and colour | 644 ms (1.8x) | 558 ms (2.2x) |
+| living world | 336 ms (0.9x) | 254 ms (1.0x) |
+| softer light | 352 ms (1.0x) | 268 ms (1.05x) |
+| miniature look | 829 ms (2.3x) | 734 ms (2.9x) |
+| all four | 923 ms (2.5x) | 1211 ms (4.7x) |
+
+Two noisier runs (the suite, or another tree's tests, running beside it) gave the same order: living world and
+softer light within noise of now, glow about 1.8-2x, mini about 2.2-2.4x, all four 2.4-3.8x. Most of the glow and
+mini cost is the composer itself (a full-size half-float target with 4x MSAA, then full-screen passes); glow adds the
+bloom mips on top, mini two blur passes. With both on they share one composer.
+
+## What the pictures show
+
+- Glow and colour: the clearest gain. The lighthouse in the evening: the lamp, the beam and the windows glow, the
+  golden grade warms the whole picture; the cottage on a winter night: windows and lamps glow, the snow stays white.
+  By day only the grade and the Zip-Zap's tip change. The lamp beside the cottage spreads a warm halo over the edge
+  of the snowy roof (bright, not blown out). The beam is strong with every look on.
+- Softer light: subtle. Shadow edges soften, the contact patches sit trees, benches, fences and the bean on the
+  ground (best in the square and the cottage); the rim is a faint light edge on the bean and Aunt Hazel in the close
+  shot.
+- Living world: in stills only the water shows (a white foam line along the beach and the lighthouse's curve, a few
+  glints); the sway, the firefly twinkle and the tumbling leaves need a live look (`?gfx=life`).
+- Miniature look: lovely in the close shot (the bean and Aunt Hazel sharp, the square soft behind them). Too much at
+  a distance: at the lighthouse the lamp and the top of the tower go soft, and on the beach the ship's mast smears
+  into streaks and the gulls vanish. The name tags stay sharp (page text).
+- The HUD, toasts and name tags are the same in every look. (A toast shown in one shot and not another is the
+  toast's own timing, not the look.)
+
+## Recommendations
+
+1. Glow and colour: keep. The best look-per-cost; consider making it the default where the device copes (the
+   step-down then catches slow ones).
+2. Softer light: keep, and it can be on by default: it costs nothing measurable and grounds the props.
+3. Living world: keep, on by default: no measurable cost, the foam reads well; check the sway live first.
+4. Miniature look: keep as an option, off by default. It is the most expensive and blurs landmarks at the top of
+   the screen; if wanted on by default, halve the blur (2.4 px to about 1.2) or widen the sharp band.
+
+## Suites
+
+Full suite (README command) on an untouched copy of the tree at bc11dd1 on its own dev server: every file passes.
+The four last games files (coop4, learning, solo, story) were cut off by a container restart (their dev server went
+away: ERR_CONNECTION_REFUSED) and were run again on the same copy.

@@ -99,7 +99,7 @@ Each file prints `PASS name` / `FAIL name: why` per test and exits with 1 if any
   (only from the defaults, with a toast), and with every look on a puzzle lock, Rock Patrol (clipping), a game and the
   shared island still draw. Its screenshots pause the game loop (a frame with the looks on takes about a second in
   software rendering). `tests/graphics/compare.mjs` is not a test: the before/after screenshots for the owner
-  (`GFX_DIR`, `--cost`, `ONLY`, `LOOKS`; see tests/graphics/LOG.md).
+  (`GFX_DIR`, `--cost`, `--cost-only`, `ONLY`, `LOOKS`; see tests/graphics/LOG.md).
 - `tests/lively/*.test.mjs`: the "livelier island" round (Today board and tomorrow hooks, villagers' own lives,
   rare events and the mystery, music and ambience, Pip's robot, old saves, and the density budget, with a weekend-only
   visitor's overdue arrivals).
