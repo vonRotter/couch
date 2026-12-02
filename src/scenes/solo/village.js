@@ -8,6 +8,7 @@ import { mesh, box, sph, cyl, cone } from './models.js';
 import { EVERYDAY } from './strings14.js';
 import { rv } from './today.js';
 import { SOCIAL, socialTasks, memOf } from './social.js';
+import { askedBy, growsNow, standIn } from './asks.js';
 
 // The villagers' own lives (the "livelier island" round, part 2), within the owner's budget:
 // - Conversations: one at a time, one to three a day (morning, afternoon, evening slots by date), started near
@@ -205,7 +206,27 @@ export class Village {
       return s.p > s.g ? 'pip' : s.g > s.p ? 'grum' : 'tie';
     }
     if (D.id === 'pumpkin') return D.water.length >= 3 ? 'gold' : D.water.length >= 1 ? 'silver' : 'bronze';
-    return D.flavor || 'plain';
+    // a flavour with its own lines (strawberry, carrot, plain), else a stand-in crop of the season: "fresh" (asks.js)
+    const f = D.flavor || 'plain';
+    return f === 'plain' || t(`vd.cake.news.${f}`) !== `vd.cake.news.${f}` ? f : 'fresh';
+  }
+
+  /**
+   * The cake's two crops to pick from: a strawberry and a carrot, each swapped for one that grows now if it cannot, or if
+   * a villager's open request already asks for it (asks.js). Saved with the drama, so they stay.
+   */
+  cakeCrops(D) {
+    if (Array.isArray(D.crops)) return D.crops;
+    const S = this.S, others = askedBy(S, { open: true }), out = [];
+    for (const c of ['strawberry', 'carrot']) out.push(growsNow(S, c) && !others[c] && !out.includes(c) ? c : standIn(S, c, { others, exclude: [...out, 'strawberry', 'carrot'], strict: true }));
+    D.crops = out;
+    return out;
+  }
+
+  /** A builder would ask this villager's help with wood when you talk (asks.js counts it as their ask). */
+  asksWood(id) {
+    const P = this.S.village?.proj, di = dayIndex();
+    return !!P && PROJECTS[P.id]?.who === id && !P.help && (P.askedDay == null || di - P.askedDay >= ASK_EVERY) && P.stage < 3 && P.stage >= 0;
   }
 
   /** The Today board's things from the villagers. */
@@ -298,9 +319,10 @@ export class Village {
         last.onChoice = (i) => { D.side = i === 0 ? id : 'fair'; host.say([{ who: id, key: i === 0 ? 'vd.rivalry.picked' : 'vd.rivalry.fair' }], done); host.markDirty(); };
       } else if (SOCIAL[D.id]?.choice) SOCIAL[D.id].choice(D, id, st, last, this, done);
       else if (D.id === 'cake' && st === 'start' && !D.flavor) {
-        last.choices = ['vd.cake.pick.strawberry', 'vd.cake.pick.carrot', 'vd.cake.pick.plain'];
+        const crops = this.cakeCrops(D), pick = (c) => (t(`vd.cake.pick.${c}`) !== `vd.cake.pick.${c}` ? `vd.cake.pick.${c}` : `isl.i.${c}`);
+        last.choices = [...crops.map(pick), 'vd.cake.pick.plain'];
         last.onChoice = (i) => {
-          const f = ['strawberry', 'carrot', 'plain'][i];
+          const f = [...crops, 'plain'][i];
           if (f === 'plain') { D.flavor = 'plain'; host.say([{ who: id, key: 'vd.cake.plain' }], done); return; }
           if (take(this.S, f, 1)) { D.flavor = f; host.addPts(id, 4); host.say([{ who: id, key: 'vd.cake.got' }], done); } else { D.told[`${id}:${st}`] = false; host.say([{ who: id, key: 'vd.cake.need' }], done); }
           host.markDirty();
@@ -314,7 +336,7 @@ export class Village {
     // the builder asks for wood
     const P = V.proj;
     // (while it runs and nobody helped yet; after "Not now" they ask again every third day, not daily)
-    if (P && PROJECTS[P.id].who === id && !P.help && (P.askedDay == null || di - P.askedDay >= ASK_EVERY) && P.stage < 3 && P.stage >= 0) {
+    if (this.asksWood(id)) {
       P.askedDay = di;
       host.say([{ who: id, key: 'vp.ask', vars: { thing: t(`vp.thing.${P.id}`) }, choices: ['vp.give', 'vp.later'], onChoice: (i) => {
         if (i !== 0) { host.say([{ who: id, key: 'vp.ok' }], done); return; }

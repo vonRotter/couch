@@ -52,7 +52,13 @@ Each file prints `PASS name` / `FAIL name: why` per test and exits with 1 if any
   journal's eight tabs and the map (no raw keys), fishing, the café (cook, serve, the summary), a hop trail (the
   countdown, a fall, the bell), the museum, the trophy shelf, a winter week and the sled. `save`: the round trip over
   a page reload, a minimal old save, a profile with no island yet, and every panel in English and Norwegian with no
-  raw text keys.
+  raw text keys. `asks` (the villagers' asks, `solo/asks.js`): two simulated fortnights (an autumn and a spring start,
+  an eager child who talks to everyone every day and brings what can be grown) print the radishes asked and the most
+  asks one villager had at once; an autumn start never asks for lettuce outdoors and the stand-in holds in winter, one
+  ask shown per villager (never a request and a little task at once), first requests one a day in the first week, at
+  most 4 radishes and no crop asked by more than two villagers, an old save's open lettuce request fixed on load, the
+  task list and the "!" (a story step first, a little task waits for a request), Rosa's in-season ask in English and
+  Norwegian with no raw keys. `ASKS.md` is its work log.
 - `tests/keepsolo/keepsolo.test.mjs`: Pillow Keep Solo from the island's keep door: the hero picker and the starting
   kit, the gate and the first floor, the tutorial's card and all five steps each at its moment, a fight, the bag
   (pick up, wear, drag and drop with the mouse, a potion onto the belt, drinking), a locked door and its key,

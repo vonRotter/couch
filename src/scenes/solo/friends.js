@@ -149,7 +149,8 @@ export class FriendsBook {
     const ev = def.events[st.ev];
     if (ev) return h >= ev.at ? t('isl.fb.eventNow') : t('isl.fb.event', { n: ev.at });
     const nq = def.quests[st.q];
-    if (nq) return h >= (nq.minHearts || 0) ? t('isl.fb.askNow') : t('isl.fb.ask', { n: nq.minHearts || 0 });
+    // (a request that waits behind another ask, or for tomorrow in a new island's first week: asks.js)
+    if (nq) return h >= (nq.minHearts || 0) ? t(host.asks?.requestDue(id) && host.asks.mine(id, 'request') ? 'isl.fb.askNow' : 'isl.fb.askSoon') : t('isl.fb.ask', { n: nq.minHearts || 0 });
     return h >= MAX_HEARTS ? t('isl.fb.best') : t('isl.fb.nothing');
   }
 

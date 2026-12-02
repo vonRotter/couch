@@ -32,6 +32,7 @@ import { Fishing } from './fishing.js';
 import { Cafe } from './cafe.js';
 import { DiveScene } from './dive.js';
 import { IslandMap, heightAt, slopeAt, riverDist, SEA_Y, DIVE_BOAT, CAFE, HOME, FIELD, BIN, MAILBOX, STORE, HALL, BRIDGE, ROCKFALL, BRANCHES, FINDS, PLACES, SPREAD, FERRY } from './map.js';
+import { POND } from './hopdata.js';
 import './strings12.js';
 import { Farm, tileAt, tileCenter, stageOf, minutesLeft, FIELDS, cropNight } from './farm.js';
 import { Homes, makeHomeMats } from './homes.js';
@@ -55,6 +56,7 @@ import { Isle2 } from './isle2.js';
 import { Photo } from './photo.js';
 import { Tournament } from './contest.js';
 import { Story } from './story.js';
+import { Asks, askList } from './asks.js';
 import { LightTop } from './lighttop.js';
 import { mesh, box, sph, makeDeco, makeBranch, makeSign } from './models.js';
 import { Hops } from './hops.js';
@@ -217,6 +219,8 @@ export class SoloIslandScene extends BaseScene {
     this.save = loadIsland(game.roster);
     const S = this.save;
     if (!S.intro && S.born === undefined) S.born = dayIndex(); // (a new island: its first days are quieter: calendar.js newcomer)
+    this.asks = new Asks(this); // what villagers ask: one ask each at a time, crops that grow now (asks.js)
+    this.asks.fixOld(); // (an old save's open request with a crop that cannot grow now gets its stand-in)
     this.lock = new EventLock(this); // a coming event saved for later (lock.js): first, so today's calendar knows what plays late
     this.lock.prepare(now());
 
@@ -724,7 +728,7 @@ export class SoloIslandScene extends BaseScene {
       S.intro = true;
       npcState(S, 'hazel').met = true;
       npcState(S, 'pip').met = true;
-      S.quests.hazel = { n: 0 };
+      this.asks.give('hazel', 0); // (her radish job: the new island's first request of the day, asks.js)
       this.selectItem('zipzap');
       if (skipSteps) this.skipFarmSteps(ask);
       else this.setTut(1);
@@ -802,7 +806,8 @@ export class SoloIslandScene extends BaseScene {
     const out = [];
     if (S.intro && S.tut >= 1 && S.tut <= 7) out.push(t(`isl.tut.${S.tut}`));
     if (S.mail.length) out.push(t('isl.task.mail'));
-    for (const [id, q] of Object.entries(S.quests)) out.push(id === 'hazel' && NPCS.hazel.quests[q.n]?.reward?.unlock === 'greenhouse' ? t('gh.task.quest', { text: this.questText(id, q.n) }) : this.questText(id, q.n));
+    // a villager's request shows while it is their one ask (asks.js: a story or farming step for them comes first)
+    for (const [id, q] of Object.entries(S.quests)) if (this.asks.shown(id) === 'request') out.push(id === 'hazel' && NPCS.hazel.quests[q.n]?.reward?.unlock === 'greenhouse' ? t('gh.task.quest', { text: this.questText(id, q.n) }) : this.questText(id, q.n));
     if (S.intro) { const gh = greenhouseTask(S); if (gh) out.push(gh); } // what it takes to fix the greenhouse (greenhouse.js)
     if (S.intro && S.tut >= 8) { const dt = this.builder.task(); if (dt) out.push(dt); } // things to place: how to decorate (build.js)
     out.push(...this.crabs.tasks());
@@ -814,7 +819,7 @@ export class SoloIslandScene extends BaseScene {
     if (S.cafe.repaired && !S.cafe.cooked) out.push(t('isl.task.cook'));
     if (S.cafe.repaired && S.cafe.cooked && !S.cafe.nights) out.push(t('isl.task.serve'));
     if (S.unlocks.barn && S.ranch.animals.length && S.ranch.trough <= 0) out.push(t('isl.task.hay'));
-    if ((S.quests.hazel?.n === 2) && !count(S, 'stone')) out.push(t('isl.task.bench'));
+    if ((S.quests.hazel?.n === 2) && this.asks.shown('hazel') === 'request' && !count(S, 'stone')) out.push(t('isl.task.bench'));
     out.unshift(...this.seasons.tasks());
     out.unshift(...this.surprise.tasks(), ...this.play.tasks()); // (today's surprise and little task)
     out.push(...this.games.tasks()); // (leaf piles in autumn, last)
@@ -835,12 +840,13 @@ export class SoloIslandScene extends BaseScene {
     // the name inside a sentence: Norwegian titles are small there ("Gi tante Hassel 1 gulrot"; play-test)
     const kIn = `isl.npcIn.${id}`, name = t(kIn) !== kIn ? t(kIn) : t(`isl.npc.${id}`);
     if (q.find) return `${t('isl.q.find', { item: t(`isl.i.${q.find}`), name })} ${t('isl.q.where', { where: t(`isl.where.${q.find}`) })}`;
-    const list = needList(this.save, q.need, t);
+    const need = this.asks.need(id, n); // (as given: a crop that could not grow then has its stand-in)
+    const list = needList(this.save, need, t);
     // ready to hand in, but they are at home for the night: say when they come out
     const away = this.questReady(id, n) ? this.homes.awayNote(id, now()) : '';
     // a crop that does not grow this season (and no greenhouse yet): say when it does, so the task is no dead end
     const S = this.save;
-    const late = S.unlocks.greenhouse ? [] : q.need.filter(([it, k]) => CROPS[it] && count(S, it) < k && !inSeason(it, this.seasons.season));
+    const late = S.unlocks.greenhouse ? [] : need.filter(([it, k]) => CROPS[it] && count(S, it) < k && !inSeason(it, this.seasons.season));
     const when = late.map(([it]) => t('isl.q.season', { item: itemName(it), list: CROPS[it].seasons.map((sn) => t(`isl.seasonIn.${sn}`)).join(t('isl.or')) })).join(' ');
     return t('isl.q.bring', { name, list }) + (away ? ` ${away}` : '') + (when ? ` ${when}` : '');
   }
@@ -1044,7 +1050,14 @@ export class SoloIslandScene extends BaseScene {
     const q = NPCS[id].quests[n];
     if (!q) return false;
     if (q.find) return count(this.save, q.find) > 0;
-    return q.need.every(([it, k]) => count(this.save, it) >= k);
+    return this.asks.need(id, n).every(([it, k]) => count(this.save, it) >= k);
+  }
+
+  /** A request's line (isl.<id>.q<n>.ask/wait/done): with a stand-in crop, the line's own "Sw" version naming it. */
+  questLine(id, n, part, fx) {
+    const k = `isl.${id}.q${n + 1}.${part}`;
+    const sw = this.asks.swapped(id, n) || (part === 'ask' && JSON.stringify(this.asks.need(id, n)) !== JSON.stringify(NPCS[id].quests[n]?.need));
+    return { who: id, key: sw && t(`${k}Sw`) !== `${k}Sw` ? `${k}Sw` : k, vars: { list: askList(this.asks.need(id, n)) }, fx };
   }
 
   /** Something new to say: an event, a quest to give or a quest to finish. */
@@ -1062,9 +1075,10 @@ export class SoloIslandScene extends BaseScene {
     if (id === 'grumbleton' && S.intro && (!S.sea.rod || (S.sea.quest === 1 && S.sea.caught - (S.sea.questBase || 0) >= 3) || (count(S, 'seaChart') && !S.isle2?.chart) || this.tour?.newsToday(now()))) return true;
     const ev = def.events[st.ev];
     if (ev && heartsOf(st) >= ev.at) return true;
+    // the request chain: only while it is their one ask (asks.js: no "!" for one that waits)
     const q = S.quests[id];
-    if (q) return this.questReady(id, q.n);
-    return st.q < def.quests.length && heartsOf(st) >= (def.quests[st.q].minHearts || 0) && S.intro;
+    if (q) return this.asks.mine(id, 'request') && this.questReady(id, q.n);
+    return this.asks.requestDue(id) && this.asks.mine(id, 'request');
   }
 
   talkTo(n) {
@@ -1122,13 +1136,15 @@ export class SoloIslandScene extends BaseScene {
       after = () => { st.ev++; this.grant(ev.reward); };
     } else if (q) {
       if (this.questReady(id, q.n)) {
-        lines.push(L(`q${q.n + 1}.done`, null, () => this.celebrate(n)));
+        lines.push(this.questLine(id, q.n, 'done', () => this.celebrate(n)));
         after = () => this.completeQuest(id, q.n);
-      } else lines.push(L(`q${q.n + 1}.wait`));
-    } else if (st.q < def.quests.length && heartsOf(st) >= (def.quests[st.q].minHearts || 0) && lines.length < 2) {
+      } else lines.push(this.questLine(id, q.n, 'wait'));
+    } else if (this.asks.requestDue(id) && this.asks.mine(id, 'request') && lines.length < 2) {
+      // the next request: only when it is their one ask, and in a new island's first week one first request a day (asks.js)
       const qn = st.q;
-      lines.push(L(`q${qn + 1}.ask`));
-      after = () => { S.quests[id] = { n: qn }; this.game.ui.toast(t('isl.t.quest')); this.game.audio.play('beep'); };
+      this.asks.give(id, qn); // (saved now with what grows this season; the line names it)
+      lines.push(this.questLine(id, qn, 'ask'));
+      after = () => { this.game.ui.toast(t('isl.t.quest')); this.game.audio.play('beep'); };
     } else if (!lines.length) {
       if (id === 'grumbleton' && S.sea.quest === 1) lines.push(L('fishWait', { n: S.sea.caught - (S.sea.questBase || 0) }));
       else lines.push(this.story.waitLine(n) || this.chatLine(n, st));
@@ -1194,7 +1210,7 @@ export class SoloIslandScene extends BaseScene {
     const S = this.save;
     const q = NPCS[id].quests[qn];
     if (q.find) take(S, q.find, 1);
-    else for (const [it, k] of q.need) take(S, it, k);
+    else for (const [it, k] of this.asks.need(id, qn)) take(S, it, k);
     delete S.quests[id];
     const st = npcState(S, id);
     st.q = qn + 1;
@@ -1971,7 +1987,7 @@ export class SoloIslandScene extends BaseScene {
     for (const d of [3.2, 4.4, 2.2, 1.4]) {
       const x = P.x + P.fx * d, z = P.z + P.fz * d;
       if (heightAt(x, z) > -0.55 || this.map.deckAt(x, z, st.bridge)) continue;
-      const where = z > 150 ? this.isle2.fishWhere(x, z) : deck?.boat ? 'boat' : riverDist(x, z) < 4 && z < 34 ? 'river' : 'pier';
+      const where = z > 150 ? this.isle2.fishWhere(x, z) : deck?.boat ? 'boat' : Math.hypot(x - POND.x, z - POND.z) < POND.r + 0.8 ? 'pond' : riverDist(x, z) < 4 && z < 34 ? 'river' : 'pier';
       return { where, x, z };
     }
     return null;
@@ -2057,7 +2073,7 @@ export class SoloIslandScene extends BaseScene {
     if (f) {
       const when = f.hours[0] === 0 && f.hours[1] === 24 ? t('isl.when.any') : t('isl.when.hours', { a: f.hours[0], b: f.hours[1] });
       const seasons = f.seasons ? ` · ${f.seasons.map((sn) => SEASON_ICON[sn]).join('')} ${esc(t('isl.log.seasons', { list: f.seasons.map((sn) => t(`isl.seasonIn.${sn}`)).join(t('isl.or')) }))}` : '';
-      info = `${got ? esc(cap(t(`isl.i.${id}`))) : esc(t('isl.log.unknown'))} · ${esc(t(`isl.where.${f.where}`))} · ${esc(when)}${nightOnly(id) ? ' 🌙' : ''}${seasons}${got ? ` · ${esc(t('isl.log.caughtN', { n: L[id] }))}` : ''}${f.rare === 2 ? ' · ★' : ''}`;
+      info = `${got ? esc(cap(t(`isl.i.${id}`))) : esc(t('isl.log.unknown'))} · ${esc(t(`isl.where.${f.pond ? 'riverPond' : f.where}`))} · ${esc(when)}${nightOnly(id) ? ' 🌙' : ''}${seasons}${got ? ` · ${esc(t('isl.log.caughtN', { n: L[id] }))}` : ''}${f.rare === 2 ? ' · ★' : ''}`;
     } else {
       // a night-only dive find (sea.js NIGHT_FINDS)
       info = `${got ? esc(cap(t(`isl.i.${id}`))) : esc(t('isl.log.unknown'))} · ${esc(t('isl.where.reef'))} · 🌙 ${esc(t('isl.log.nightOnly'))}${got ? ` · ${esc(t('isl.log.caughtN', { n: L[id] }))}` : ''}`;

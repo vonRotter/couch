@@ -311,6 +311,15 @@ export class Story {
     return { who: n.id, key: `story.c${S.ch}.wait` };
   }
 
+  /** Does the story need this villager now (the letter's opener, a goal's talk or bring, the closer)? (asks.js) */
+  asks(id) {
+    const S = this.S, c = this.chapter;
+    if (!c) return false;
+    if (S.phase === 'ready') return id === c.opener;
+    if (S.phase === 'report') return id === c.closer;
+    return S.phase === 'quest' && this.stageGoals().some((g) => !S.goals[g.id] && (g.talk === id || g.bring === id));
+  }
+
   /** Something to say: the "!" over a villager's head. */
   hasNews(id) {
     const S = this.S, c = this.chapter;
