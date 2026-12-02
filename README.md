@@ -830,6 +830,20 @@ night match yours and crops grow while you are away.
 - **Villagers:** Aunt Hazel, Rosa, Keeper Bram, Grumbleton, Pip the astronaut and Mumble walk their
   own daily routines, talk (read aloud), react to your progress in their games, like some gifts more
   than others, and have friendship hearts, heart events and small quests. Name tags show only the name.
+- **What villagers ask** (`solo/asks.js`): each villager has **one ask at a time**. The task list, the "!" over their
+  head and what they ask when you talk all follow it; the others wait (they are not lost). Priority: the lighthouse
+  story's step and the farming steps (steps 1-6 are Aunt Hazel's radish job, step 7 Rosa's store), then a social
+  happening's or a drama's beat on its day (also a builder's ask for wood and the odd-adventure round's news), then the
+  request chain, then today's little task. A request and a little task are only given to a villager with nothing else
+  open. In a new island's first week the villagers' first requests come **one a day** (Aunt Hazel's on the first day),
+  so the child meets them gradually. **Crops in an ask grow now:** when a request is given, a crop that cannot grow this
+  season (outdoors; anything grows in the greenhouse once you have it) is swapped for one that does and is worth about
+  the same (the closest sell price, not one the same request asks for), the reward stays, and the swap is saved with
+  the request (it holds when the season turns; an old save's open request is fixed when the island loads). The villager's
+  line then names the stand-in. Rosa's cake picks its two crops the same way, avoiding crops an open request asks for.
+  **Spread:** Mumble asks for radishes (he loves them), Aunt Hazel for her one tutorial radish, Rosa for three
+  strawberries for her shakes (out of spring: something fresh of the season for her basket); in a new island's first two
+  weeks no crop is asked for by more than two villagers (stand-ins avoid crops others ask for).
 - **Homes at night:** everyone has a home: Aunt Hazel her cottage, Rosa upstairs in the store, Keeper
   Bram a keeper's door on the lighthouse, Grumbleton a cabin hatch on his ship (top of the gangplank), Pip
   the rocket, Mumble a little den at the meadow, Curator Hoot the museum and Shelby her shell house on

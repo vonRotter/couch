@@ -105,9 +105,11 @@ await test('3. a new profile\'s first three days: no torn page, no little task, 
       S.hook = null; S.hookLast = -99;
       const hook = !!I.todayBoard.issueHook(ms);
       S.hook = keepHook; S.hookLast = keepLast;
-      return { d: C.dayIndex(ms) - S.born, mystery: I.events.hasNews('hoot'), task: I.play.hasNews(P.taskOn(ms)), hook, crab: I.crabs.tasks().length > 0, fest: C.festivalOn(ms) || null };
+      return { d: C.dayIndex(ms) - S.born, mystery: I.events.hasNews('hoot'), task: I.play.hasNews(P.taskOn(ms)) || !!I.play.asks(P.taskOn(ms)), hook, crab: I.crabs.tasks().length > 0, fest: C.festivalOn(ms) || null };
     }));
   }
+  // task: the little task is due (or shown). Whether it is shown now also depends on the one-ask rule (a villager with a
+  // request open asks that first: asks.js, tests/island/asks.test.mjs), so a child who leaves requests open sees it later.
   const early = rows.filter((r) => r.d <= 2), later = rows.filter((r) => r.d > 2);
   assert(early.length === 3 && early.every((r) => !r.mystery && !r.task && !r.hook), JSON.stringify(early));
   assert(early.every((r) => r.crab), `the day's crab stays: ${JSON.stringify(early)}`);

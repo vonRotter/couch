@@ -49,7 +49,8 @@ export const NPCS = {
     fest: { plant: [9, 18, 'plazaFountain'] }, // [from hour, to hour, spot] on festival days
     loves: ['bouquet', 'strawberryShake'], likes: ['lettuce', 'strawberry', 'starfruit'], dislikes: ['corn'],
     quests: [
-      { need: [['radish', 3]], reward: { items: [['cornSeed', 2]], coins: 40 } },
+      // strawberries for her shakes (her store sells them); out of spring a stand-in of the season (asks.js), not radishes
+      { need: [['strawberry', 3]], reward: { items: [['cornSeed', 2]], coins: 40 } },
       { need: [['pumpkin', 1]], minHearts: 1, reward: { coins: 100, deco: 'pumpkinLamp' } },
     ],
     events: [{ at: 2, lines: 4, reward: { unlock: 'discount' } }, { at: 4, lines: 4, reward: { items: [['tomatoSeed', 5], ['bouquet', 1]] } },

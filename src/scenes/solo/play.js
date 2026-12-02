@@ -127,10 +127,25 @@ export class Play {
     return false;
   }
 
+  /**
+   * Today's little task for this villager, by its own state: 'given' (asked, the thing not brought back yet), 'due' (not
+   * asked yet) or null. (asks.js decides whether it is their one ask now.)
+   */
+  asks(id) {
+    if (id !== taskOn() || !this.S.intro) return null;
+    const D = this.S.play?.day === dayKey() ? this.S.play : null;
+    if (D && (D.task === 1 || D.task === 2)) return 'given';
+    return (!D || D.task === 0) && !newcomer(this.S, dayIndex()) ? 'due' : null;
+  }
+
+  /** Is the little task this villager's one ask now (asks.js: a request or a story step for them comes first)? */
+  mine(id) { return this.host.asks?.mine(id, 'little') ?? true; }
+
   /** Today's task, asked at the end of a chat (when there is no quest or story news to tell first). */
   askLine(n) {
     const D = this.day();
     if (n.id !== taskOn() || n.sleep || D.task !== 0 || !this.S.intro || newcomer(this.S, dayIndex())) return null;
+    if (!this.mine(n.id)) return null; // (it waits while they have another ask open)
     return { who: n.id, key: `play.task.${n.id}.ask`, fx: () => { if (D.task === 0) { D.task = 1; this.placeThing(); this.host.markDirty(); } } };
   }
 
@@ -139,6 +154,7 @@ export class Play {
     const D = this.S.play?.day === dayKey() ? this.S.play : null;
     if (id !== taskOn() || !this.S.intro) return false;
     if ((!D || D.task === 0) && newcomer(this.S, dayIndex())) return false; // (a new island's first days: no little task)
+    if (!this.mine(id)) return false; // (no "!" for a task that waits: asks.js)
     return !D || D.task === 0 || (D.task === 2 && !!this.carry);
   }
 
@@ -361,7 +377,7 @@ export class Play {
   tasks() {
     const D = this.S.play?.day === dayKey() ? this.S.play : null;
     const id = taskOn();
-    if (!D || !this.S.intro) return [];
+    if (!D || !this.S.intro || !this.mine(id)) return [];
     if (D.task === 1) return [t(`play.task.${id}.todo`)];
     if (D.task === 2) return [t('play.task.back', { name: t(`isl.npc.${id}`) })];
     return [];
