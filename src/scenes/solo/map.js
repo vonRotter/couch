@@ -772,10 +772,11 @@ export class IslandMap {
     this.boxObs(STORE.x, STORE.z, 3.7, 2.5);
     this.chimneys.push(store.userData.chimney.clone().add(new THREE.Vector3(STORE.x, 0, STORE.z)));
     for (const sx of [-3.2, 3.2]) this.circObs(STORE.x + sx, STORE.z + 3.6, 0.25);
-    for (const [x, z] of [[STORE.x - 2.1, STORE.z + 3.3], [STORE.x - 3.1, STORE.z + 3.3], [STORE.x + 2.1, STORE.z + 3.3], [STORE.x + 3.1, STORE.z + 3.3]]) this.circObs(x, z, 0.45);
+    for (const sx of [-1, 1]) this.boxObs(STORE.x + sx * 2.1, STORE.z + 3.3, 0.93, 0.31); // the two pairs of produce crates (makeStore)
     this.put(makeBarrel(), STORE.x + 4.3, STORE.z + 1.5);
     this.put(makeCrate(), STORE.x + 4.4, STORE.z + 0.5, 0.3);
-    this.circObs(STORE.x + 4.3, STORE.z + 1.0, 0.8);
+    this.circObs(STORE.x + 4.3, STORE.z + 1.5, 0.42); // the barrel and the crate, each its own size (one big circle stopped you in the air
+    this.circObs(STORE.x + 4.4, STORE.z + 0.5, 0.42); // between and beside them)
 
     // Aunt Hazel's cottage with her garden and chickens' coop
     const hz = makeCottage(M, { wall: 0xfff0f5, roof: 0x8ac926, w: 4.6, d: 3.6, h: 2.2, door: 0x4c8bd6 });
@@ -786,11 +787,15 @@ export class IslandMap {
     for (let i = 0; i < 2; i++) {
       for (let k = 0; k < 3; k++) {
         const x = 3 + k * 1.3, z = -27.5 + i * 1.6;
-        this.put(mesh(box(1.1, 0.16, 1.2), 0x7a4a2e, 0, 0.08, 0, false), x, z);
-        this.put(makeCrop(['carrot', 'lettuce', 'tomato'][k], 3), x, z, this.rand() * 3, heightAt(x, z) + 0.16);
+        // the garden is on a slope: each bed's top stands 12 cm over the highest ground where you stop by it, its
+        // sides reach down to the lowest (it was buried at the uphill end, where you stopped at nothing you could see)
+        const hs = [[-1, -1.05], [1, -1.05], [-1, 1.05], [1, 1.05], [0, 0]].map(([dx, dz]) => heightAt(x + dx, z + dz));
+        const top = Math.max(...hs) + 0.12, low = Math.min(...[[-0.55, -0.6], [0.55, -0.6], [-0.55, 0.6], [0.55, 0.6]].map(([dx, dz]) => heightAt(x + dx, z + dz))) - 0.05;
+        this.put(mesh(box(1.1, top - low, 1.2), 0x7a4a2e, 0, 0, 0, false), x, z, 0, (top + low) / 2); // (put sets the box's middle)
+        this.put(makeCrop(['carrot', 'lettuce', 'tomato'][k], 3), x, z, this.rand() * 3, top);
       }
     }
-    this.boxObs(4.3, -26.7, 2.1, 1.5);
+    for (const z of [-27.5, -25.9]) this.boxObs(4.3, z, 1.87, 0.62); // each row of beds (the gap between them is too narrow to walk in)
     this.put(makeFence({ x: 1.7, z: -24.9 }, { x: 7, z: -24.9 }, heightAt), 0, 0, 0, 0);
     this.fenceObs({ x: 1.7, z: -24.9 }, { x: 7, z: -24.9 });
     // washing line
@@ -809,8 +814,8 @@ export class IslandMap {
     this.live(hall, HALL.x, HALL.z, 0, 0);
     this.hall = hall;
     // (the walls end under the roof: up there you can walk over them, see hops.js)
-    this.boxObs(HALL.x, HALL.z - 2.5, 5.7, 0.35, { top: 4.0 });
-    for (const sx of [-1, 1]) this.boxObs(HALL.x + sx * 5.5, HALL.z, 0.35, 2.7, { top: 4.0 });
+    this.boxObs(HALL.x, HALL.z - 2.5, 5.7, 0.2, { top: 4.0 }); // (as thick as the wall)
+    for (const sx of [-1, 1]) this.boxObs(HALL.x + sx * 5.5, HALL.z, 0.2, 2.7, { top: 4.0 }); // (as thick as the wall)
     this.boxObs(HALL.x, HALL.z - 1.95, 4.95, 0.42); // the row of classic cabinets
     for (const c of hall.userData.cabinets) if (c.kind === 'guest') this.boxObs(HALL.x + c.x, HALL.z + c.z, 0.55, 0.68);
     this.lamp(HALL.x - 6.6, HALL.z + 3.2);
@@ -869,7 +874,7 @@ export class IslandMap {
     const tent = makeTent(M);
     this.live(tent, P.tent.x, P.tent.z, 0, 0.02);
     this.tent = tent;
-    this.circObs(P.tent.x, P.tent.z - 0.4, 2.7);
+    this.circObs(P.tent.x, P.tent.z, 2.7); // the ring of panels, and the rope across its opening (makeTent)
     this.boxObs(P.tent.x, P.tent.z + 2.4, 2.1, 0.35);
     this.put(makeBunting({ x: 29, y: 3.6, z: 15 }, { x: 31.6, y: 5.0, z: 12.2 }), 0, 0, 0, 0);
     this.put(makeBunting({ x: 39, y: 3.6, z: 15 }, { x: 36.4, y: 5.0, z: 12.2 }), 0, 0, 0, 0);
@@ -898,7 +903,7 @@ export class IslandMap {
     this.sign(29.4, -30.6, 0x565c8c);
     // west bank: castle gate and Pillow Keep
     this.put(makeCastleGate(), P.castle.x, P.castle.z);
-    this.boxObs(P.castle.x, P.castle.z, 3.7, 1.1);
+    this.boxObs(P.castle.x, P.castle.z, 3.6, 1.0); // the towers' faces; the door's stone frame fills the gaps beside the door
     this.sign(P.castle.x + 4.6, P.castle.z + 2.6, 0xd9a066);
     this.put(makeKeepTower(M), P.keep.x, P.keep.z);
     this.circObs(P.keep.x, P.keep.z, 2.6);
@@ -1002,7 +1007,7 @@ export class IslandMap {
     this.diveBoat = this.live(makeDiveBoat(), DIVE_BOAT.x, DIVE_BOAT.z, 0, SEA_Y - 0.05);
     this.decks.push({ x0: DIVE_BOAT.x - 2.5, x1: DIVE_BOAT.x + 2.6, z0: DIVE_BOAT.z - 1.7, z1: DIVE_BOAT.z + 1.7, y: SEA_Y + 0.5, boat: true });
     this.boxObs(DIVE_BOAT.x + 0.3, DIVE_BOAT.z - 1.0, 0.65, 0.55);
-    this.boxObs(DIVE_BOAT.x + 1.9, DIVE_BOAT.z - 1.3, 0.45, 0.25);
+    this.boxObs(DIVE_BOAT.x + 1.925, DIVE_BOAT.z - 1.3, 0.42, 0.19); // the air tanks in their rack
     this.circObs(DIVE_BOAT.x - 1.9, DIVE_BOAT.z - 1.1, 0.45);
     this.circObs(DIVE_BOAT.x + 2.2, DIVE_BOAT.z + 1.3, 0.15);
     this.buoys = this.scene.children.slice(-3);
@@ -1180,8 +1185,8 @@ export class IslandMap {
     { const { x, z } = S.woodpile;
       const pile = new THREE.Group();
       for (let i = 0; i < 3; i++) for (let j = 0; j < 3 - i; j++) pile.add(mesh(cyl(0.16, 0.16, 1.3, 7), WOOD, (j - (2 - i) / 2) * 0.34, 0.16 + i * 0.29, 0).rotateX(Math.PI / 2));
-      this.put(pile, x, z, 0.2);
-      this.boxObs(x, z, 0.6, 0.7);
+      this.put(pile, x, z, 0); // (square to the world, so its stop is its own size)
+      this.boxObs(x, z, 0.52, 0.67);
       this.put(mesh(cyl(0.32, 0.38, 0.4, 9), WOOD, 0, 0.2, 0), x + 1.4, z + 0.6);
       this.circObs(x + 1.4, z + 0.6, 0.38);
       tree(x - 2.4, z - 1.2, 1.1); tree(x + 2.6, z - 2.0, 0.9);

@@ -121,7 +121,7 @@ export class MagicBall {
     this.sw.position.set(BALL_DOOR.sw.x, heightAt(BALL_DOOR.sw.x, BALL_DOOR.sw.z), BALL_DOOR.sw.z);
     host.scene.add(this.sw);
     host.map.circObs(BALL_DOOR.sw.x, BALL_DOOR.sw.z, 0.25);
-    host.map.boxObs(BALL_DOOR.sw.x, BALL_DOOR.sw.z + 0.75, 0.7, 0.18); // the low stone shield in front of it
+    host.map.boxObs(BALL_DOOR.sw.x, BALL_DOOR.sw.z + 0.75, 0.7, 0.13); // the low stone shield in front of it (0.25 thick)
     host.map.addKeepOut(BALL_DOOR.x + 1, BALL_DOOR.z + 1, 3.2, 'switch door');
     this.chest = makeChest();
     this.chest.position.set(BALL_DOOR.chest.x, heightAt(BALL_DOOR.chest.x, BALL_DOOR.chest.z), BALL_DOOR.chest.z);

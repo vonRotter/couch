@@ -181,6 +181,10 @@ export function makeTent(M) {
   g.add(mesh(cyl(0.03, 0.03, 1.2, 4), WOOD_DARK, 0, 5.6, 0));
   const flag = mesh(box(0.6, 0.35, 0.03), 0x00d4e6, 0.3, 6.0, 0);
   g.add(flag);
+  // a rope across the open side, on two posts (you stop there, and see what stops you)
+  for (const s of [-1, 1]) g.add(mesh(cyl(0.05, 0.06, 0.85, 8), COLORS.gold, s * 0.72, 0.42, -2.62), mesh(sph(0.08, 8, 6), COLORS.gold, s * 0.72, 0.88, -2.62));
+  const rope = new THREE.QuadraticBezierCurve3(new THREE.Vector3(-0.72, 0.78, -2.62), new THREE.Vector3(0, 0.46, -2.75), new THREE.Vector3(0.72, 0.78, -2.62));
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(rope, 12, 0.04, 6), toon(0xd62246)));
   // counter and the duck rail at the back
   g.add(mesh(box(4.0, 0.9, 0.5), 0x00a3b8, 0, 0.45, 2.4));
   g.add(mesh(box(4.2, 0.12, 0.7), 0xffffff, 0, 0.95, 2.4));
@@ -263,9 +267,10 @@ export function makeMine() {
 /** The rockfall that blocks the mine until the Zip-Zap's rock buster clears it (zipzap.js adds cracks and ore). */
 export function makeRockfall() {
   const g = new THREE.Group();
-  const spots = [[-1.1, 0.7, 0.9], [0.2, 0.9, 1.1], [1.2, 0.6, 0.8], [-0.4, 1.6, 0.7], [0.7, 1.5, 0.6], [0.1, 0.4, 0.7]];
-  for (const [x, y, s] of spots) {
-    const r = mesh(ico(1, 0), STONE_DARK, x, y, 1.0);
+  // (the last two: low rocks at the pile's front corners, where you stop too)
+  const spots = [[-1.1, 0.7, 0.9], [0.2, 0.9, 1.1], [1.2, 0.6, 0.8], [-0.4, 1.6, 0.7], [0.7, 1.5, 0.6], [0.1, 0.4, 0.7], [-1.35, 0.3, 0.5, 1.85], [1.35, 0.25, 0.5, 1.8]];
+  for (const [x, y, s, z = 1.0] of spots) {
+    const r = mesh(ico(1, 0), STONE_DARK, x, y, z);
     r.scale.set(s, s * 0.85, s);
     r.rotation.set(x, y * 3, 0.4);
     g.add(r);
@@ -330,6 +335,8 @@ export function makeCastleGate() {
   g.add(mesh(box(3.4, 1.3, 1.6), STONE, 0, 4.0, 0));
   for (let i = 0; i < 3; i++) g.add(mesh(box(0.45, 0.45, 0.45), STONE, -1.1 + i * 1.1, 4.9, 0.5));
   g.add(mesh(box(2.4, 3.3, 0.2), 0x7a4a2e, 0, 1.65, 0.6));
+  // the door's stone frame, out to the towers (the gaps beside the door were air you stopped at)
+  for (const sx of [-1, 1]) g.add(mesh(box(0.42, 3.4, 0.5), STONE, sx * 1.4, 1.7, 0.55));
   g.add(mesh(box(3.3, 3.4, 0.3), STONE, 0, 1.7, -0.85)); // the gatehouse's back wall (you stop there from behind: no invisible wall)
   for (let i = 0; i < 4; i++) g.add(mesh(box(0.06, 3.3, 0.24), COLORS.ink, -0.9 + i * 0.6, 1.65, 0.62, false));
   // the golden bean
@@ -698,6 +705,8 @@ export function makeDiveBoat() {
   // wheelhouse, air tanks and a crate
   g.add(mesh(box(1.2, 1.1, 1.0), 0xffffff, 0.3, 1.05, -1.0), mesh(box(1.4, 0.12, 1.2), 0x4c8bd6, 0.3, 1.66, -1.0), mesh(box(0.9, 0.4, 0.06), 0x9fdcff, 0.3, 1.25, -0.48, false));
   for (let i = 0; i < 2; i++) g.add(mesh(cyl(0.18, 0.18, 0.8, 10), 0xffc93c, 1.7 + i * 0.45, 0.95, -1.3));
+  // their rack: two straps round both tanks (you stop at the tanks, and see what stops you, also between them)
+  for (const y of [0.75, 1.15]) g.add(mesh(box(0.86, 0.08, 0.4), WOOD_DARK, 1.925, y, -1.3, false));
   g.add(mesh(box(0.7, 0.5, 0.6), WOOD_DARK, -1.9, 0.8, -1.1));
   // flag: red with a white stripe (diver down)
   g.add(mesh(cyl(0.04, 0.04, 2.6, 6), 0xffffff, 2.2, 1.8, 1.3));

@@ -110,7 +110,7 @@ export class TrophyShelf {
     g.position.set(SHELF.x, 0.05, SHELF.z);
     host.scene.add(g);
     this.model = g;
-    map.boxObs(SHELF.x, SHELF.z, W / 2, D / 2 + 0.05);
+    map.boxObs(SHELF.x, SHELF.z, W / 2, D / 2 + 0.02);
     this.items = new THREE.Group();
     g.add(this.items);
     // the glow under the trophy you look at

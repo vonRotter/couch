@@ -70,7 +70,8 @@ export class Cafe {
     mb.add(mesh(box(1.1, 0.8, 0.08), 0x8a5a32, 0, 1.0, 0.06), mesh(box(0.96, 0.66, 0.09), 0x2f4a3a, 0, 1.0, 0.07, false));
     for (let i = 0; i < 3; i++) mb.add(mesh(box(0.6 - i * 0.1, 0.05, 0.1), 0xffffff, -0.1, 1.2 - i * 0.16, 0.08, false), mesh(box(0.08, 0.08, 0.1), 0xffd23f, 0.32, 1.2 - i * 0.16, 0.08, false));
     this.menuBoard = map.live(mb, MENU.x, MENU.z, 0.2);
-    map.circObs(MENU.x, MENU.z, 0.45, { cafe: true });
+    map.longObs(MENU.x, MENU.z, 0.2, 0.42, 0.16); // (along the board: a circle stopped you in the air in front of it)
+    map.obstacles[map.obstacles.length - 1].cafe = true;
     map.circObs(STOVE.x, STOVE.z, 0.7, { cafe: true });
     this.svc = null;
     this.refresh();

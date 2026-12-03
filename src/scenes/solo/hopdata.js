@@ -150,7 +150,7 @@ export const TRAILS = {
     path: [
       { kind: 'stump', x: 42.6, z: -4.6, r: 0.5, top: 0.45 },
       { kind: 'stump', x: 44.4, z: -3.8, r: 0.5, top: 0.7 },
-      { kind: 'log', x: 46.3, z: -4.5, hw: 0.95, hd: 0.36, top: 0.55 },
+      { kind: 'log', x: 46.3, z: -4.5, hw: 0.95, hd: 0.3, top: 0.55 }, // (hd: the log's radius, 0.275, and a little)
       { kind: 'stump', x: 48.2, z: -3.7, r: 0.5, top: 0.95 },
       { kind: 'crate', x: 49.8, z: -4.7, hw: 0.45, hd: 0.45, top: 0.75 },
       { kind: 'stump', x: 51.3, z: -3.9, r: 0.6, top: 1.15, bell: true },

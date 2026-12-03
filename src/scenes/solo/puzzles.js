@@ -180,7 +180,7 @@ export class Puzzles {
       // what blocks: the door's rock, cliff or stump behind it
       const back = p.door === 'cliff' ? 0.45 : p.door === 'rock' ? 1.7 : 2.35;
       if (p.door === 'cliff') map.boxObs(D.x - fx * back, D.z - fz * back, Math.abs(fz) * 1.3 + Math.abs(fx) * 0.5, Math.abs(fx) * 1.3 + Math.abs(fz) * 0.5);
-      else map.circObs(D.x - fx * back, D.z - fz * back, p.door === 'rock' ? 2.1 : 2.2);
+      else map.circObs(D.x - fx * back, D.z - fz * back, p.door === 'rock' ? 1.9 : 2.2);
       this.doors[p.id] = { p, g, leaf: g.userData.leaf, open: 0, stand: { x: D.x + fx * STAND, z: D.z + fz * STAND }, lockAt: g.localToWorld(g.userData.lock.clone()) };
     }
     this.lock = null; // the floating lock over the waiting puzzle

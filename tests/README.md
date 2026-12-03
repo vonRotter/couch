@@ -108,6 +108,11 @@ Each file prints `PASS name` / `FAIL name: why` per test and exits with 1 if any
   shared island still draw. Its screenshots pause the game loop (a frame with the looks on takes about a second in
   software rendering). `tests/graphics/compare.mjs` is not a test: the before/after screenshots for the owner
   (`GFX_DIR`, `--cost`, `--cost-only`, `ONLY`, `LOOKS`; see tests/graphics/LOG.md).
+- `tests/underwater/dive.test.mjs`: the underwater round (see tests/underwater/LOG.md): every crab type seen on the
+  sea floor, the swim stroke, rock at both ends, the cave roof and the surface, Reduce flashing, simple graphics and
+  each look in the dive, the Game Hall's and the cottage's looks. `tests/underwater/edges.test.mjs`: no invisible
+  stops on the island (edges.mjs walks round every obstacle; `DETAIL=1 node tests/underwater/edges.mjs` lists them).
+  `compare.mjs` and `cost.mjs` are not tests: the owner's before/after shots and the dive's drawing cost.
 - `tests/lively/*.test.mjs`: the "livelier island" round (Today board and tomorrow hooks, villagers' own lives,
   rare events and the mystery, music and ambience, Pip's robot, old saves, and the density budget, with a weekend-only
   visitor's overdue arrivals).

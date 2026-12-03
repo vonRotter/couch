@@ -126,7 +126,7 @@ export class ZipZap {
     this.bench.position.set(BENCH.x, heightAt(BENCH.x, BENCH.z), BENCH.z);
     this.bench.rotation.y = -0.5;
     host.scene.add(this.bench);
-    map.boxObs(BENCH.x, BENCH.z, 0.7, 0.45);
+    map.longObs(BENCH.x, BENCH.z, -0.5, 0.35, 0.42); // (turned with the bench: a square box stopped you in the air by two corners)
     map.addKeepOut(BENCH.x, BENCH.z, 1.8, 'gadget bench');
     // the beam (one at a time) and the icon over the target
     this.beamMat = glowMat(0xffffff, 0.8);

@@ -135,4 +135,24 @@ it, a crab on its back shows little body, the lobster in its net is mostly net.
    | glow and colour | 488 / 445 / 639 | 8.1x |
    | miniature | 622 / 594 / 724 | 9.9x |
    | all four | 718 / 731 / 883 | 11.9x |
+7. The last small invisible stops (the owner's choice after this round). The audit first got sharper, so it stops
+   reporting what you can see: rays every 5 cm (it missed 6 to 10 cm rails and boards), from the deck where the
+   bean stands on one (it looked from the sea floor under the dive boat), and a flat top within 0.45 m counts (a
+   table top's 6 cm rim). That cleared 7 (the fence by the garden, the lookout tower, the café's two tables, the
+   mushroom step, the burrow's cliff door, the old door in the cliff). The other 15 were real, from 3 cm to 1.8 m:
+   - the store's produce crates: four circles half a metre off the crates; now a box over each pair
+   - the store's barrel and crate: one big circle, air between and beside them; now one each
+   - Aunt Hazel's garden beds: on a slope, buried at the uphill end and floating at the other; each bed now stands
+     12 cm over the ground where you stop by it, its sides down to the ground, a stop per row
+   - the Game Hall's walls: stops twice as thick as the walls
+   - the fairground tent: its open side faced away from the door, and the stop ran across the opening, 0.4 m off
+     centre; now the stop is the ring and a red rope on two gold posts closes the opening
+   - the castle gate: air beside the door, out to the towers; a stone frame there now
+   - the woodpile: turned 0.2 rad inside a square stop; now square to the world, its stop its own size
+   - the dive boat's air tanks: a 9 cm slit between them; a rack of two straps round both
+   - the rockfall: its front corners; two low rocks there
+   - the café's menu board, Pip's gadget bench (turned): along their length now (longObs)
+   - the trophy shelf, the trail's log step, the magic-ball switch's shield, the burrow's rock: the size of what
+     you see
+   tests/underwater/edges.test.mjs runs the audit (a new island and everything open): 0 invisible stops.
 
