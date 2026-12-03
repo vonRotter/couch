@@ -6,6 +6,7 @@ import { addStrings } from '../../core/i18n.js';
 addStrings({
   en: {
     'isl.and': ' and ',
+    'isl.ask.season': 'New season! {name} now asks for {list} instead.',
     'isl.fb.askSoon': 'Has a favor to ask soon',
     'isl.hazel.q2.askSw': 'Could you bring me {list}? I want to make a salad for the village, with what grows right now.',
     'isl.hazel.q2.waitSw': 'For my salad: {list}, when you have them!',
@@ -24,6 +25,7 @@ addStrings({
   },
   no: {
     'isl.and': ' og ',
+    'isl.ask.season': 'Ny årstid! {name} ber om {list} i stedet.',
     'isl.fb.askSoon': 'Vil snart be deg om en tjeneste',
     'isl.hazel.q2.askSw': 'Kan du gi meg {list}? Jeg vil lage salat til landsbyen, med det som vokser nå.',
     'isl.hazel.q2.waitSw': 'Til salaten min: {list}, når du har dem!',

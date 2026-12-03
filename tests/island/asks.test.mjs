@@ -7,7 +7,7 @@
 // - spread: Rosa no longer asks for radishes; in the first two weeks no crop is asked by more than two villagers.
 // Two simulated fortnights (an autumn and a spring start, an eager child who talks to everyone every day and brings what
 // can be grown) print the radish numbers and the most asks one villager had at once.
-import { open, close, startIsland, island, sim, at, setTime, test, assert, done, DAY } from '../lively/helper.mjs';
+import { open, close, startIsland, island, sim, at, setTime, test, assert, done, DAY, dismiss } from '../lively/helper.mjs';
 import { rawKeys } from './isl.mjs';
 
 const page = await open();
@@ -132,12 +132,13 @@ await test('two simulated fortnights (autumn and spring starts): collect the ask
   }
 });
 
-await test('an autumn start never asks for lettuce outdoors, and the swap holds when the season turns', async () => {
+await test('an autumn start never asks for lettuce outdoors; when the season turns the request follows what grows', async () => {
   const lettuce = (log) => log.days.flatMap((d) => d.given.filter((g) => g.need.some(([it]) => it === 'lettuce')).map((g) => `${g.id} day ${d.di} (${d.season})`));
   const autumnWeek = runs.autumn.days.filter((d) => d.season === 'autumn');
   const asked = lettuce({ days: autumnWeek });
   assert(!asked.length, `lettuce asked in autumn: ${asked.join(', ')}`);
-  // Hazel's second request, given in autumn, keeps its stand-in in winter (when lettuce grows again)
+  // Hazel's second request, given in autumn (lettuce swapped); in winter its stand-in stops growing and lettuce grows
+  // again, so (with none of the stand-in in the bag) it asks for lettuce again (the owner: "swap when it can't grow")
   await startIsland(page, { time: AUTUMN, save: (S) => { S.npcs.hazel = { pts: 12, talkAt: 0, giftAt: 0, ev: 1, q: 1, met: true }; S.quests = {}; } });
   const r = await island(page, (I, S) => { const n = I.npc('hazel'); I.talkTo(n); for (let k = 0; k < 20 && I.dlg; k++) { I.dlg.t = 1; I.updateDialog({ aPressed: true }, 0); } return { q: S.quests.hazel, task: I.allTasks().find((x) => /Hazel/.test(x)) || '' }; });
   assert(r.q && r.q.n === 1 && r.q.need && !r.q.need.some(([it]) => it === 'lettuce'), `given in autumn: ${JSON.stringify(r)}`);
@@ -145,7 +146,35 @@ await test('an autumn start never asks for lettuce outdoors, and the swap holds 
   await setTime(page, AUTUMN + 7 * DAY);
   await sim(page, 1.5, 0.1);
   const w = await island(page, (I, S) => ({ season: I.seasons.season, q: S.quests.hazel, task: I.allTasks().find((x) => /Hazel/.test(x)) || '' }));
-  assert(w.season === 'winter' && JSON.stringify(w.q.need) === JSON.stringify(r.q.need), `winter: ${JSON.stringify(w)}`);
+  assert(w.season === 'winter' && JSON.stringify(w.q.need) === JSON.stringify([['carrot', 1], ['lettuce', 1]]), `winter: ${JSON.stringify({ w, was: r.q.need })}`);
+});
+
+await test('season turns: a request whose crop stops growing changes (worth about the same), unless the bag holds it; a toast says so', async () => {
+  const give = (hold) => `(S) => { const qi = 1; S.npcs.rosa = { pts: 40, talkAt: 0, giftAt: 0, ev: 3, q: qi, met: true }; S.quests = { rosa: { n: qi, need: [['pumpkin', 1]] } }; ${hold ? "S.inv.push({ id: 'pumpkin', n: 1 });" : ''} }`;
+  const qi = await page.evaluate(async () => { const N = await import('/src/scenes/solo/npcs.js'); return N.NPCS.rosa.quests.findIndex((q) => q.need?.some(([it]) => it === 'pumpkin')); });
+  assert(qi === 1, 'Rosa\'s pumpkin request is her second ' + qi);
+  // given in autumn; winter comes while you play
+  await startIsland(page, { time: AUTUMN + 5 * DAY, save: give(false) });
+  const a = await island(page, (I, S) => S.quests.rosa.need);
+  assert(JSON.stringify(a) === JSON.stringify([['pumpkin', 1]]), 'autumn: a pumpkin ' + JSON.stringify(a));
+  await page.evaluate(() => { const ui = window.game.ui, was = ui.toast.bind(ui); window.__toasts = []; ui.toast = (m, ...r) => { window.__toasts.push(String(m)); return was(m, ...r); }; });
+  await setTime(page, AUTUMN + 7 * DAY);
+  await sim(page, 1.5, 0.1);
+  const toast = await page.evaluate(() => window.__toasts.find((x) => /New season!/.test(x)) || window.__toasts.join(' | '));
+  let seen = false;
+  for (let i = 0; i < 12 && !seen; i++) { await dismiss(page); seen = await page.evaluate(() => document.body.textContent.includes('New season!')); if (!seen) await sim(page, 0.5, 0.1); }
+  assert(seen, 'the toast is on screen (once the new day\'s board is put away)');
+  const w = await island(page, (I, S) => ({ need: S.quests.rosa.need, season: I.seasons.season, task: I.allTasks().find((x) => /Rosa/.test(x)) || '' }));
+  const { CROPS } = await page.evaluate(async () => ({ CROPS: (await import('/src/scenes/solo/items.js')).CROPS }));
+  const val = w.need.reduce((v, [it, k]) => v + CROPS[it].sell * k, 0);
+  assert(w.season === 'winter' && !w.need.some(([it]) => it === 'pumpkin') && w.need.every(([it]) => CROPS[it].seasons.includes('winter')) && val >= 84 && val <= 174, 'winter: ' + JSON.stringify({ w, val }));
+  assert(/Rosa/.test(toast) && /×/.test(toast), 'the toast: ' + toast);
+  // the same, but a pumpkin waits in the bag: the request stays
+  await startIsland(page, { time: AUTUMN + 5 * DAY, save: give(true) });
+  await setTime(page, AUTUMN + 7 * DAY);
+  await sim(page, 1.5, 0.1);
+  const h = await island(page, (I, S) => S.quests.rosa.need);
+  assert(JSON.stringify(h) === JSON.stringify([['pumpkin', 1]]), 'a pumpkin in the bag: the request stays ' + JSON.stringify(h));
 });
 
 await test('one open ask per villager over two simulated weeks (the task list and the "!" follow it)', async () => {

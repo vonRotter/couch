@@ -2,7 +2,7 @@ import { t } from '../../core/i18n.js';
 import { CROPS, CROP_IDS, inSeason } from './items.js';
 import { NPCS, npcState, heartsOf } from './npcs.js';
 import { dayIndex, seasonOf } from './calendar.js';
-import { now } from './save.js';
+import { now, count } from './save.js';
 import './strings16.js';
 
 // What the villagers ask of you (the owner's decisions after a play-test that started in autumn: "I can't give Hazel a
@@ -10,8 +10,10 @@ import './strings16.js';
 //
 // 1. Seasons: when an ask is given, a crop in it that cannot grow now (outdoors in this week's season; anything grows in
 //    the child's greenhouse) is swapped for one that does and is worth about the same (the closest `sell`, never one the
-//    same ask already wants). The reward stays. The swap is saved with the ask (S.quests[id].need), so it does not change
-//    when the season turns; an old save's open request with an out-of-season crop gets its swap when the island loads.
+//    same ask already wants; more of a cheaper one). The reward stays. The swap is saved with the ask (S.quests[id].need).
+//    When the season turns and a crop in an open request cannot grow any more (and the bag does not hold enough of it),
+//    it changes again and a toast says so (seasonCheck; the owner chose this after the first round); an old save's open
+//    request with an out-of-season crop gets its swap when the island loads.
 //    Rosa's cake (village.js) is the other ask with crops; little tasks, the story and the social happenings' things to
 //    bring ask for none.
 // 2. One ask per villager: each villager shows at most ONE ask at a time (the task list, the "!" over their head and what
@@ -114,16 +116,34 @@ export class Asks {
     return S.asks;
   }
 
-  /** On load: an open request from before this round whose crop cannot grow now gets its stand-in (saved). */
-  fixOld() {
-    const S = this.S;
+  /**
+   * Requests and the season (the owner, after the first round: "swap when it can't grow"): an open request with a crop
+   * that cannot grow now (outdoors this season; the greenhouse grows anything) and that the bag does not hold enough of
+   * gets a new crop for it: the request's own crop if that grows again, else one of the season worth about the same
+   * (seasonNeed). Saved with the request. Runs when the island loads (old saves too) and once a second (the season can
+   * turn while you play). Returns the villagers whose request changed.
+   */
+  seasonCheck(season = seasonOf(now())) {
+    const S = this.S, out = [];
     for (const [id, q] of Object.entries(S.quests || {})) {
       const def = NPCS[id]?.quests[q?.n];
-      if (!def?.need || q.need) continue;
-      const need = seasonNeed(S, def.need, { who: id });
-      if (need !== def.need) q.need = need;
+      if (!def?.need?.some(([it]) => CROPS[it])) continue;
+      const cur = q.need || def.need;
+      const stuck = ([it, k]) => !growsNow(S, it, season) && count(S, it) < k;
+      if (!cur.some(stuck)) continue;
+      const fresh = seasonNeed(S, def.need, { who: id, season });
+      const merged = new Map();
+      cur.forEach((e, i) => { const [it, k] = stuck(e) ? fresh[i] || e : e; merged.set(it, (merged.get(it) || 0) + k); });
+      const next = [...merged];
+      if (JSON.stringify(next) === JSON.stringify(cur)) continue;
+      q.need = next;
+      out.push(id);
     }
+    return out;
   }
+
+  /** On load: see seasonCheck (an old save's open request is fixed the same way). */
+  fixOld() { return this.seasonCheck(); }
 
   /** What an open request needs (as given, with its stand-ins). */
   need(id, n) {
