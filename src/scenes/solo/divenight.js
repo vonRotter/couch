@@ -32,11 +32,29 @@ const VERT = `varying vec2 vW; void main() { vec4 w = modelMatrix * vec4(positio
 const FRAG = `uniform vec2 uC; uniform float uR; uniform float uA; uniform vec3 uCol; varying vec2 vW;
 void main() { float d = distance(vW, uC); float a = uA * smoothstep(uR * 0.72, uR * 1.08, d); gl_FragColor = vec4(uCol, a); }`;
 
-/** A soft additive halo (and a bright core) that shows through the dark veil. */
+let _glowTex = null;
+/** A soft round glow (bright in the middle, fading out smoothly: no edge, no hot rim). */
+function glowTex() {
+  if (_glowTex) return _glowTex;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 64;
+  const g = cv.getContext('2d');
+  const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  for (const [k, a] of [[0, 1], [0.18, 0.7], [0.45, 0.25], [0.75, 0.06], [1, 0]]) grd.addColorStop(k, `rgba(255,255,255,${a})`);
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 64, 64);
+  _glowTex = new THREE.CanvasTexture(cv);
+  _glowTex.userData.shared = true;
+  return _glowTex;
+}
+
+/** A soft additive halo (a glow facing the camera, and a small bright core) that shows through the dark veil. */
 export function makeHalo(color, r = 0.6) {
   const g = new THREE.Group();
-  const halo = new THREE.Mesh(sph(r, 12, 8), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending }));
-  const core = new THREE.Mesh(sph(r * 0.28, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthWrite: false }));
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending }));
+  halo.scale.setScalar(r * 3.2);
+  const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
+  core.scale.setScalar(r * 0.9);
   halo.renderOrder = 20;
   core.renderOrder = 21;
   for (const m of [halo, core]) m.material.userData = {};

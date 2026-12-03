@@ -285,10 +285,12 @@ export class DiveSea {
           float steep = 1.0 - smoothstep( 0.5, 0.78, vWN.y );
           float band = sin( vWP.y * 2.6 + uwNoise( vWP.xz * 0.5 ) * 3.0 ) * 0.5 + 0.5;
           vec3 rock = mix( uRock1, uRock2, band );
-          // blocks and cracks, and bright crusts of sponge and coralline on the rock (fewer in the deep)
+          // soft blocks, and bright crusts of sponge and coralline on the rock (fewer in the deep)
           float blk = uwNoise( vec2( vWP.x * 1.1 + vWP.z * 0.6, vWP.y * 1.6 ) );
-          rock *= 0.94 + blk * 0.1;
-          rock *= 1.0 - 0.28 * ( 1.0 - smoothstep( 0.0, 0.025, abs( blk - 0.5 ) ) ); // thin cracks
+          rock *= 0.9 + blk * 0.16;
+          // big soft patches, lighter and darker (no lines: lines read as a maze), darker streaks down the face
+          rock *= 0.88 + uwNoise( vWP.xy * 0.18 + vWP.z * 0.1 + 11.0 ) * 0.24;
+          rock *= 0.93 + 0.07 * smoothstep( 0.3, 0.7, uwNoise( vec2( vWP.x * 1.4 + vWP.z, vWP.y * 0.15 ) ) );
           rock = mix( rock, uMoss, smoothstep( 0.55, 0.85, uwNoise( vWP.xy * 0.6 + vWP.z ) ) * ( 1.0 - deep ) * 0.5 );
           float crust = smoothstep( 0.86, 0.9, uwNoise( vWP.xy * 3.1 + vWP.z * 0.8 + 7.0 ) );
           rock = mix( rock, mix( vec3( 0.9, 0.35, 0.45 ), vec3( 1.0, 0.55, 0.2 ), step( 0.5, uwNoise( vWP.xy * 0.3 ) ) ), crust * ( 1.0 - deep * 0.7 ) * 0.35 );

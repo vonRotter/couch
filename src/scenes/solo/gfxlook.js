@@ -395,6 +395,8 @@ export class IslandLook {
     if (H.indoors) {
       const b = H.builder.roomBounds();
       for (const v of H.builder.views.values()) if (v.visible && v.position.x > b.x0 && v.position.x < b.x1 && v.position.z > b.z0 && v.position.z < b.z1) things.push(v);
+      // the room's own pieces standing on the floor (the fireplace), not its walls, boards or lamp
+      for (const room of [H.builder.room, H.builder.room2]) if (room?.visible) for (const c of room.children) if (c.isMesh && c.castShadow !== false && c.position.y < 1 && c.position.y > 0.2) things.push(c);
     } else if (H.map.hall) for (const c of H.map.hall.children) if (c.userData.icon) things.push(c);
     const box = new THREE.Box3(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3();
     let n = 0;
@@ -403,7 +405,7 @@ export class IslandLook {
       box.setFromObject(o);
       if (box.isEmpty()) continue;
       const w = box.max.x - box.min.x, d = box.max.z - box.min.z;
-      if (Math.max(w, d) < 0.3 || Math.max(w, d) > 4) continue;
+      if (Math.min(w, d) < 0.3 || Math.max(w, d) > 4) continue;
       p.set((box.min.x + box.max.x) / 2, box.min.y + 0.035, (box.min.z + box.max.z) / 2);
       sc.set(w * 1.3 + 0.25, 1, d * 1.3 + 0.25);
       this.inBlobs.setMatrixAt(n++, m4.compose(p, q, sc));
