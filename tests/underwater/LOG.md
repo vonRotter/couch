@@ -93,3 +93,23 @@ it, a crab on its back shows little body, the lobster in its net is mostly net.
    awning post with its crates, the café's umbrella tables where the table top stops you, the garden beds' and
    the hall's corners, the tent's 10 cm slits between panels, the mine posts set into the cliff, the dive boat's
    air tanks on a rocking boat).
+5. Simple graphics and the cost (tests/underwater/cost.mjs: ms per frame, SwiftShader 1280x720, the loop stopped,
+   10 frames after 4, the average of the shallows, the deep and a night dive; the old dive measured on the
+   untouched tree at a79006f). Simple graphics now also draws a plain floor (no noise in its shader), leaves out
+   the back band of props and the farthest ridge row (divesea.js uDetail, lessWhenSimple). Night halos a little
+   softer still.
+
+   | look | ms (shallows / deep / night) | vs the old dive |
+   | --- | --- | --- |
+   | the old dive | 71 / 56 / 68 | 1.0x |
+   | simple graphics | 254 / 218 / 256 | 3.7x |
+   | living world | 269 / 211 / 248 | 3.7x |
+   | softer light | 287 / 202 / 267 | 3.9x |
+   | default (glow, life, light) | 508 / 467 / 588 | 8.0x |
+   | glow and colour | 504 / 494 / 600 | 8.2x |
+   | miniature | 733 / 682 / 760 | 11.2x |
+   | all four | 762 / 684 / 838 | 11.7x |
+
+   A frame at a sixteenth of the pixels took 89 ms against about 240: two thirds of the cost is per pixel (a
+   floor, a surface, far ridges and rock walls where the old dive had a flat backdrop), a third the triangles
+   (about 140 000 drawn). The noise between runs is about 10%. In software only the ratios mean anything.

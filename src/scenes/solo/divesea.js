@@ -169,7 +169,7 @@ export class DiveSea {
     this.U = {
       uTime: { value: 0 }, uCausT: { value: 0 }, uCaus: { value: 1 }, uSwayAmp: { value: 0.16 }, uDark: { value: 0 },
       uWater: { value: C(0x3cc8e0) }, uUp: { value: C(0xd8fbff) }, uDown: { value: C(0x0b3270) }, uUpK: { value: 1 },
-      uRipple: { value: 1 }, uCaveX: { value: caveX }, uShaft: { value: 1 },
+      uRipple: { value: 1 }, uCaveX: { value: caveX }, uShaft: { value: 1 }, uDetail: { value: 1 },
     };
     const sc = host.scene;
     this.group = new THREE.Group();
@@ -267,33 +267,37 @@ export class DiveSea {
         .replace('#include <begin_vertex>', '#include <begin_vertex>\n vWP = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz; vWN = normalize( mat3( modelMatrix ) * objectNormal );');
       sh.fragmentShader = `varying vec3 vWP; varying vec3 vWN;
         uniform vec3 uSand1; uniform vec3 uSand2; uniform vec3 uSandDeep; uniform vec3 uRock1; uniform vec3 uRock2; uniform vec3 uMoss; uniform vec3 uCausCol;
-        uniform float uCausT; uniform float uCaus; uniform float uCaveX; uniform float uDark;
+        uniform float uCausT; uniform float uCaus; uniform float uCaveX; uniform float uDark; uniform float uDetail;
         ${GLSL_NOISE}\n` + sh.fragmentShader
         .replace('#include <color_fragment>', `#include <color_fragment>
         {
           float deep = clamp( ( -vWP.y - 7.0 ) / 24.0, 0.0, 1.0 );
-          float spot = uwNoise( vWP.xz * 0.16 ) * 0.65 + uwNoise( vWP.xz * 0.7 + 3.0 ) * 0.35;
-          vec3 sand = mix( uSand1, uSand2, smoothstep( 0.35, 0.75, spot ) );
-          // ripples: soft bands across the sand, bent by the noise
-          float rip = sin( vWP.x * 2.4 + vWP.z * 0.5 + uwNoise( vWP.xz * 0.4 ) * 6.0 );
-          sand *= 1.0 + rip * 0.05 * ( 1.0 - deep * 0.6 );
-          // pebbles and shell bits
-          float peb = step( 0.985, uwHash( floor( vWP.xz * 5.0 ) ) );
-          sand = mix( sand, sand * 0.72, peb );
-          sand = mix( sand, uSandDeep, deep * 0.75 );
-          // rock where it is steep: bands, a little moss on the ledges
           float steep = 1.0 - smoothstep( 0.5, 0.78, vWN.y );
-          float band = sin( vWP.y * 2.6 + uwNoise( vWP.xz * 0.5 ) * 3.0 ) * 0.5 + 0.5;
-          vec3 rock = mix( uRock1, uRock2, band );
-          // soft blocks, and bright crusts of sponge and coralline on the rock (fewer in the deep)
-          float blk = uwNoise( vec2( vWP.x * 1.1 + vWP.z * 0.6, vWP.y * 1.6 ) );
-          rock *= 0.9 + blk * 0.16;
-          // big soft patches, lighter and darker (no lines: lines read as a maze), darker streaks down the face
-          rock *= 0.88 + uwNoise( vWP.xy * 0.18 + vWP.z * 0.1 + 11.0 ) * 0.24;
-          rock *= 0.93 + 0.07 * smoothstep( 0.3, 0.7, uwNoise( vec2( vWP.x * 1.4 + vWP.z, vWP.y * 0.15 ) ) );
-          rock = mix( rock, uMoss, smoothstep( 0.55, 0.85, uwNoise( vWP.xy * 0.6 + vWP.z ) ) * ( 1.0 - deep ) * 0.5 );
-          float crust = smoothstep( 0.86, 0.9, uwNoise( vWP.xy * 3.1 + vWP.z * 0.8 + 7.0 ) );
-          rock = mix( rock, mix( vec3( 0.9, 0.35, 0.45 ), vec3( 1.0, 0.55, 0.2 ), step( 0.5, uwNoise( vWP.xy * 0.3 ) ) ), crust * ( 1.0 - deep * 0.7 ) * 0.35 );
+          // simple graphics (uDetail 0): plain sand and rock by depth and steepness, no noise (a cheaper floor)
+          vec3 sand = mix( uSand1, uSandDeep, deep * 0.75 ), rock = mix( uRock1, uRock2, 0.5 );
+          if ( uDetail > 0.5 ) {
+            float spot = uwNoise( vWP.xz * 0.16 ) * 0.65 + uwNoise( vWP.xz * 0.7 + 3.0 ) * 0.35;
+            sand = mix( uSand1, uSand2, smoothstep( 0.35, 0.75, spot ) );
+            // ripples: soft bands across the sand, bent by the noise
+            float rip = sin( vWP.x * 2.4 + vWP.z * 0.5 + uwNoise( vWP.xz * 0.4 ) * 6.0 );
+            sand *= 1.0 + rip * 0.05 * ( 1.0 - deep * 0.6 );
+            // pebbles and shell bits
+            float peb = step( 0.985, uwHash( floor( vWP.xz * 5.0 ) ) );
+            sand = mix( sand, sand * 0.72, peb );
+            sand = mix( sand, uSandDeep, deep * 0.75 );
+            // rock where it is steep: bands, a little moss on the ledges
+            float band = sin( vWP.y * 2.6 + uwNoise( vWP.xz * 0.5 ) * 3.0 ) * 0.5 + 0.5;
+            rock = mix( uRock1, uRock2, band );
+            // soft blocks, and bright crusts of sponge and coralline on the rock (fewer in the deep)
+            float blk = uwNoise( vec2( vWP.x * 1.1 + vWP.z * 0.6, vWP.y * 1.6 ) );
+            rock *= 0.9 + blk * 0.16;
+            // big soft patches, lighter and darker (no lines: lines read as a maze), darker streaks down the face
+            rock *= 0.88 + uwNoise( vWP.xy * 0.18 + vWP.z * 0.1 + 11.0 ) * 0.24;
+            rock *= 0.93 + 0.07 * smoothstep( 0.3, 0.7, uwNoise( vec2( vWP.x * 1.4 + vWP.z, vWP.y * 0.15 ) ) );
+            rock = mix( rock, uMoss, smoothstep( 0.55, 0.85, uwNoise( vWP.xy * 0.6 + vWP.z ) ) * ( 1.0 - deep ) * 0.5 );
+            float crust = smoothstep( 0.86, 0.9, uwNoise( vWP.xy * 3.1 + vWP.z * 0.8 + 7.0 ) );
+            rock = mix( rock, mix( vec3( 0.9, 0.35, 0.45 ), vec3( 1.0, 0.55, 0.2 ), step( 0.5, uwNoise( vWP.xy * 0.3 ) ) ), crust * ( 1.0 - deep * 0.7 ) * 0.35 );
+          }
           vec3 col = mix( sand, rock, steep );
           // the glow cave: dark stone
           col = mix( col, rock * 0.55, smoothstep( uCaveX - 3.0, uCaveX + 2.0, vWP.x ) );
@@ -600,7 +604,7 @@ export class DiveSea {
   }
 
   buildProps() {
-    const P = new Parts(), r = this.rand;
+    const P = new Parts(), B = new Parts(), r = this.rand;
     const corals = [0xff7eb6, 0xff8c42, 0xffd23f, 0xb08bff, 0xff5d73, 0x3ddc97, 0x5ac8ff];
     const pick = (a) => a[Math.floor(r() * a.length)];
     const fy = (x, z) => this.groundY(x, z);
@@ -609,20 +613,20 @@ export class DiveSea {
     // the lane and just behind it: smaller things (the play happens here); behind: bigger rocks and coral heads
     for (const [z0, z1, step, scale] of [[-1.2, -2.6, 1.3, 0.8], [-3, -7, 1.6, 1.15], [-7.5, -14, 2.4, 1.6], [1.2, 3.2, 1.8, 0.7]]) {
       for (let x = this.xMin - 6; x < this.xMax + 6; x += step * (0.6 + r() * 0.8)) {
-        const z = z0 + (z1 - z0) * r();
+        const z = z0 + (z1 - z0) * r(), Q = z0 === -7.5 ? B : P; // (the back band: not with simple graphics)
         if (z > 0 && walls(x)) continue;
         const y = fy(x, z), deep = deepOf(y), cave = x > this.caveX - 1;
         const k = r(), s = scale * (0.7 + r() * 0.6);
-        if (k < 0.24 || cave && k < 0.5) this.addRock(P, x, y, z, (0.35 + r() * 0.5) * s, r, deep + (cave ? 0.5 : 0), r() < 0.2 ? 1.7 : 1);
-        else if (z > 0) { if (k < 0.7) this.addGrass(P, x, y, z, s * 0.8, r, deep); else this.addStarfish(P, x, y, z, 0.8, pick([0xff8c42, 0xff5d73, 0xffd23f])); }
-        else if (cave) this.addTubes(P, x, y, z, s * 0.8, pick([0x5a6aa8, 0x7a5aa8]), r);
-        else if (k < 0.38) this.addBranchCoral(P, x, y, z, s, lerpC(pick(corals), 0x4a6aa0, deep * 0.6), r);
-        else if (k < 0.5) this.addBrainCoral(P, x, y, z, s, lerpC(pick([0xffd27a, 0xb8e07a, 0xff9fd0, 0xc9a8ff]), 0x4a6aa0, deep * 0.6), r);
-        else if (k < 0.6) this.addTubes(P, x, y, z, s, lerpC(pick([0xb08bff, 0xff8c42, 0x5ac8ff]), 0x4a6aa0, deep * 0.6), r);
-        else if (k < 0.7) this.addAnemone(P, x, y, z, s * 0.9, lerpC(pick([0xc9a8ff, 0xff7eb6, 0x9ff0c8]), 0x4a6aa0, deep * 0.5), r);
-        else if (k < 0.78) this.addFan(P, x, y, z, s * 1.2, lerpC(pick([0xff5d73, 0xb08bff, 0xffb03a]), 0x4a6aa0, deep * 0.6), r);
-        else if (k < 0.93) this.addGrass(P, x, y, z, s, r, deep);
-        else this.addStarfish(P, x, y, z, s, pick([0xff8c42, 0xff5d73, 0xffd23f, 0xc9a8ff]));
+        if (k < 0.24 || cave && k < 0.5) this.addRock(Q, x, y, z, (0.35 + r() * 0.5) * s, r, deep + (cave ? 0.5 : 0), r() < 0.2 ? 1.7 : 1);
+        else if (z > 0) { if (k < 0.7) this.addGrass(Q, x, y, z, s * 0.8, r, deep); else this.addStarfish(Q, x, y, z, 0.8, pick([0xff8c42, 0xff5d73, 0xffd23f])); }
+        else if (cave) this.addTubes(Q, x, y, z, s * 0.8, pick([0x5a6aa8, 0x7a5aa8]), r);
+        else if (k < 0.38) this.addBranchCoral(Q, x, y, z, s, lerpC(pick(corals), 0x4a6aa0, deep * 0.6), r);
+        else if (k < 0.5) this.addBrainCoral(Q, x, y, z, s, lerpC(pick([0xffd27a, 0xb8e07a, 0xff9fd0, 0xc9a8ff]), 0x4a6aa0, deep * 0.6), r);
+        else if (k < 0.6) this.addTubes(Q, x, y, z, s, lerpC(pick([0xb08bff, 0xff8c42, 0x5ac8ff]), 0x4a6aa0, deep * 0.6), r);
+        else if (k < 0.7) this.addAnemone(Q, x, y, z, s * 0.9, lerpC(pick([0xc9a8ff, 0xff7eb6, 0x9ff0c8]), 0x4a6aa0, deep * 0.5), r);
+        else if (k < 0.78) this.addFan(Q, x, y, z, s * 1.2, lerpC(pick([0xff5d73, 0xb08bff, 0xffb03a]), 0x4a6aa0, deep * 0.6), r);
+        else if (k < 0.93) this.addGrass(Q, x, y, z, s, r, deep);
+        else this.addStarfish(Q, x, y, z, s, pick([0xff8c42, 0xff5d73, 0xffd23f, 0xc9a8ff]));
       }
     }
     // the reef slope: ledges of rock with coral on them, so it reads as a reef and not a bare slope
@@ -649,22 +653,28 @@ export class DiveSea {
       }
     }
     for (const m of P.build(this.propMaterial())) this.group.add(m);
+    this.lessWhenSimple = [...(this.lessWhenSimple || []), ...B.build(this.propMaterial())];
+    for (const m of this.lessWhenSimple) this.group.add(m);
   }
 
   /** The far layer: reef ridges in silhouette behind everything (the fog makes them soft and blue). */
   buildFar() {
-    const P = new Parts(), r = this.rand;
+    const P = new Parts(), F = new Parts(), r = this.rand;
     for (const [z, lift, step] of [[-24, 3, 3.5], [-36, 7, 5]]) {
+      const Q = z < -30 ? F : P; // (the farthest row: not with simple graphics, the fog nearly hides it)
       for (let x = this.xMin - 30; x < this.xMax + 30; x += step * (0.6 + r() * 0.8)) {
         const y = this.groundY(x, z) - 0.5;
         const k = r();
-        if (k < 0.55) this.addRock(P, x, y, z, 1.4 + r() * 2.2, r, 0.6, 1.3 + r());
-        else if (k < 0.8) this.addFan(P, x, y, z, 3 + r() * 2.5, 0x5a7ab0, r);
-        else this.addBranchCoral(P, x, y, z, 3 + r() * 2, 0x5a8ab0, r);
+        if (k < 0.55) this.addRock(Q, x, y, z, 1.4 + r() * 2.2, r, 0.6, 1.3 + r());
+        else if (k < 0.8) this.addFan(Q, x, y, z, 3 + r() * 2.5, 0x5a7ab0, r);
+        else this.addBranchCoral(Q, x, y, z, 3 + r() * 2, 0x5a8ab0, r);
       }
       void lift;
     }
     for (const m of P.build(this.propMaterial(), 40)) this.group.add(m);
+    const far = F.build(this.propMaterial(), 40);
+    for (const m of far) this.group.add(m);
+    this.lessWhenSimple = [...(this.lessWhenSimple || []), ...far];
   }
 
   // ---------- the two ends: solid rock you bump against ----------
@@ -866,6 +876,9 @@ export class DiveSea {
     const simple = !on.glow && !on.life && !on.light;
     this.shafts.visible = !simple && dark < 0.98;
     this.shaftsSimple.visible = simple && dark < 0.98;
+    // simple graphics: a cheaper sea (a plain floor, no back band of props, no farthest ridges)
+    U.uDetail.value = simple ? 0 : 1;
+    for (const m of this.lessWhenSimple || []) m.visible = !simple;
     // drifting specks: around the camera, drifting slowly (they wrap round a box that follows the view)
     this.snow.visible = !!on.life;
     if (this.snow.visible) {

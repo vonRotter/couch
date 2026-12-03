@@ -51,9 +51,9 @@ function glowTex() {
 /** A soft additive halo (a glow facing the camera, and a small bright core) that shows through the dark veil. */
 export function makeHalo(color, r = 0.6) {
   const g = new THREE.Group();
-  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
   halo.scale.setScalar(r * 3.2);
-  const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: 0xffffff, transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending }));
   core.scale.setScalar(r * 0.9);
   halo.renderOrder = 20;
   core.renderOrder = 21;
