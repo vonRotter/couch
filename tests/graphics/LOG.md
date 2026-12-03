@@ -136,3 +136,7 @@ away: ERR_CONNECTION_REFUSED) and were run again on the same copy.
 - Tests: `tests/lively/helper.mjs` opens every page with `?gfx=glow,life,light` (the default look, pinned so the
   step-down, which depends on the machine's speed, never changes a test); `GFX=none` runs a test with simple
   graphics, and a test's own `?gfx=` wins. switches.test.mjs checks that a new device starts with the default look.
+- The owner, playing with the miniature look: "It makes A LOT of the screen very blurry." Toned down (core/gfx.js
+  TiltShader): the sharp band 0.24 of the screen's height each side of the bean (was 0.16), the ramp 0.36 (was
+  0.32), the widest step 1.6 px (was 2.4). About half the screen is touched instead of two thirds, and the top and
+  bottom are about half as blurry. Before/after shots: beach (the mast and the gulls read again), lighthouse.
