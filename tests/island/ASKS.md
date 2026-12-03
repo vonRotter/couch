@@ -22,3 +22,7 @@ radish asks. Work in the worktree on branch pond-fish, server :5176.
 - After: radishes 4 (Hazel 1, Mumble 3); shown per villager 1 (open incl. waiting up to 3: Grumbleton day 4, story +
   rivalry news + request); first requests one a day days 1-5; no crop asked by more than two villagers.
 - asks.test.mjs: 9/9 pass. Next: existing suites.
+- Main session: a stand-in comes in a larger number to match the value (pumpkin 120 = 3 cabbages), said "3 × cabbage".
+- Owner, after the first round: "swap when it can't grow" (a request given in season whose crop stops growing when the
+  season turns changes, unless the bag holds it; a toast says so: asks.js seasonCheck, island.js secondTick) and "let it
+  lapse" (a little task that waits behind another ask is gone at the day's end). asks.test.mjs: 11 tests.

@@ -457,6 +457,8 @@ export class SoloIslandScene extends BaseScene {
   // ---------- real time ----------
 
   secondTick() {
+    // the season turned while you play: a request whose crop cannot grow now changes (asks.js), and the villager says so
+    for (const id of this.asks.seasonCheck()) this.game.ui.toast(t('isl.ask.season', { name: t(`isl.npc.${id}`), list: askList(this.asks.need(id, this.save.quests[id].n)) }), 5000);
     const at = now();
     this.lock.prepare(at); // (first: a locked event played late changes today's calendar)
     // the genre passport: what island life shows (a first harvest, yard pieces, chests found, dishes served...)

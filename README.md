@@ -863,9 +863,11 @@ night match yours and crops grow while you are away.
   open. In a new island's first week the villagers' first requests come **one a day** (Aunt Hazel's on the first day),
   so the child meets them gradually. **Crops in an ask grow now:** when a request is given, a crop that cannot grow this
   season (outdoors; anything grows in the greenhouse once you have it) is swapped for one that does and is worth about
-  the same (the closest sell price, not one the same request asks for), the reward stays, and the swap is saved with
-  the request (it holds when the season turns; an old save's open request is fixed when the island loads). The villager's
-  line then names the stand-in. Rosa's cake picks its two crops the same way, avoiding crops an open request asks for.
+  the same (the closest sell price, more of a cheaper crop: a pumpkin is 3 cabbages in winter; not one the same request
+  asks for), the reward stays, and the swap is saved with the request. When the season turns and a crop in an open
+  request stops growing (and the bag does not hold enough of it), it changes again the same way (back to the request's
+  own crop if that grows again) and a toast says so; an old save's open request is fixed when the island loads. The
+  villager's line then names the stand-in ("3 × cabbage"). Rosa's cake picks its two crops the same way, avoiding crops an open request asks for.
   **Spread:** Mumble asks for radishes (he loves them), Aunt Hazel for her one tutorial radish, Rosa for three
   strawberries for her shakes (out of spring: something fresh of the season for her basket); in a new island's first two
   weeks no crop is asked for by more than two villagers (stand-ins avoid crops others ask for).
