@@ -51,13 +51,13 @@ const GradeShader = {
 // on screen), a soft blur growing toward the top and the bottom. 9 taps on linear filtering (a 17-tap Gaussian).
 const TiltShader = {
   name: 'TiltShader',
-  uniforms: { tDiffuse: { value: null }, uDir: { value: new THREE.Vector2(1, 0) }, uAmount: { value: 0 }, uCenter: { value: 0.5 }, uBand: { value: 0.16 } },
+  uniforms: { tDiffuse: { value: null }, uDir: { value: new THREE.Vector2(1, 0) }, uAmount: { value: 0 }, uCenter: { value: 0.5 }, uBand: { value: 0.24 } },
   vertexShader: COPY_VERT,
   fragmentShader: `
     uniform sampler2D tDiffuse; uniform vec2 uDir; uniform float uAmount; uniform float uCenter; uniform float uBand; varying vec2 vUv;
     void main() {
       float d = abs( vUv.y - uCenter );
-      float k = smoothstep( uBand, uBand + 0.32, d ) * uAmount;
+      float k = smoothstep( uBand, uBand + 0.36, d ) * uAmount;
       vec4 c = texture2D( tDiffuse, vUv );
       if ( k < 0.002 ) { gl_FragColor = c; return; }
       vec2 s = uDir * k;
@@ -228,7 +228,9 @@ export class Gfx {
     this.grade.uniforms.uTint.value.set(tint[0], tint[1], tint[2]);
     this.grade.uniforms.uSat.value = sat;
     const size = this.renderer.getDrawingBufferSize(_size);
-    const px = 2.4 * this.renderer.getPixelRatio(); // the widest step in drawing-buffer pixels
+    // the widest step in drawing-buffer pixels (2.4 in the trial; the owner found it too blurry: 1.6, and a wider sharp
+    // band, 0.24 instead of 0.16 of the screen's height each side of the bean)
+    const px = 1.6 * this.renderer.getPixelRatio();
     for (const [p, dir] of [[this.tiltH, [px / size.x, 0]], [this.tiltV, [0, px / size.y]]]) {
       p.enabled = tilt > 0.01;
       p.uniforms.uDir.value.set(dir[0], dir[1]);
