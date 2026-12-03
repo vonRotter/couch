@@ -24,3 +24,41 @@ it, a crab on its back shows little body, the lobster in its net is mostly net.
 
 ## Steps
 1. The comparison script and the before shots.
+2. The sea, the swim stroke, the creatures and the looks (one commit: dive.js ties them together).
+   - divesea.js (new): the water (a backdrop round the camera whose colour follows the view and the depth; the fog
+     is the same colour), the surface from below (a wavy sheet, light lines rippling on it, fading softly into the
+     distance; no hard edge), the boat's hull from below (a rounded hull, keel, propeller, the ladder, its shadow
+     on the surface), soft light shafts (a gradient, fading with depth and distance, swaying slowly; none in the
+     cave), caustics on the sand in the shallows (the floor's shader; still with Reduce flashing), the floor as a
+     height field (the lane is floorY exactly; behind it a back layer rising toward far reef ridges; in front it
+     falls away to the lowest floor nearby, so a slope never stands between the camera and the bean), sand with
+     ripples, patches and pebbles, rock where steep (cracks, moss, crusts), rocks, branch and brain corals, tube
+     sponges, anemones, sea fans, sea grass and starfish (merged by chunks, one material, swaying by a vertex
+     shader), a far silhouette layer, kelp (curved ribbons with leaves and floats; the picking kind one mesh each).
+   - The ends: the island's rock foundation from the floor up through the surface at the west end, the glow
+     cave's back wall at the east end, both standing REACH (0.62 m, the bean's reach lying flat) beyond the stop,
+     so the bean's head touches the face; boulders set into the faces never stick out past the face at the lane
+     or in front of it. A bump: bubbles at the face, a soft thud, a squash (dive.js bumpRock). The camera stops
+     7.5 m inside each end, so the rock is in view before the bean gets there. The glow cave's roof is rock from
+     the surface down: its underside is a ceiling in the cave and its face at the mouth a wall (before, the bean
+     swam through the roof's rocks). The surface: the camera stays under it (it could poke through before).
+   - diveswim.js (new): the stroke (see the file's notes): body along the way it swims, face to the camera,
+     flippers kicking in turn, arms pulling (a fast pull, a slow recovery), a roll per kick, upright treading
+     water with a bob when still, turning round over the top, a breath of bubbles per stroke from the
+     mouthpiece; the gear: a round mask and strap, mouthpiece and hose, tank with valve and straps, arms with
+     mittens, flipper blades, the scooter held out in front. [A] (the kick) stretches the bean a little.
+   - Creatures: crabs are 1.3x in the dive (they were small at the dive's camera distance), stand on slopes
+     leaning with them (seat()), have a soft shadow on the sand (a pale snow crab shows on pale sand), lobsters
+     turn three-quarters the way they walk (the tail shows) and face you to wave, a crab on its back is tipped
+     toward the camera and shows a pale belly plate (models7.js: every crab has one now, under the shell), a
+     hermit crab in its shell walks on the shelf. divecreatures.js (new): a turtle (domed shell with plates,
+     belly, head with a smile, paddling flippers) that turns round before the ends instead of popping from one
+     end to the other, a school of little fish (body and tail) that turns smoothly and swishes, jellies with a
+     pulsing bell and trailing ribbons (night jellies too). Fish critters turn smoothly, three-quarters to the
+     camera, and swish their tails (sea.js makeFish: the tail on a pivot, a rounder body: also the thumbnails).
+   - The looks: divelook.js (new): glow (night glow and the cave's crystals; a grade by depth and a cool night),
+     life (surface ripples, drifting specks, stronger sway, the boat's bob), light (caustics, a rim on the diver),
+     mini (focused on the diver). Simple graphics: straight to the screen, no caustics or specks, half the shafts.
+     gfxlook.js: the Game Hall and the cottage get their own look parts (a warm lamplight grade in the cottage,
+     warmer at night, a neon grade in the hall; lamps, screens and the fire glow by day indoors; a warm rim on the
+     beans; contact shading under the hall's cabinets and the cottage's furniture).

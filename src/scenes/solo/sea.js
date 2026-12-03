@@ -216,15 +216,20 @@ export function makeFish(id) {
     }
     default: {
       const b = mesh(sph(0.4, 14, 10), body, 0, 0, 0);
-      b.scale.set(1.25, 0.65, 0.45);
+      b.scale.set(1.25, 0.65, 0.58); // (rounder: the underwater round)
       g.add(b);
       const bl = mesh(sph(0.36, 12, 8), belly, 0.05, -0.08, 0);
-      bl.scale.set(1.15, 0.45, 0.42);
+      bl.scale.set(1.15, 0.45, 0.55);
       g.add(bl);
-      const tail = mesh(cone(0.22, 0.32, 4), f.spots ? toon(f.color2) : body, -0.58, 0, 0);
+      // the tail on a pivot at the body (the dive swishes it: userData.tailMesh)
+      const tp = new THREE.Group();
+      tp.position.x = -0.42;
+      const tail = mesh(cone(0.22, 0.32, 4), f.spots ? toon(f.color2) : body, -0.16, 0, 0);
       tail.rotation.z = Math.PI / 2;
       tail.scale.set(1, 1, 0.25);
-      g.add(tail);
+      tp.add(tail);
+      g.add(tp);
+      g.userData.tailMesh = tp;
       const fin = mesh(cone(0.12, 0.25, 4), f.spots ? toon(f.color2) : body, 0, 0.27, 0);
       fin.scale.set(1.5, 1, 0.25);
       g.add(fin);
@@ -233,7 +238,7 @@ export function makeFish(id) {
       if (f.wings) for (const s2 of [-1, 1]) { const w = mesh(cone(0.18, 0.55, 4), belly, 0.05, 0.05, s2 * 0.22, false); w.rotation.set(s2 * 1.2, 0, Math.PI / 2 + 0.4); w.scale.set(1, 1, 0.25); g.add(w); }
       if (f.glow && f.shape === 'fish') g.add(scaled(mesh(sph(0.28, 10, 8), toon(f.color2, { transparent: true, opacity: 0.45, emissive: 0x224455 }), 0, 0, 0, false), 1.3, 0.75, 0.55));
       if (f.whiskers) for (const s2 of [-1, 1]) g.add(mesh(cyl(0.012, 0.012, 0.35, 4), INK, 0.6, -0.05, s2 * 0.1, false).rotateZ(Math.PI / 2 + s2 * 0.3));
-      eye(0.3, 0.08, 0.15); eye(0.3, 0.08, -0.15);
+      eye(0.3, 0.08, 0.17); eye(0.3, 0.08, -0.17);
       if (f.shape === 'lantern') {
         const st = mesh(cyl(0.015, 0.015, 0.45, 4), INK, 0.3, 0.42, 0, false);
         st.rotation.z = -0.6;

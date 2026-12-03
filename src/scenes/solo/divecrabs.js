@@ -4,6 +4,10 @@ import { makeCrab, animateCrab, makeTangle, makeFamilySpot, makeHelpBubble, make
 import { crabSave, doneToday, dailyCrabs, crabHelped } from './crabdata.js';
 import { seasonOf } from './calendar.js';
 import { now } from './save.js';
+import { softDisc } from './divesea.js';
+
+/** Crabs read better a little bigger at the dive's camera distance (the underwater round). */
+export const CRAB_SCALE = 1.3;
 
 // Crab friends in the dive (the owner's crab update). Crabs and lobsters are never netted any more: they
 // scuttle along the sea floor, and [B] waves to them (they wave back). On the days when the day's one crab
@@ -29,15 +33,18 @@ export class DiveCrabs {
     this.walkers = [];
     const r = host.rand;
     const walk = (kind, x) => {
-      const g = makeCrab(kind);
-      g.scale.multiplyScalar(kind === 'lobster' ? 1.05 : 0.95);
+      const g = makeCrab(kind, { shell: kind === 'hermit' ? 'conchShell' : null });
+      g.scale.multiplyScalar(CRAB_SCALE * (kind === 'lobster' ? 1.05 : 0.95));
+      this.shade(g);
       sc.add(g);
-      const w = { kind, g, x, hx: x, tx: x, wait: r() * 2, wave: 0, dir: 1 };
+      const w = { kind, g, x, hx: x, tx: x, wait: r() * 2, wave: 0, dir: 1, yaw: 0 };
       this.walkers.push(w);
       return w;
     };
     for (let i = 0; i < 3; i++) walk(winter && i < 2 ? 'snow' : 'red', (r() < 0.5 ? -1 : 1) * (20 + r() * 22));
     for (let i = 0; i < 2; i++) walk('lobster', (i ? 1 : -1) * (9 + r() * 6));
+    // a hermit crab in its shell pottering about on the sunny shelf (the underwater round: every kind of crab)
+    walk('hermit', -38 + r() * 6);
     // today's crabs who need help
     const spots = SPOTS_X.map((x) => ({ x, y: floorY(x) }));
     this.list = [];
@@ -47,13 +54,35 @@ export class DiveCrabs {
     }
   }
 
+  /** Stand a crab on the floor at x (depth z): on a slope it leans with the slope, its feet on the sand. */
+  seat(g, x, z) {
+    const fy = this.floorY, k = 0.35;
+    const tilt = THREE.MathUtils.clamp(Math.atan2(fy(x + k) - fy(x - k), 2 * k), -0.75, 0.75);
+    g.position.set(x, fy(x) + 0.02, z);
+    g.rotation.z = tilt;
+  }
+
+  /** A soft shadow on the sand under a crab (it sits on the floor, and a pale crab shows on pale sand). */
+  shade(g) {
+    if (!this.shadowMat) {
+      this.shadowMat = new THREE.MeshBasicMaterial({ color: 0x1a2a40, alphaMap: softDisc(), transparent: true, opacity: 0.4, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+      this.shadowGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+    }
+    const m = new THREE.Mesh(this.shadowGeo, this.shadowMat);
+    m.scale.set(1.0, 1, 0.8);
+    m.position.y = 0.03;
+    m.renderOrder = 1;
+    g.add(m);
+    g.userData.shadow = m;
+  }
+
   spawn(c) {
     const sc = this.host.scene, fy = this.floorY;
     const o = { ...c, x: c.at.x, y: fy(c.at.x), state: 'wait', t: 0, tugs: 0 };
     if (c.type === 'find') {
       o.g = makeShell(c.item);
-      o.g.scale.setScalar(0.8);
-      o.g.position.set(o.x, o.y + 0.02, 0.2);
+      o.g.scale.setScalar(0.8 * CRAB_SCALE);
+      this.seat(o.g, o.x, 0.2);
       sc.add(o.g);
       return o;
     }
@@ -61,7 +90,8 @@ export class DiveCrabs {
       o.babies = [];
       for (let i = 0; i < c.n; i++) {
         const b = makeCrab('baby');
-        b.scale.setScalar(0.72);
+        b.scale.setScalar(0.72 * CRAB_SCALE);
+        this.shade(b);
         sc.add(b);
         o.babies.push({ g: b, x: o.x + (i - 1) * 0.55, y: o.y, ph: i * 1.3 });
       }
@@ -70,10 +100,12 @@ export class DiveCrabs {
       o.spot.position.set(o.to.x, o.to.y + 0.02, 0);
       o.spot.rotation.x = 0.35; // tilted a little toward the camera, so the ring reads in the side view
       sc.add(o.spot);
-      o.parents = [-0.7, 0.7].map((dx) => { const p = makeCrab('red'); p.position.set(o.to.x + dx, fy(o.to.x + dx) + 0.02, -0.2); sc.add(p); return p; });
+      o.parents = [-0.8, 0.8].map((dx) => { const p = makeCrab('red'); p.scale.setScalar(CRAB_SCALE); this.shade(p); this.seat(p, o.to.x + dx, -0.2); sc.add(p); return p; });
     } else {
       o.g = makeCrab(c.kind);
-      o.g.position.set(o.x, o.y + 0.02, 0);
+      o.g.scale.setScalar(CRAB_SCALE);
+      this.shade(o.g);
+      this.seat(o.g, o.x, 0);
       sc.add(o.g);
       if (c.type === 'flip') { o.g.userData.body.rotation.z = Math.PI; o.g.userData.body.position.y = 0.5; }
       if (c.type === 'free') { o.tangle = makeTangle('net'); o.g.add(o.tangle); }
@@ -184,8 +216,12 @@ export class DiveCrabs {
       const dx = w.tx - w.x, moving = w.wave <= 0 && Math.abs(dx) > 0.05;
       if (moving) { w.x += Math.sign(dx) * Math.min(Math.abs(dx), dt * 1.1); w.dir = Math.sign(dx); }
       w.wave = Math.max(0, w.wave - dt);
-      w.g.position.set(w.x, fy(w.x) + 0.02, -0.3);
-      // crabs face the camera and walk sideways (the side view suits them)
+      this.seat(w.g, w.x, -0.3);
+      // crabs face the camera and walk sideways (the side view suits them); a lobster turns three-quarters the
+      // way it walks, so its tail shows (it faces you to wave)
+      const yaw = w.kind === 'lobster' && w.wave <= 0 ? w.dir * 0.8 : 0;
+      w.yaw += (yaw - w.yaw) * Math.min(1, dt * 4);
+      w.g.rotation.y = w.yaw;
       animateCrab(w.g, dt, { walk: moving ? 1 : 0, wave: w.wave > 0 ? 1 : 0 });
     }
     for (const o of this.list) {
@@ -196,7 +232,7 @@ export class DiveCrabs {
       const g = o.g, u = g.userData;
       if (o.state === 'wait') {
         animateCrab(g, dt, { wiggle: 1 });
-        if (o.type === 'flip') { u.body.position.y = 0.52; u.body.rotation.x = Math.sin(this.host.time * 5) * 0.15; } // on its back, rocking
+        if (o.type === 'flip') { u.body.position.y = 0.52; u.body.rotation.x = 0.45 + Math.sin(this.host.time * 5) * 0.15; } // on its back, rocking, tipped toward you (its belly and legs show)
       } else if (o.state === 'flip') {
         // turn over, a happy dance, then scuttle off
         const k = Math.min(1, o.t / 0.5);
@@ -204,11 +240,11 @@ export class DiveCrabs {
         u.body.rotation.x = 0;
         u.body.position.y = 0.5 * (1 - k) + Math.sin(k * Math.PI) * 0.6;
         if (o.t > 0.5) animateCrab(g, dt, { dance: o.t < 2.4 ? 1 : 0, walk: o.t >= 2.4 ? 1 : 0 });
-        if (o.t > 2.4) { o.x += dt * 1.5; g.position.set(o.x, fy(o.x) + 0.02, 0); }
+        if (o.t > 2.4) { o.x += dt * 1.5; this.seat(g, o.x, 0); }
         if (o.t > 6) { g.visible = false; o.state = 'gone'; }
       } else if (o.state === 'free') {
         animateCrab(g, dt, { dance: o.t < 2 ? 1 : 0, walk: o.t >= 2 ? 1 : 0 });
-        if (o.t > 2) { o.x -= dt * 1.5; g.position.set(o.x, fy(o.x) + 0.02, 0); }
+        if (o.t > 2) { o.x -= dt * 1.5; this.seat(g, o.x, 0); }
         if (o.t > 6) { g.visible = false; o.state = 'gone'; }
       }
     }
@@ -220,7 +256,7 @@ export class DiveCrabs {
     for (const p of o.parents) animateCrab(p, dt, { wave: o.state === 'home' ? 0 : 1, dance: o.state === 'home' ? 1 : 0 });
     o.spot.userData.ring.scale.setScalar(1 + Math.sin(this.host.time * 3) * 0.06);
     if (o.state === 'wait') {
-      for (const b of o.babies) { b.g.position.set(b.x, fy(b.x) + 0.02, 0.1); animateCrab(b.g, dt, { wiggle: 0.6 }); }
+      for (const b of o.babies) { this.seat(b.g, b.x, 0.1); animateCrab(b.g, dt, { wiggle: 0.6 }); }
       return;
     }
     if (o.state === 'follow') {
@@ -250,10 +286,9 @@ export class DiveCrabs {
     }
     // home: the babies run to the family and everyone dances
     o.babies.forEach((b, i) => {
-      const tx = o.to.x + (i - 1) * 0.45, ty = fy(tx) + 0.02;
+      const tx = o.to.x + (i - 1) * 0.55, ty = fy(tx) + 0.02;
       b.x += (tx - b.x) * Math.min(1, dt * 3); b.y += (ty - b.y) * Math.min(1, dt * 3);
-      b.g.position.set(b.x, b.y, 0.1);
-      b.g.rotation.z = 0;
+      this.seat(b.g, b.x, 0.1);
       animateCrab(b.g, dt, { dance: 1 });
     });
   }

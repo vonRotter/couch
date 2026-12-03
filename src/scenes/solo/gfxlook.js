@@ -2,6 +2,10 @@ import * as THREE from 'three';
 import { calmOn } from '../../core/assist.js';
 import { GLOW, markGlow, glowBlend } from '../../core/gfx.js';
 import { heightAt } from './map.js';
+import { toon } from '../../core/palette.js';
+
+/** The cottage fire (models2.js makeRoom: a shared toon material, the same one every time). */
+const FIRE = () => toon(0xff8c42, { emissive: 0x883300 });
 
 // The solo island's side of the graphics trial (core/gfx.js has the switches and the post-processing chain).
 // Each look is switched on and off here every frame from game.gfx.on, so a change in the settings shows at once.
@@ -39,6 +43,15 @@ const GRADE = [
 // the season on top: winter a little cooler and brighter, autumn a little warmer, spring a little fresher
 const SEASON_TINT = { spring: [[1, 1.01, 1], 1.02], summer: [[1, 1, 1], 1], autumn: [[1.03, 1, 0.96], 1.02], winter: [[1.0, 1.03, 1.08], 0.97] };
 
+// indoors (the underwater round: the looks in the Game Hall and the cottage): lamplight, not the sky
+const COTTAGE_DAY = { tint: [1.05, 1.0, 0.94], sat: 1.05 }, COTTAGE_NIGHT = { tint: [1.12, 0.98, 0.84], sat: 1.07 };
+const HALL_GRADE = { tint: [1.03, 0.97, 1.06], sat: 1.12 }; // the arcade: a touch of neon
+const WARM_RIM = new THREE.Color(0xffd2a0);
+
+function mixGrade(a, b, k) {
+  return { tint: a.tint.map((v, i) => v + (b.tint[i] - v) * k), sat: a.sat + (b.sat - a.sat) * k };
+}
+
 function gradeAt(h, season) {
   let i = 0;
   while (i < GRADE.length - 2 && GRADE[i + 1][0] <= h) i++;
@@ -48,10 +61,10 @@ function gradeAt(h, season) {
   return { tint: [0, 1, 2].map((c) => (a[c] + (b[c] - a[c]) * k) * st[c]), sat: (sa + (sb - sa) * k) * ss };
 }
 
-const RIM = { uRim: { value: 0 }, uRimColor: { value: new THREE.Color() } };
+export const RIM = { uRim: { value: 0 }, uRimColor: { value: new THREE.Color() } };
 const rimCopies = new WeakMap();
 /** A copy of a toon material with a faint rim of light on its edges (fresnel; RIM.uRim says how much). */
-function rimOf(m) {
+export function rimOf(m) {
   let c = rimCopies.get(m);
   if (c) return c;
   c = m.clone();
@@ -303,6 +316,10 @@ export class IslandLook {
     // the rim: the sky's colour, faint, fainter at night
     RIM.uRim.value = on ? 0.28 * (1 - 0.5 * (H.night || 0)) : 0;
     if (H.lights) RIM.uRimColor.value.copy(H.lights.hemi.color);
+    // indoors (the cottage, the Game Hall) the rim is the lamps' warm light, a little stronger
+    const ink = this.indoorK;
+    if (on && ink > 0) { RIM.uRim.value += (0.32 - RIM.uRim.value) * ink; RIM.uRimColor.value.lerp(WARM_RIM, ink); }
+    this.updateIndoorFeet(dt, on && ink > 0.5);
     this.sweepT -= dt;
     if (on !== this.rimOn || (on && this.sweepT <= 0)) { this.sweepT = 1; this.rimOn = on; this.setRim(on); }
   }
@@ -326,7 +343,7 @@ export class IslandLook {
   glowMats() {
     const H = this.host, M = H.M;
     return {
-      night: [M.lamp, M.win, M.screen, H.story?.lampMat, H.greenhouse?.lampMat, ...Object.values(M.home || {})].filter(Boolean),
+      night: [M.lamp, M.win, M.screen, H.story?.lampMat, H.greenhouse?.lampMat, FIRE(), ...Object.values(M.home || {})].filter(Boolean),
       always: [...this.ballMats].filter((m) => !m.transparent).concat((H.events?.lanterns || []).map((l) => l.material)),
       blend: [M.beam, H.life?.flyMat, ...[...this.ballMats].filter((m) => m.transparent)].filter(Boolean),
     };
@@ -345,6 +362,54 @@ export class IslandLook {
     for (const m of Object.values(M.home || {})) add(m, 'emissive', 1 + 1.2 * lit);
     add(M.beam, 'color', 1 + 0.2 * lit);
     return out;
+  }
+
+  /** How much the view is indoors: 1 in the cottage, the Game Hall's camera (0..1) in the hall. */
+  get indoorK() {
+    const H = this.host;
+    return H.indoors ? 1 : Math.min(1, H.hallCam || 0);
+  }
+
+  /**
+   * Contact shading indoors: soft patches under the Game Hall's cabinets and the cottage's furniture (the room's
+   * pieces move when you decorate, so they are found again every second while you are inside).
+   */
+  updateIndoorFeet(dt, on) {
+    const H = this.host;
+    if (!on) { if (this.inBlobs) this.inBlobs.visible = false; return; }
+    if (!this.inBlobs) {
+      const mat = (this.feetMat || this.blobs?.material).clone();
+      mat.opacity = 0.34;
+      mat.userData = { noCut: true };
+      this.inBlobs = new THREE.InstancedMesh(this.blobs.geometry, mat, 64);
+      this.inBlobs.frustumCulled = false;
+      this.inBlobs.renderOrder = -2;
+      this.inBlobs.raycast = () => {};
+      H.scene.add(this.inBlobs);
+      this.inT = 0;
+    }
+    this.inBlobs.visible = true;
+    if ((this.inT -= dt) > 0) return;
+    this.inT = 1;
+    const things = [];
+    if (H.indoors) {
+      const b = H.builder.roomBounds();
+      for (const v of H.builder.views.values()) if (v.visible && v.position.x > b.x0 && v.position.x < b.x1 && v.position.z > b.z0 && v.position.z < b.z1) things.push(v);
+    } else if (H.map.hall) for (const c of H.map.hall.children) if (c.userData.icon) things.push(c);
+    const box = new THREE.Box3(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3();
+    let n = 0;
+    for (const o of things) {
+      if (n >= 64) break;
+      box.setFromObject(o);
+      if (box.isEmpty()) continue;
+      const w = box.max.x - box.min.x, d = box.max.z - box.min.z;
+      if (Math.max(w, d) < 0.3 || Math.max(w, d) > 4) continue;
+      p.set((box.min.x + box.max.x) / 2, box.min.y + 0.035, (box.min.z + box.max.z) / 2);
+      sc.set(w * 1.3 + 0.25, 1, d * 1.3 + 0.25);
+      this.inBlobs.setMatrixAt(n++, m4.compose(p, q, sc));
+    }
+    this.inBlobs.count = n;
+    this.inBlobs.instanceMatrix.needsUpdate = true;
   }
 
   /** How lit the lamps are (0 by day, 1 at night: island.js applySky). */
@@ -370,7 +435,10 @@ export class IslandLook {
   /** What the post-processing needs this frame (core/gfx.js render()). */
   frameLook() {
     const H = this.host;
-    const g = gradeAt(H.hour ?? 12, H.seasons?.season);
+    let g = gradeAt(H.hour ?? 12, H.seasons?.season);
+    // indoors: the cottage's lamplight (warmer at night), the Game Hall's neon
+    if (H.indoors) g = mixGrade(g, mixGrade(COTTAGE_DAY, COTTAGE_NIGHT, this.lit), 1);
+    else if ((H.hallCam || 0) > 0) g = mixGrade(g, HALL_GRADE, H.hallCam);
     const P = H.player;
     let focus = 0.5;
     if (P) { _v.set(P.x, P.y + (P.jy || 0) + 0.6, P.z).project(H.camera); focus = THREE.MathUtils.clamp((_v.y + 1) / 2, 0.2, 0.8); }
@@ -386,7 +454,8 @@ export class IslandLook {
       if (!this.marked) { this.marked = true; for (const m of G.night) markGlow(m, 'night'); for (const m of G.always) markGlow(m, 'always'); }
       for (const m of G.always) markGlow(m, 'always'); // (the ghost ship's lanterns come with a rare event)
       for (const m of G.blend) glowBlend(m, true);
-      GLOW.night.value = Math.min(1, this.lit * 1.5);
+      // inside the cottage and the Game Hall the lamps, the screens and the fire glow by day too
+      GLOW.night.value = Math.max(Math.min(1, this.lit * 1.5), this.indoorK * 0.75);
       GLOW.always.value = 1;
       this.saved = this.boostList();
       for (const s of this.saved) { const c = s[0][s[1]]; s.push(c.r, c.g, c.b); c.multiplyScalar(s[2]); }

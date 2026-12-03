@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import { mesh, sph } from './models.js';
+import { sph } from './models.js';
+import { makeJelly } from './divecreatures.js';
+import { calmOn } from '../../core/assist.js';
 
 // Night dives (the owner's night dive): the dive follows the island's clock. Evening dives get dim, night dives
 // dark. A dark veil hangs between the camera and the sea with a round hole of light around the diver: a small
@@ -112,12 +114,12 @@ export class DiveNight {
     this.uni.uR.value = this.radius * k;
     this.uni.uA.value = dark * 0.94;
     this.veil.visible = dark > 0.02;
-    this.light.position.set(D.x + D.dir * 0.6, D.y + 0.5, 1.6);
-    this.light.intensity = dark * (this.lamp ? 26 : 12);
+    this.light.position.set(THREE.MathUtils.clamp(D.x + D.dir * 0.6, -45, 61), D.y + 0.5, 3.0); // (never right up against the rock: the ends, the reef slope)
+    this.light.intensity = dark * (this.lamp ? 22 : 11);
     for (const h of this.halos) h.visible = dark > 0.2;
     if (this.plankton) {
       // a slow twinkle: the whole cloud breathes, and it drifts a little
-      this.plankMat.opacity = 0.55 + Math.sin(t * 2.3) * 0.25;
+      this.plankMat.opacity = calmOn() ? 0.65 : 0.55 + Math.sin(t * 2.3) * 0.25; // (steady with Reduce flashing)
       this.plankton.position.y = Math.sin(t * 0.3) * 0.4;
       this.plankton.visible = dark > 0.2;
     }
@@ -139,12 +141,10 @@ export function nightJellies(host, night) {
   const out = [];
   const r = host.rand;
   for (let i = 0; i < 8; i++) {
-    const g = new THREE.Group();
     const col = i % 2 ? 0x8ff0ff : 0xc9a8ff;
-    g.add(mesh(sph(0.45, 12, 8), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.7, depthWrite: false }), 0, 0, 0, false));
-    for (let k = 0; k < 4; k++) g.add(mesh(sph(0.04, 5, 4), col, (k - 1.5) * 0.15, -0.5, 0, false));
-    g.children[0].renderOrder = 21;
-    g.children[0].material.userData = {};
+    // a soft bell and trailing ribbons (divecreatures.js), drawn after the veil so they shine in the dark
+    const g = makeJelly(col, { glow: true });
+    g.traverse((o) => { if (o.isMesh) o.renderOrder = 21; });
     night.addHalo(g, col, 0.9);
     const x = i < 3 ? (r() - 0.5) * 9 : (r() < 0.5 ? -1 : 1) * (6 + r() * 30);
     g.position.set(x, i < 3 ? -24 - r() * 5 : -4 - r() * 12, -2.2);

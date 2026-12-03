@@ -67,6 +67,10 @@ export function makeCrab(kind = 'red', { shell = null } = {}) {
     const shellBody = mesh(sph(0.32, 12, 8), c, 0, 0.26, 0);
     shellBody.scale.set(hermit ? 0.85 : lob ? 0.9 : 1.25, hermit ? 0.8 : 0.62, hermit ? 0.85 : lob ? 1.25 : 0.95);
     b.add(shellBody);
+    // a pale belly plate under the shell (it shows when a crab is on its back: the underwater round)
+    const bellyPlate = mesh(sph(0.3, 12, 6), 0xfff0dc, 0, 0.1, 0, false);
+    bellyPlate.scale.set(hermit ? 0.8 : lob ? 0.85 : 1.15, 0.2, hermit ? 0.8 : lob ? 1.15 : 0.88);
+    b.add(bellyPlate);
     if (kind === 'snow') for (const [x, z] of [[-0.18, 0.05], [0.16, -0.08], [0.02, 0.14]]) b.add(mesh(sph(0.06, 6, 4), 0x9fd0ff, x, 0.44, z, false));
     if (lob) {
       // a lobster's tail curls out behind it
