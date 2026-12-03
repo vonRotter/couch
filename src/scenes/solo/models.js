@@ -330,6 +330,7 @@ export function makeCastleGate() {
   g.add(mesh(box(3.4, 1.3, 1.6), STONE, 0, 4.0, 0));
   for (let i = 0; i < 3; i++) g.add(mesh(box(0.45, 0.45, 0.45), STONE, -1.1 + i * 1.1, 4.9, 0.5));
   g.add(mesh(box(2.4, 3.3, 0.2), 0x7a4a2e, 0, 1.65, 0.6));
+  g.add(mesh(box(3.3, 3.4, 0.3), STONE, 0, 1.7, -0.85)); // the gatehouse's back wall (you stop there from behind: no invisible wall)
   for (let i = 0; i < 4; i++) g.add(mesh(box(0.06, 3.3, 0.24), COLORS.ink, -0.9 + i * 0.6, 1.65, 0.62, false));
   // the golden bean
   const bean = mesh(sharedGeo('isl-bean', () => new THREE.CapsuleGeometry(0.3, 0.3, 6, 12)), toon(COLORS.gold, { emissive: 0x443300 }), 0, 5.5, 0.4);

@@ -62,3 +62,34 @@ it, a crab on its back shows little body, the lobster in its net is mostly net.
      gfxlook.js: the Game Hall and the cottage get their own look parts (a warm lamplight grade in the cottage,
      warmer at night, a neon grade in the hall; lamps, screens and the fire glow by day indoors; a warm rim on the
      beans; contact shading under the hall's cabinets and the cottage's furniture).
+3. Night and rock tweaks, the tests (committed as da06108 when the session stopped at a usage limit).
+   - Night: the critters' halos are soft camera-facing glows (divenight.js makeHalo: a gradient sprite, no hard
+     sphere edge, no white core that flared under the bloom); the dive's bloom is gentler (dark * 0.8, at most
+     0.75). Steep rock: soft patches and darker streaks, no crack lines (they read as a maze).
+   - The cottage's contact shading also finds the room's own pieces (the fireplace), not only placed furniture.
+   - tests/underwater/dive.test.mjs: every crab type (red, snow, lobster, hermit in a shell, flipped red and
+     hermit, red and lobster in a net, babies, parents, a shell to find; one on the reef slope) has a body, sits on
+     the floor and is seen from the camera (9 rays over its body: a ray that ends behind it missed its shape, one
+     that stops in front of it is hidden); a hermit without a shell has a body (the model); the stroke; the ends,
+     the cave roof and the surface; Reduce flashing; simple graphics and each look in the dive; the Game Hall's and
+     the cottage's looks (and none with simple graphics); no console errors.
+4. The island edge audit (tests/underwater/edges.mjs): for every obstacle of the solo island and Shell Isle, rays
+   from the ankles to above the head from just outside its edge, back toward it; an edge where the first thing
+   you see is more than 0.45 m behind the stop is an invisible stop. Upright triangles filed in a 1 m grid (a
+   raycast of the whole island per ray ran out of memory and took the container down). Crab Cove's props are
+   drawn only near the cove: the audit shows them. A new island and one with everything open.
+   Fixed (each now a stop you see):
+   - the broken greenhouse: only the white frame while the glass is gone, its walls air between the posts; now a
+     low wooden wall and a rail at hip height along its foot (the doorway open), with or without glass
+   - the barrels trail's high plank (a top at 1.3 m on two legs: air below it, from the side): rails between
+     the legs, on both sides, the plank's length
+   - the hollow tree's branch step (2.15 m up: a wall of air below it): a leafy bush under it
+   - the washing line by Aunt Hazel's: two posts either side of the stop (a typo), now one post where you stop
+   - the ferry's badge board: its posts' stops were mirrored (0.4 m off each post), now on the posts
+   - the castle gate from behind: the recess behind the door was blocked by air at the towers' back line; a
+     back wall now
+   - the Bean Brigade's lookout tower: you stopped between its four legs: rails between the legs
+   Left (with why): see the report; all are within a few tenths of a metre of something you see (a shop's
+   awning post with its crates, the café's umbrella tables where the table top stops you, the garden beds' and
+   the hall's corners, the tent's 10 cm slits between panels, the mine posts set into the cliff, the dive boat's
+   air tanks on a rocking boat).

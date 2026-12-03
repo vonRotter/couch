@@ -95,6 +95,9 @@ export function makePlank(hw, hd, h) {
     g.add(mesh(box(0.12, h - 0.1, 0.5), WOOD_DARK, s * (hw - 0.25), (h - 0.1) / 2, 0));
     g.add(mesh(box(0.12, 0.1, 0.7), WOOD_DARK, s * (hw - 0.25), 0.05, 0));
   }
+  // rails between the legs on both sides: the plank is in the way below its top too, and you see that (no invisible
+  // wall under it)
+  for (const y of [0.35, 0.75]) if (y < h - 0.3) for (const z of [-1, 1]) g.add(mesh(box(hw * 2 - 0.08, 0.1, 0.06), WOOD_DARK, 0, y, z * (hd - 0.03)));
   return g;
 }
 
@@ -243,6 +246,12 @@ export function makeBranchStep(hw, hd, h) {
   g.add(prop);
   const lf = mesh(ico(0.45, 1), toon(0x6fcf4a, { flat: true }), hw, h + 0.15, 0);
   g.add(lf);
+  // a leafy bush under the branch: the branch is in the way below it too, and you see that (no invisible wall)
+  for (const k of [-1, 0, 1]) {
+    const b = mesh(ico(0.42, 1), toon(0x4fae4a, { flat: true }), k * hw * 0.6, 0.38, 0);
+    b.scale.set(1, 0.95, Math.max(0.75, hd * 2.2));
+    g.add(b);
+  }
   return g;
 }
 

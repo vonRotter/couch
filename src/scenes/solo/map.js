@@ -794,7 +794,7 @@ export class IslandMap {
     this.put(makeFence({ x: 1.7, z: -24.9 }, { x: 7, z: -24.9 }, heightAt), 0, 0, 0, 0);
     this.fenceObs({ x: 1.7, z: -24.9 }, { x: 7, z: -24.9 });
     // washing line
-    for (const x of [-6.4, -3.6 - 2.4]) this.put(mesh(cyl(0.05, 0.05, 2, 5), WOOD_DARK, 0, 1, 0), x, -23.2);
+    this.put(mesh(cyl(0.05, 0.05, 2, 5), WOOD_DARK, 0, 1, 0), -6.2, -23.2); // (one post where the line ends and you stop: there were two, either side of the stop)
     this.put(mesh(cyl(0.015, 0.015, 2.8, 4), 0xffffff, 0, 1.9, 0, false).rotateZ(Math.PI / 2), -7.6, -23.2);
     for (const [x, c] of [[-8.4, 0xff9fd0], [-7.6, 0x8fd8ff], [-6.9, 0xffe47a]]) this.put(mesh(box(0.5, 0.6, 0.04), c, 0, 1.55, 0, false), x, -23.2);
     this.put(mesh(cyl(0.05, 0.05, 2, 5), WOOD_DARK, 0, 1, 0), -9, -23.2);
@@ -1055,8 +1055,8 @@ export class IslandMap {
       board.userData.discs.push(m);
     }
     this.ferryBoard = this.live(board, FERRY.board.x, FERRY.board.z, -0.25);
-    this.circObs(FERRY.board.x - 0.78, FERRY.board.z + 0.2, 0.15);
-    this.circObs(FERRY.board.x + 0.78, FERRY.board.z - 0.2, 0.15);
+    // its two posts (turned with the board: they were mirrored, an invisible stop beside each post)
+    for (const sx of [-0.88, 0.88]) this.circObs(FERRY.board.x + sx * Math.cos(-0.25), FERRY.board.z - sx * Math.sin(-0.25), 0.15);
     this.put(makeBunting({ x: J.x0 + 0.2, y: 1.6, z: J.z - 0.8 }, { x: J.x1 - 0.2, y: 1.9, z: J.z - 0.8 }, 0.25), 0, 0, 0, 0);
   }
 

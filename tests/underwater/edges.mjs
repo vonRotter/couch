@@ -14,38 +14,77 @@ export async function audit(page) {
   return page.evaluate(async (GAP) => {
     const url = performance.getEntriesByType('resource').map((e) => e.name).find((n) => /\/deps\/three\.js/.test(n));
     const THREE = await import(url);
-    const M = await import('/src/scenes/solo/map.js');
     const I = window.game.current, map = I.map, PR = 0.42, state = I.walkState;
-    const rc = new THREE.Raycaster();
+    const player = I.player?.ch?.group;
+    const isIn = (o, p) => { for (let q = o; q; q = q.parent) if (q === p) return true; return false; };
     const seen = (o) => {
       for (let q = o; q; q = q.parent) if (!q.visible) return false;
-      if (!o.isMesh && !o.isInstancedMesh) return false;
       const mats = Array.isArray(o.material) ? o.material : [o.material];
       return mats.some((m) => m && m.visible !== false && !(m.transparent && m.opacity < 0.15) && m.colorWrite !== false);
     };
-    const player = I.player?.ch?.group || I.bean?.group;
-    const meshes = [];
-    I.scene.traverse((o) => { if ((o.isMesh || o.isInstancedMesh) && seen(o) && !(player && isIn(o, player))) meshes.push(o); });
-    function isIn(o, p) { for (let q = o; q; q = q.parent) if (q === p) return true; return false; }
+    // every upright triangle you can see, in world space, filed in a 1 m grid (raycasting the whole island for every
+    // ray is far too slow): flat ones (the ground, tops) never stop a bean walking, so they are left out
+    if (I.crabs?.coveGroup) I.crabs.coveGroup.visible = true; // (hidden from far away only, to draw less)
+    I.scene.updateMatrixWorld(true);
+    const T = [], grid = new Map(), A = new THREE.Vector3(), B = new THREE.Vector3(), Cv = new THREE.Vector3(), N = new THREE.Vector3(), m4 = new THREE.Matrix4();
+    const file = (i, x0, x1, z0, z1) => { for (let x = Math.floor(x0); x <= Math.floor(x1); x++) for (let z = Math.floor(z0); z <= Math.floor(z1); z++) { const k = x * 4096 + z; let l = grid.get(k); if (!l) grid.set(k, l = []); l.push(i); } };
+    I.scene.traverse((o) => {
+      if (!o.isMesh || !seen(o) || (player && isIn(o, player)) || o.isSkinnedMesh) return;
+      const pos = o.geometry?.attributes?.position, idx = o.geometry.index;
+      if (!pos) return;
+      const n = o.isInstancedMesh ? (o.count <= 300 ? o.count : 0) : 1;
+      for (let k = 0; k < n; k++) {
+        m4.copy(o.matrixWorld);
+        if (o.isInstancedMesh) { const im = new THREE.Matrix4(); o.getMatrixAt(k, im); m4.multiply(im); }
+        const tc = idx ? idx.count / 3 : pos.count / 3;
+        for (let t = 0; t < tc; t++) {
+          const a = idx ? idx.getX(t * 3) : t * 3, b = idx ? idx.getX(t * 3 + 1) : t * 3 + 1, c = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+          A.fromBufferAttribute(pos, a).applyMatrix4(m4); B.fromBufferAttribute(pos, b).applyMatrix4(m4); Cv.fromBufferAttribute(pos, c).applyMatrix4(m4);
+          const x0 = Math.min(A.x, B.x, Cv.x), x1 = Math.max(A.x, B.x, Cv.x), z0 = Math.min(A.z, B.z, Cv.z), z1 = Math.max(A.z, B.z, Cv.z);
+          if (x1 - x0 > 24 || z1 - z0 > 24) continue;
+          N.subVectors(B, A).cross(Cv.clone().sub(A));
+          const len = N.length();
+          if (len < 1e-9 || Math.abs(N.y) / len > 0.95) continue;
+          const i = T.length / 9;
+          T.push(A.x, A.y, A.z, B.x, B.y, B.z, Cv.x, Cv.y, Cv.z);
+          file(i, x0, x1, z0, z1);
+        }
+      }
+    });
+    const ray = new THREE.Ray(), hitP = new THREE.Vector3();
+    /** The first upright triangle along a level ray from o (dir: unit x, z), within far; its distance or Infinity. */
+    const cast = (ox, oy, oz, dx, dz, far) => {
+      ray.origin.set(ox, oy, oz); ray.direction.set(dx, 0, dz);
+      const tried = new Set();
+      let best = Infinity;
+      for (let s = 0; s <= far + 0.5; s += 0.5) {
+        const cx = Math.floor(ox + dx * s), cz = Math.floor(oz + dz * s);
+        for (const [ex, ez] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const l = grid.get((cx + ex) * 4096 + cz + ez);
+          if (!l) continue;
+          for (const i of l) {
+            if (tried.has(i)) continue;
+            tried.add(i);
+            A.fromArray(T, i * 9); B.fromArray(T, i * 9 + 3); Cv.fromArray(T, i * 9 + 6);
+            if (ray.intersectTriangle(A, B, Cv, false, hitP)) { const d = hitP.distanceTo(ray.origin); if (d < best) best = d; }
+          }
+        }
+        if (best < s - 1) break;
+      }
+      return best <= far ? best : Infinity;
+    };
     const out = [];
-    const dirs = [];
     const look = (px, pz, nx, nz) => {
       // the bean's middle where it stops (just outside), its front at the obstacle's edge; is that spot reachable?
       const sx = px + nx * (PR + 0.03), sz = pz + nz * (PR + 0.03);
       const g = map.floorAt(sx, sz, state.bridge);
       if (g < -0.3 && !map.deckAt(sx, sz, state.bridge)) return null; // (water)
       if (map.overlap(sx, sz, PR - 0.05, state, g) > 0.02) return null; // (something else stops it first)
-      // from 0.9 m further out, look back at the edge
+      // from 0.9 m further out, look back at the edge, from the ankles to above the head (a fence's rails are thin)
       const ox = px + nx * (PR + 0.9), oz = pz + nz * (PR + 0.9);
       let best = Infinity;
-      for (const h of [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1]) { // (a fence's rails are thin)
-        rc.set(new THREE.Vector3(ox, g + h, oz), new THREE.Vector3(-nx, 0, -nz));
-        rc.far = PR + 0.9 + 3;
-        const hit = rc.intersectObjects(meshes, false)[0];
-        const gap = hit ? hit.distance - (PR + 0.9) : 9;
-        best = Math.min(best, gap);
-      }
-      return best;
+      for (const h of [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1]) best = Math.min(best, cast(ox, g + h, oz, -nx, -nz, PR + 0.9 + 3) - (PR + 0.9));
+      return Math.min(best, 9);
     };
     map.obstacles.forEach((o, idx) => {
       if (o.rockfall && state.mine) return;
@@ -80,6 +119,7 @@ export async function audit(page) {
       } else return;
       let n = 0, bad = 0, worst = 0, where = null;
       for (const [px, pz, nx, nz] of pts) {
+        if (o.top !== undefined && o.top - 0.34 <= map.floorAt(px + nx * 0.45, pz + nz * 0.45, state.bridge)) continue; // (you step up onto it here)
         const gap = look(px, pz, nx, nz);
         if (gap === null) continue;
         n++;
@@ -87,7 +127,6 @@ export async function audit(page) {
       }
       if (bad) out.push({ idx, kind: o.r !== undefined && o.hw === undefined && o.ax === undefined ? 'circle' : o.hw !== undefined ? 'box' : 'segment', at: o.x !== undefined ? [+o.x.toFixed(1), +o.z.toFixed(1)] : [+o.ax.toFixed(1), +o.az.toFixed(1), +o.bx.toFixed(1), +o.bz.toFixed(1)], size: o.r ?? [o.hw, o.hd], bad, of: n, worst: +Math.min(worst, 9).toFixed(2), where, tags: Object.keys(o).filter((k) => !['x', 'z', 'r', 'hw', 'hd', 'ax', 'az', 'bx', 'bz', 'rot'].includes(k)) });
     });
-    void M; void dirs;
     return out;
   }, GAP);
 }

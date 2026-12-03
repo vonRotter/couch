@@ -83,6 +83,8 @@ export function makeGarage(M) {
   tower.position.set(3.4, 0, -0.6);
   for (const [x, z] of [[-0.45, -0.45], [0.45, -0.45], [-0.45, 0.45], [0.45, 0.45]]) tower.add(mesh(cyl(0.07, 0.09, 3.2, 6), WOOD_DARK, x, 1.6, z));
   tower.add(mesh(box(1.3, 0.14, 1.3), WOOD, 0, 3.2, 0));
+  // rails between the legs: you stop at the tower's side, and you see it (no invisible wall between the legs)
+  for (const y of [0.45, 1.2]) for (const s of [-1, 1]) tower.add(mesh(box(0.9, 0.08, 0.06), WOOD, 0, y, s * 0.45), mesh(box(0.06, 0.08, 0.9), WOOD, s * 0.45, y, 0));
   for (const s of [-1, 1]) tower.add(mesh(box(1.3, 0.4, 0.06), WOOD, 0, 3.45, s * 0.62), mesh(box(0.06, 0.4, 1.3), WOOD, s * 0.62, 3.45, 0));
   tower.add(mesh(cyl(0.03, 0.03, 1.3, 5), WOOD_DARK, 0.5, 4.0, 0.5));
   const flag = mesh(box(0.6, 0.36, 0.03), 0xffc93c, 0.82, 4.45, 0.5);

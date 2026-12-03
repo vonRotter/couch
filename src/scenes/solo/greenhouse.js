@@ -93,6 +93,16 @@ export class Greenhouse {
       r.rotation.x = s * 0.55;
       this.frame.add(r);
     }
+    // a low wooden wall along the foot of the frame and a white rail at hip height (with or without glass, you see
+    // where the walls are: no invisible wall between the posts while the glass is gone); the doorway stays open
+    const wood = toon(0xc99a5e), run = (ax, az, bx, bz) => {
+      const L = Math.hypot(bx - ax, bz - az), along = Math.abs(bx - ax) > Math.abs(bz - az);
+      const cx = (ax + bx) / 2 - G.x, cz = (az + bz) / 2 - G.z;
+      this.frame.add(mesh(along ? box(L, 0.5, 0.1) : box(0.1, 0.5, L), wood, cx, 0.25, cz));
+      this.frame.add(mesh(along ? box(L, 0.07, 0.16) : box(0.16, 0.07, L), 0xffffff, cx, 0.53, cz, false));
+      this.frame.add(mesh(along ? box(L, 0.08, 0.1) : box(0.1, 0.08, L), 0xffffff, cx, 1.05, cz, false));
+    };
+    run(x0, z0, x1, z0); run(x0, z0, x0, z1); run(x1, z0, x1, z1); run(x0, z1, G.x - 0.8, z1); run(G.x + 0.8, z1, x1, z1);
     this.frame.position.set(G.x, y, G.z);
     host.scene.add(this.frame);
     // glass and beds (once fixed)
