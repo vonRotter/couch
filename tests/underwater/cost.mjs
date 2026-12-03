@@ -27,6 +27,7 @@ for (const [id, hour, x, y] of SPOTS) {
     out[id][k] = await page.evaluate(async ([list, n]) => {
       const G = window.game, C = G.current, gl = G.renderer.getContext(), px = new Uint8Array(4);
       G.gfx?.trial?.(list);
+      G.simulate(1 / 60, 1 / 60); // (one step, so the sea and the looks take up the look: frame() alone does not update them)
       const frame = (dt) => { C.look?.update(dt); if (C.render) C.render(G.renderer); else G.renderer.render(C.scene, C.camera); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); };
       for (let i = 0; i < 4; i++) frame(1 / 60);
       const t0 = performance.now();

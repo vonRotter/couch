@@ -113,3 +113,26 @@ it, a crab on its back shows little body, the lobster in its net is mostly net.
    A frame at a sixteenth of the pixels took 89 ms against about 240: two thirds of the cost is per pixel (a
    floor, a surface, far ridges and rock walls where the old dive had a flat backdrop), a third the triangles
    (about 140 000 drawn). The noise between runs is about 10%. In software only the ratios mean anything.
+6. Simple graphics lighter (the owner's choice: lighter before it ships). A fault in cost.mjs first: it switched
+   the look without a step of the game, so the sea kept the default look's floor, surface and props, and the
+   "simple graphics" row above was measured with the default look's sea. Fixed (one step after the switch); the
+   untouched sea measured again with it: simple graphics 209 / 214 / 217 ms, 3.3x. Then:
+   - the floor and the surface get simple graphics' own shaders (#define UW_SIMPLE): the switched-off noise and
+     caustics behind a uniform still cost about 70 ms a frame in software drawing; the surface's sheet is
+     coarser in simple graphics (60 x 12 instead of 150 x 50; its waves are small there)
+   - the floor in 24 m pieces sharing one vertex buffer (the pieces out of view are not drawn; every look)
+   - simple graphics leave out every other prop of the middle (z -3 to -7) and front bands, as well as the back
+     band (a counter, not the random numbers: everything else stands where it stood)
+
+   | look | ms (shallows / deep / night) | vs the old dive |
+   | --- | --- | --- |
+   | the old dive | 71 / 56 / 68 | 1.0x |
+   | simple graphics, before | 209 / 214 / 217 | 3.3x |
+   | simple graphics, now | 134 / 128 / 155 | 2.1x |
+   | living world | 267 / 216 / 254 | 3.8x |
+   | softer light | 265 / 205 / 234 | 3.6x |
+   | default (glow, life, light) | 494 / 430 / 637 | 8.0x |
+   | glow and colour | 488 / 445 / 639 | 8.1x |
+   | miniature | 622 / 594 / 724 | 9.9x |
+   | all four | 718 / 731 / 883 | 11.9x |
+

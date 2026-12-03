@@ -17,8 +17,9 @@ import { calmOn } from '../../core/assist.js';
 //   - plants: kelp (the picking kind) and sea grass, smooth curved ribbons that sway (a vertex shader)
 //   - both ends of the dive are solid: the island's rock foundation rising from the floor to the surface on the west,
 //     and on the east the glow cave's back wall under its rock roof (the roof's underside is a ceiling: dive.js)
-// Simple graphics (core/gfx.js) draw a cheaper sea: no caustics, no ripples on the surface, no drifting specks,
-// fewer shafts. Reduce flashing: the caustics stand still and the shafts never breathe.
+// Simple graphics (core/gfx.js) draw a cheaper sea: a plain floor and a plain surface (their own shaders, with no
+// caustics or rippling light compiled in), no drifting specks, fewer shafts, no back band of props and every other
+// prop of the middle and front bands, no farthest ridges (tests/underwater/LOG.md, the cost). Reduce flashing: the caustics stand still and the shafts never breathe.
 
 export const SURFACE_Y = 0;
 /** How far the bean reaches from its centre when it lies flat (head or flippers): the walls' faces stand that far out. */
@@ -169,7 +170,7 @@ export class DiveSea {
     this.U = {
       uTime: { value: 0 }, uCausT: { value: 0 }, uCaus: { value: 1 }, uSwayAmp: { value: 0.16 }, uDark: { value: 0 },
       uWater: { value: C(0x3cc8e0) }, uUp: { value: C(0xd8fbff) }, uDown: { value: C(0x0b3270) }, uUpK: { value: 1 },
-      uRipple: { value: 1 }, uCaveX: { value: caveX }, uShaft: { value: 1 }, uDetail: { value: 1 },
+      uRipple: { value: 1 }, uCaveX: { value: caveX }, uShaft: { value: 1 },
     };
     const sc = host.scene;
     this.group = new THREE.Group();
@@ -255,9 +256,39 @@ export class DiveSea {
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setIndex(idx);
     g.computeVertexNormals();
+    this.floorMat = this.floorMaterial(false);
+    this.floorMatSimple = this.floorMaterial(true);
+    // in pieces of 24 m along x (the pieces share the vertices, so the normals stay smooth across a seam): the ones
+    // out of view are not drawn
+    this.floors = [];
+    const per = Math.round(24 / 0.5), rows = zs.length - 1;
+    for (let i0 = 0; i0 < nx; i0 += per) {
+      const sub = [];
+      for (let j = 0; j < rows; j++) for (let k6 = j * nx * 6 + i0 * 6, e = j * nx * 6 + Math.min(nx, i0 + per) * 6; k6 < e; k6++) sub.push(idx[k6]);
+      const piece = new THREE.BufferGeometry();
+      piece.setAttribute('position', g.attributes.position);
+      piece.setAttribute('normal', g.attributes.normal);
+      piece.setIndex(sub);
+      // (its own bounds: three's would take every vertex of the shared buffer)
+      const box = new THREE.Box3(), v = new THREE.Vector3();
+      for (const n of sub) box.expandByPoint(v.fromArray(pos, n * 3));
+      piece.boundingBox = box;
+      piece.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+      const floor = new THREE.Mesh(piece, this.floorMat);
+      floor.receiveShadow = true;
+      this.floors.push(floor);
+      this.group.add(floor);
+    }
+  }
+
+  /**
+   * The floor's material. simple: simple graphics' own (plain sand and rock by depth and steepness, no noise and no
+   * caustics compiled in: in software drawing, code behind a switch that is off still cost about a third of a frame).
+   */
+  floorMaterial(simple) {
     const m = ownToon(0xffffff);
     const U = this.U;
-    Object.assign(U, {
+    if (!U.uSand1) Object.assign(U, {
       uSand1: { value: C(0xf2dca4) }, uSand2: { value: C(0xe2c58a) }, uSandDeep: { value: C(0x8f9aa0) },
       uRock1: { value: C(0x9a8e9e) }, uRock2: { value: C(0x7a7088) }, uMoss: { value: C(0x7aa85a) }, uCausCol: { value: C(0xfff6d8) },
     });
@@ -267,15 +298,16 @@ export class DiveSea {
         .replace('#include <begin_vertex>', '#include <begin_vertex>\n vWP = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz; vWN = normalize( mat3( modelMatrix ) * objectNormal );');
       sh.fragmentShader = `varying vec3 vWP; varying vec3 vWN;
         uniform vec3 uSand1; uniform vec3 uSand2; uniform vec3 uSandDeep; uniform vec3 uRock1; uniform vec3 uRock2; uniform vec3 uMoss; uniform vec3 uCausCol;
-        uniform float uCausT; uniform float uCaus; uniform float uCaveX; uniform float uDark; uniform float uDetail;
-        ${GLSL_NOISE}\n` + sh.fragmentShader
+        uniform float uCausT; uniform float uCaus; uniform float uCaveX; uniform float uDark;
+        ${simple ? '#define UW_SIMPLE\n' : ''}${GLSL_NOISE}\n` + sh.fragmentShader
         .replace('#include <color_fragment>', `#include <color_fragment>
         {
           float deep = clamp( ( -vWP.y - 7.0 ) / 24.0, 0.0, 1.0 );
           float steep = 1.0 - smoothstep( 0.5, 0.78, vWN.y );
-          // simple graphics (uDetail 0): plain sand and rock by depth and steepness, no noise (a cheaper floor)
+          // simple graphics (UW_SIMPLE): plain sand and rock by depth and steepness, no noise (a cheaper floor)
           vec3 sand = mix( uSand1, uSandDeep, deep * 0.75 ), rock = mix( uRock1, uRock2, 0.5 );
-          if ( uDetail > 0.5 ) {
+          #ifndef UW_SIMPLE
+          {
             float spot = uwNoise( vWP.xz * 0.16 ) * 0.65 + uwNoise( vWP.xz * 0.7 + 3.0 ) * 0.35;
             sand = mix( uSand1, uSand2, smoothstep( 0.35, 0.75, spot ) );
             // ripples: soft bands across the sand, bent by the noise
@@ -298,12 +330,13 @@ export class DiveSea {
             float crust = smoothstep( 0.86, 0.9, uwNoise( vWP.xy * 3.1 + vWP.z * 0.8 + 7.0 ) );
             rock = mix( rock, mix( vec3( 0.9, 0.35, 0.45 ), vec3( 1.0, 0.55, 0.2 ), step( 0.5, uwNoise( vWP.xy * 0.3 ) ) ), crust * ( 1.0 - deep * 0.7 ) * 0.35 );
           }
+          #endif
           vec3 col = mix( sand, rock, steep );
           // the glow cave: dark stone
           col = mix( col, rock * 0.55, smoothstep( uCaveX - 3.0, uCaveX + 2.0, vWP.x ) );
           diffuseColor.rgb = col;
         }`)
-        .replace('#include <opaque_fragment>', `
+        .replace('#include <opaque_fragment>', simple ? '#include <opaque_fragment>' : `
         {
           // caustics: the sun through the waves, bright in the shallows, gone in the deep, the cave and the dark
           float k = uCaus * smoothstep( -17.0, -5.0, vWP.y ) * ( 1.0 - uDark ) * clamp( vWN.y * 1.2, 0.0, 1.0 ) * ( 1.0 - smoothstep( uCaveX - 4.0, uCaveX - 1.0, vWP.x ) );
@@ -314,12 +347,8 @@ export class DiveSea {
         }
         #include <opaque_fragment>`);
     };
-    m.customProgramCacheKey = () => 'uw-floor';
-    this.floorMat = m;
-    const floor = new THREE.Mesh(g, m);
-    floor.receiveShadow = true;
-    this.floor = floor;
-    this.group.add(floor);
+    m.customProgramCacheKey = () => (simple ? 'uw-floor-simple' : 'uw-floor');
+    return m;
   }
 
   // ---------- the surface from below ----------
@@ -356,8 +385,10 @@ export class DiveSea {
           vec3 mirror = mix( uWater, uUp, 0.55 );
           vec3 col = mix( mirror, bright, up );
           // light rippling on it: wavy bright lines that move, and the waves' slopes
+          #ifndef UW_SIMPLE
           float rip = uwCaustic( vWP.xz * 0.09, uCausT * 0.7 + 1.0 ) * uRipple;
           col += vec3( 0.75, 0.95, 1.0 ) * rip * 0.35;
+          #endif
           col *= 0.92 + dot( vN, normalize( vec3( 0.3, 1.0, 0.2 ) ) ) * 0.08;
           // into the distance it fades softly into the water's own colour (no hard edge)
           float f = smoothstep( 16.0, 70.0, dist );
@@ -368,6 +399,13 @@ export class DiveSea {
         }`,
     });
     // (the ShaderMaterial's colours are in linear light like the rest: the output pass or the renderer converts)
+    // simple graphics: no rippling light lines and a coarser sheet (its waves are small then)
+    this.surfaceMat = mat;
+    this.surfaceGeo = g;
+    this.surfaceMatSimple = mat.clone();
+    this.surfaceMatSimple.uniforms = this.U;
+    this.surfaceMatSimple.defines = { UW_SIMPLE: '' };
+    this.surfaceGeoSimple = new THREE.PlaneGeometry(300, 100, 60, 12).rotateX(Math.PI / 2);
     this.surface = new THREE.Mesh(g, mat);
     this.surface.position.set(10, SURFACE_Y, -30);
     this.surface.frustumCulled = false;
@@ -611,9 +649,11 @@ export class DiveSea {
     const deepOf = (y) => THREE.MathUtils.clamp((-y - 12) / 18, 0, 1);
     const walls = (x) => x < this.xMin + 1.5 || x > this.xMax - 1;
     // the lane and just behind it: smaller things (the play happens here); behind: bigger rocks and coral heads
+    // simple graphics leave out the back band, and every other prop of the middle and front bands
+    let n = 0;
     for (const [z0, z1, step, scale] of [[-1.2, -2.6, 1.3, 0.8], [-3, -7, 1.6, 1.15], [-7.5, -14, 2.4, 1.6], [1.2, 3.2, 1.8, 0.7]]) {
       for (let x = this.xMin - 6; x < this.xMax + 6; x += step * (0.6 + r() * 0.8)) {
-        const z = z0 + (z1 - z0) * r(), Q = z0 === -7.5 ? B : P; // (the back band: not with simple graphics)
+        const z = z0 + (z1 - z0) * r(), Q = z0 === -7.5 || (z0 === -3 || z0 === 1.2) && n++ % 2 ? B : P;
         if (z > 0 && walls(x)) continue;
         const y = fy(x, z), deep = deepOf(y), cave = x > this.caveX - 1;
         const k = r(), s = scale * (0.7 + r() * 0.6);
@@ -876,8 +916,10 @@ export class DiveSea {
     const simple = !on.glow && !on.life && !on.light;
     this.shafts.visible = !simple && dark < 0.98;
     this.shaftsSimple.visible = simple && dark < 0.98;
-    // simple graphics: a cheaper sea (a plain floor, no back band of props, no farthest ridges)
-    U.uDetail.value = simple ? 0 : 1;
+    // simple graphics: a cheaper sea (a plain floor, a plain surface, no back band of props, no farthest ridges)
+    for (const f of this.floors) f.material = simple ? this.floorMatSimple : this.floorMat;
+    this.surface.material = simple ? this.surfaceMatSimple : this.surfaceMat;
+    this.surface.geometry = simple ? this.surfaceGeoSimple : this.surfaceGeo;
     for (const m of this.lessWhenSimple || []) m.visible = !simple;
     // drifting specks: around the camera, drifting slowly (they wrap round a box that follows the view)
     this.snow.visible = !!on.life;
