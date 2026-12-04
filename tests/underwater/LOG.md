@@ -146,7 +146,8 @@ it, a crab on its back shows little body, the lobster in its net is mostly net.
      12 cm over the ground where you stop by it, its sides down to the ground, a stop per row
    - the Game Hall's walls: stops twice as thick as the walls
    - the fairground tent: its open side faced away from the door, and the stop ran across the opening, 0.4 m off
-     centre; now the stop is the ring and a red rope on two gold posts closes the opening
+     centre; now the stop is the ring. (First a red rope closed the back opening; then the opening was turned to the
+     door side, three panels wide, where the counter, the bulbs and the duck rail always faced, and the back closed)
    - the castle gate: air beside the door, out to the towers; a stone frame there now
    - the woodpile: turned 0.2 rad inside a square stop; now square to the world, its stop its own size
    - the dive boat's air tanks: a 9 cm slit between them; a rack of two straps round both

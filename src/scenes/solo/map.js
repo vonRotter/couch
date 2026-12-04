@@ -874,7 +874,7 @@ export class IslandMap {
     const tent = makeTent(M);
     this.live(tent, P.tent.x, P.tent.z, 0, 0.02);
     this.tent = tent;
-    this.circObs(P.tent.x, P.tent.z, 2.7); // the ring of panels, and the rope across its opening (makeTent)
+    this.circObs(P.tent.x, P.tent.z, 2.7); // the ring of panels (the open front is closed by the counter below)
     this.boxObs(P.tent.x, P.tent.z + 2.4, 2.1, 0.35);
     this.put(makeBunting({ x: 29, y: 3.6, z: 15 }, { x: 31.6, y: 5.0, z: 12.2 }), 0, 0, 0, 0);
     this.put(makeBunting({ x: 39, y: 3.6, z: 15 }, { x: 36.4, y: 5.0, z: 12.2 }), 0, 0, 0, 0);

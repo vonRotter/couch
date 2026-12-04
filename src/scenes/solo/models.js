@@ -163,7 +163,7 @@ export function makeTent(M) {
   const n = 12;
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2;
-    if (Math.abs(Math.sin(a / 2 - Math.PI / 2)) < 0.25) continue; // open front
+    if (Math.cos(a) > 0.8) continue; // open front: three panels left out on the door side (+z), where the counter stands
     const p = mesh(box(1.25, 2.8, 0.1), i % 2 ? 0xffffff : 0xff5d73, Math.sin(a) * 2.6, 1.4, Math.cos(a) * 2.6);
     p.rotation.y = a;
     g.add(p);
@@ -181,10 +181,6 @@ export function makeTent(M) {
   g.add(mesh(cyl(0.03, 0.03, 1.2, 4), WOOD_DARK, 0, 5.6, 0));
   const flag = mesh(box(0.6, 0.35, 0.03), 0x00d4e6, 0.3, 6.0, 0);
   g.add(flag);
-  // a rope across the open side, on two posts (you stop there, and see what stops you)
-  for (const s of [-1, 1]) g.add(mesh(cyl(0.05, 0.06, 0.85, 8), COLORS.gold, s * 0.72, 0.42, -2.62), mesh(sph(0.08, 8, 6), COLORS.gold, s * 0.72, 0.88, -2.62));
-  const rope = new THREE.QuadraticBezierCurve3(new THREE.Vector3(-0.72, 0.78, -2.62), new THREE.Vector3(0, 0.46, -2.75), new THREE.Vector3(0.72, 0.78, -2.62));
-  g.add(new THREE.Mesh(new THREE.TubeGeometry(rope, 12, 0.04, 6), toon(0xd62246)));
   // counter and the duck rail at the back
   g.add(mesh(box(4.0, 0.9, 0.5), 0x00a3b8, 0, 0.45, 2.4));
   g.add(mesh(box(4.2, 0.12, 0.7), 0xffffff, 0, 0.95, 2.4));
