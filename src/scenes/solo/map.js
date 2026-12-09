@@ -159,7 +159,7 @@ export const SPREAD = [
   { id: 'picnic', x: 10.8, z: 29.8, r: 2.2 },
   { id: 'meadow', x: 3.6, z: 7.2, r: 2.6 },
   { id: 'berries', x: 1.6, z: 9.6, r: 1.2 }, // a wild berry bush: [B] picks a few berries once a day (island.js)
-  { id: 'ring', x: 13.0, z: 16.8, r: 2.2 },
+  { id: 'ring', x: 13.0, z: 16.8, r: 2.9 },
   { id: 'seaview', x: 33.4, z: 33.4, r: 1.4 },
   { id: 'birdbath', x: 42.5, z: 14.5, r: 1.6 },
   { id: 'woodpile', x: 29.6, z: -28.6, r: 2.0 },
@@ -1164,13 +1164,22 @@ export class IslandMap {
       this.put(makeBush(rr, 1.25), bb.x, bb.z, rr() * 6);
       this.circObs(bb.x, bb.z, 0.55);
       note('meadow', x, z); note('berries', bb.x, bb.z); }
-    // a fairy ring: little standing stones in a circle, mushrooms inside
+    // a fairy ring: five little standing stones in a wide circle, five mushrooms inside that show between them (it
+    // was six stones round seven small mushrooms in 1.7 m: from eye level a pile of rocks; the owner's crowding
+    // audit). Six stones and seven mushrooms' worth of random numbers all the same, so the spots after it stay put.
     { const { x, z } = S.ring;
       for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2 + 0.3, sx = x + Math.cos(a) * 1.7, sz = z + Math.sin(a) * 1.7;
-        const st = makeRock(rr, 0.42); st.scale.y *= 2.4; this.put(st, sx, sz, 0, heightAt(sx, sz) + 0.35); this.circObs(sx, sz, 0.32);
+        const st = makeRock(rr, 0.42); st.scale.y *= 2.4;
+        if (i === 5) continue;
+        const a = (i / 5) * Math.PI * 2 + 0.3, sx = x + Math.cos(a) * 2.2, sz = z + Math.sin(a) * 2.2;
+        this.put(st, sx, sz, 0, heightAt(sx, sz) + 0.35); this.circObs(sx, sz, 0.32);
       }
-      for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2, m = makeMushroom(i % 2 ? 0xff5d73 : 0xffc93c); m.scale.setScalar(0.42); this.put(m, x + Math.cos(a) * 0.9, z + Math.sin(a) * 0.9, rr() * 6); }
+      for (let i = 0; i < 7; i++) {
+        const rot = rr() * 6;
+        if (i >= 5) continue;
+        const a = (i / 5) * Math.PI * 2 + 0.3 + Math.PI / 5, m = makeMushroom(i % 2 ? 0xff5d73 : 0xffc93c); m.scale.setScalar(0.55);
+        this.put(m, x + Math.cos(a) * 1.1, z + Math.sin(a) * 1.1, rot);
+      }
       note('ring', x, z); }
     // a bench with a view of the sea, and a birdbath with flowers by the garage path
     { const { x, z } = S.seaview; bench(x, z, 0.1); flowers(x - 1.4, z - 0.8, 4, 0.6); note('seaview', x, z); }
