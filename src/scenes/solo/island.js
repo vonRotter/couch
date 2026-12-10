@@ -521,7 +521,9 @@ export class SoloIslandScene extends BaseScene {
     this.M.lamp.color.setHex(lit ? 0xffe08a : 0xf3ead2);
     this.M.beam.opacity = lit ? 0.22 : 0;
     this.M.screen.color.setHex(lit ? 0x8ff0ff : 0x5ad6ff);
-    for (const l of this.lamps) l.intensity = lit ? 14 * Math.min(1, (s.night - 0.3) * 2 + 0.3) : 0;
+    // off by day, not just dark: a light at 0 still costs every pixel of every lit material (about a quarter of a frame
+    // in simple graphics, tests/underwater/LOG.md); switching them on recompiles the materials once, at dusk
+    for (const l of this.lamps) { l.intensity = lit ? 14 * Math.min(1, (s.night - 0.3) * 2 + 0.3) : 0; l.visible = lit; }
     this.greenhouse?.lights(lit);
     this.story?.applyLamp(lit); // dark while the story is on, a long beam after the festival
     this.lightTop?.afterSky();

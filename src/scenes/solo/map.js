@@ -155,6 +155,7 @@ export const SPOTS = {
 // crowded kite hill to the emptier meadow south-west of the square; the save keeps branches by number.)
 export const BRANCHES = [[-2, -32], [5.8, 12.4], [34, -28], [-14, -26], [44, -10], [52, 14], [24, 26], [-16, 22], [-6, 18], [16, 30], [30, -2], [-18, 30]];
 /** Little spots for the emptier parts of the island (buildSpread); r: kept clear of spawns around them. */
+export const TILE = 20; // the drawing tiles (m): the ground and the baked props are cut in squares this size (bake, buildGround)
 export const SPREAD = [
   { id: 'picnic', x: 10.8, z: 29.8, r: 2.2 },
   { id: 'meadow', x: 3.6, z: 7.2, r: 2.6 },
@@ -308,18 +309,23 @@ export function ownWindows(g, M, id) {
 // ---------- baking static meshes ----------
 
 /** Merge every mesh under root into one mesh per material (fast to draw). Meshes marked keep stay as they are. */
-export function bake(root) {
+export function bake(root, tile = 0) {
   root.updateMatrixWorld(true);
   const groups = new Map();
   const keepers = [];
+  const c = new THREE.Vector3();
   root.traverse((o) => {
     if (!o.isMesh) return;
     if (o.userData.keep) { keepers.push(o); return; }
-    const k = `${o.material.uuid}|${o.castShadow}`;
-    if (!groups.has(k)) groups.set(k, { mat: o.material, cast: o.castShadow, geos: [] });
     let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
     for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal') g.deleteAttribute(name);
     g.applyMatrix4(o.matrixWorld);
+    // tile > 0: one mesh per material and per tile of the map (tile m square, by where each piece stands), so the view
+    // and the sun's shadow skip the tiles out of sight (one mesh for the whole island drew all of it every frame)
+    let t = '';
+    if (tile) { g.computeBoundingBox(); g.boundingBox.getCenter(c); t = `|${Math.floor(c.x / tile)},${Math.floor(c.z / tile)}`; }
+    const k = `${o.material.uuid}|${o.castShadow}${t}`;
+    if (!groups.has(k)) groups.set(k, { mat: o.material, cast: o.castShadow, geos: [] });
     groups.get(k).geos.push(g);
   });
   const out = new THREE.Group();
@@ -381,7 +387,7 @@ export class IslandMap {
     this.buildNature();
 
     this.footprints = footprints(this.statics); // where things stand on the ground (the softer light's contact shading: gfxlook.js)
-    const { group, keepers } = bake(this.statics);
+    const { group, keepers } = bake(this.statics, TILE);
     this.scene.add(group);
     this.baked = group; // seasons recolor its leaves (see seasonlook.js)
     for (const k of keepers) { k.removeFromParent(); this.scene.add(k); }
@@ -451,10 +457,31 @@ export class IslandMap {
     geo.computeVertexNormals();
     const mat = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: toon(0xffffff).gradientMap });
     mat.userData = { noCut: true }; // (the see-through around the bean leaves the ground alone: seethrough.js)
-    const ground = new THREE.Mesh(geo, mat);
-    ground.receiveShadow = true;
-    this.scene.add(ground);
-    this.ground = ground;
+    // the ground in tiles (TILE m square) that share the one set of vertices (seasonlook.js recolors them through
+    // this.ground), each with its own triangles and its own bounds: the view skips the tiles out of sight
+    this.ground = new THREE.Mesh(geo, mat); // (not drawn itself)
+    this.groundTiles = [];
+    const idx = geo.index.array, nx = W, tiles = new Map(), p = pos.array;
+    for (let q = 0; q < idx.length; q += 6) { // each grid square: two triangles
+      const cell = q / 6, ix = cell % nx, iy = Math.floor(cell / nx);
+      const k = `${Math.floor((ix - W / 2) / TILE)},${Math.floor((iy - D / 2 + 6) / TILE)}`;
+      if (!tiles.has(k)) tiles.set(k, []);
+      const t = tiles.get(k);
+      for (let j = 0; j < 6; j++) t.push(idx[q + j]);
+    }
+    for (const list of tiles.values()) {
+      const g = new THREE.BufferGeometry();
+      for (const name of ['position', 'normal', 'color']) g.setAttribute(name, geo.attributes[name]);
+      g.setIndex(list);
+      const b = new THREE.Box3(), v = new THREE.Vector3();
+      for (const i of list) b.expandByPoint(v.set(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]));
+      g.boundingBox = b;
+      g.boundingSphere = b.getBoundingSphere(new THREE.Sphere());
+      const m = new THREE.Mesh(g, mat);
+      m.receiveShadow = true;
+      this.scene.add(m);
+      this.groundTiles.push(m);
+    }
 
     const wmat = new THREE.MeshToonMaterial({ color: 0x56c6f0, transparent: true, opacity: 0.86, gradientMap: toon(0xffffff).gradientMap });
     wmat.userData = { noCut: true };
