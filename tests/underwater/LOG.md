@@ -157,3 +157,17 @@ it, a crab on its back shows little body, the lobster in its net is mostly net.
      you see
    tests/underwater/edges.test.mjs runs the audit (a new island and everything open): 0 invisible stops.
 
+8. Simple graphics lighter on the island itself (the owner's choice: speed on slow machines). Measured with the
+   bean stood on every walkable spot of an 8 m grid (148 spots, everything open, noon), simple graphics, SwiftShader
+   at 1280x720, the loop stopped: median 229 ms a frame (165-328), 140-1084 draw calls, 165-281 k triangles.
+   Taking parts away at four spots: shadows about a third, the baked props about 40 %, the ground about 30 %. But
+   halving the triangles moved the time little: the cost is per pixel, and the four lamp point lights were in every
+   pixel's sums by day at intensity 0 (327 to 236 ms at the busiest spot with them off).
+   - the lamps' point lights are switched off by day, not only dark (island.js); at dusk the materials recompile
+     once: one frame about 4x as long (860 ms against 230 here), once a session
+   - the ground and the baked props are cut in 20 m tiles (map.js TILE, bake(root, tile)): the view and the shadow
+     skip the tiles out of sight. Alone (A/B, a 12 m grid, two runs each, 65 spots): -8 % median, triangles halved,
+     draw calls +7 %
+   Both together: median 229 to 157 ms (about -31 %). Frozen moments against the live site at noon and at night:
+   only moving things differ (gulls, villagers, a barrel on the pier). Not done (they change the look; the owner
+   said not now): drawing at 75 % resolution (-39 % more), plain shadow sampling (-17 % more, jagged edges).
