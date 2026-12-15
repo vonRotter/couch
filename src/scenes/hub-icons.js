@@ -422,6 +422,16 @@ const ICONS = {
     g.add(ship);
     g.add(mesh(sph(0.08), toon(0xffffff, { emissive: 0x666600 }), -0.6, 0.8, 0.1));
   },
+  soulspire(g) {
+    // A dark stone spire on a rock with a glowing soul at its top, and a little wizard hat beside it.
+    g.add(mesh(cyl('ssRock', 0.75, 0.9, 0.35, 7), toon(0x4a4458), 0, -1.0, 0));
+    for (let i = 0; i < 3; i++) g.add(mesh(cyl(`ssTier${i}`, 0.34 - i * 0.08, 0.42 - i * 0.08, 0.6, 8), toon(i % 2 ? 0x3a3550 : 0x2f2a44), 0, -0.55 + i * 0.6, 0));
+    g.add(mesh(sharedGeo('icon-ssRoof', () => new THREE.ConeGeometry(0.22, 0.6, 8)), toon(0x2b2340), 0, 1.35, 0));
+    g.add(mesh(box('ssWin', 0.1, 0.18, 0.05, 0.02), toon(0xffc46b, { emissive: 0x996611 }), 0, 0.05, 0.31));
+    g.add(mesh(sph(0.14), toon(0xcfe8ff, { emissive: 0x5588bb }), 0, 1.78, 0));
+    g.add(mesh(cyl('ssBrim', 0.3, 0.3, 0.05, 14), toon(0xd94c3c), 0.68, -0.25, 0.3));
+    g.add(mesh(sharedGeo('icon-ssHat', () => new THREE.ConeGeometry(0.2, 0.5, 10)), toon(0xd94c3c), 0.68, 0.02, 0.3));
+  },
   party(g) {
     g.add(mesh(box('gift', 1.2, 1.0, 1.2, 0.1), toon(0xb5179e), 0, -0.2, 0));
     g.add(mesh(box('giftLid', 1.34, 0.26, 1.34, 0.08), toon(0xd94cc0), 0, 0.38, 0));

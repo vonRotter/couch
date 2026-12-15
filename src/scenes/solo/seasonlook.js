@@ -124,7 +124,7 @@ export class SeasonLook {
     // the museum's pediment roof (ridge front to back)
     gable(this.winter, MUSEUM.x, heightAt(MUSEUM.x, MUSEUM.z) + 0.02 + 3.55, MUSEUM.z + 0.5, 3.7, 1.4, 6.0, true);
     // the game hall and the well
-    gable(this.winter, HALL.x, 4.0, HALL.z, 3.1, 1.4, 12.1, false);
+    gable(this.winter, HALL.x, 4.0, HALL.z + HALL.cz, HALL.d / 2 + 0.6, 1.4, 12.1, false);
     gable(this.winter, WELL.x, heightAt(WELL.x, WELL.z) + 2.0, WELL.z, 0.7, 0.6, 2.2, false);
     // the greenhouse's glass roof (only once it is fixed, see update)
     const G = GREENHOUSE;

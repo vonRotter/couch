@@ -52,17 +52,19 @@ export const WELL = { x: -6.35, z: -5.2 };
 export const HAZEL_HOME = { x: -2, z: -27 };
 export const PLAZA = { x: 12, z: -5, r: 7.5 };
 export const STORE = { x: 12, z: -16.4 };
-export const HALL = { x: 27, z: -15 };
+// The Game Hall: d deep (local z from 2.5 - d at the back wall to 2.5 at the open front; cz is the middle). It grew
+// 1.2 m at the back for a third guest cabinet on each side wall (Soulspire, and a free slot for the next guest).
+export const HALL = { x: 27, z: -15, d: 6.2, cz: -0.6 };
 export const PAD = { x: 40, z: -16 };
 /**
  * The Game Hall's cabinets (hall-local): the nine classic games in a row along the back wall (scenes/arcade), the
- * four guest games on the side walls, two a side, facing in. door: where you stand to play; face: from the cabinet
- * toward you.
+ * guest games on the side walls, facing in: three slots a side (z 1.85, 0.45 and -0.95; the back-left one is free
+ * for the next guest game). door: where you stand to play; face: from the cabinet toward you.
  */
+const GUEST_SLOTS = { tachyon: [-1, 0.45], starlite: [-1, 1.85], foothold: [1, 0.45], starhop: [1, 1.85], soulspire: [1, -0.95] };
 export const HALL_CABS = [
-  ...ARCADE.map((g, i) => ({ key: g.key, kind: 'classic', color: g.color, accent: g.accent, i, x: -4.4 + i * 1.1, z: -1.95, rot: 0, door: { x: -4.4 + i * 1.1, z: -0.85 }, face: { x: 0, z: 1 } })),
-  ...['tachyon', 'starlite', 'foothold', 'starhop'].map((key, i) => {
-    const sx = i < 2 ? -1 : 1, z = i % 2 ? 1.85 : 0.45;
+  ...ARCADE.map((g, i) => ({ key: g.key, kind: 'classic', color: g.color, accent: g.accent, i, x: -4.4 + i * 1.1, z: -3.15, rot: 0, door: { x: -4.4 + i * 1.1, z: -2.05 }, face: { x: 0, z: 1 } })),
+  ...Object.entries(GUEST_SLOTS).map(([key, [sx, z]], i) => {
     return { key, kind: 'guest', i, x: sx * 4.72, z, rot: -sx * Math.PI / 2, door: { x: sx * 3.6, z }, face: { x: -sx, z: 0 } };
   }),
 ];
@@ -91,7 +93,7 @@ export const PLACES = [
   { id: 'garage', key: 'breach', x: 46, z: 3.2, door: { x: 46, z: 6.8 } }, // Bean Brigade's mech garage on the east hill
   // the school house on the meadow south-west of the square: its door opens the learning games' picker (school.js)
   { id: 'school', key: 'school', school: true, x: -1.5, z: 16.2, door: { x: -1.5, z: 19.6 } },
-  // the game hall's cabinets: the nine classic games (arcade: scenes/arcade) and the four guest games (their ids
+  // the game hall's cabinets: the nine classic games (arcade: scenes/arcade) and the guest games (their ids
   // stay the game names: saves remember the last place)
   ...HALL_CABS.map((cb, i) => ({
     id: cb.kind === 'guest' ? cb.key : `arc-${cb.key}`, key: cb.key, ...(cb.kind === 'guest' ? { guest: cb.key } : { arcade: true }),
@@ -837,13 +839,13 @@ export class IslandMap {
     this.boxObs(-7.5, -27.5, 1.0, 0.85);
 
     // game hall
-    const hall = makeHall(M, HALL_CABS, makeArcadeEmblem);
+    const hall = makeHall(M, HALL_CABS, makeArcadeEmblem, HALL.d);
     this.live(hall, HALL.x, HALL.z, 0, 0);
     this.hall = hall;
     // (the walls end under the roof: up there you can walk over them, see hops.js)
-    this.boxObs(HALL.x, HALL.z - 2.5, 5.7, 0.2, { top: 4.0 }); // (as thick as the wall)
-    for (const sx of [-1, 1]) this.boxObs(HALL.x + sx * 5.5, HALL.z, 0.2, 2.7, { top: 4.0 }); // (as thick as the wall)
-    this.boxObs(HALL.x, HALL.z - 1.95, 4.95, 0.42); // the row of classic cabinets
+    this.boxObs(HALL.x, HALL.z + 2.5 - HALL.d, 5.7, 0.2, { top: 4.0 }); // (as thick as the wall)
+    for (const sx of [-1, 1]) this.boxObs(HALL.x + sx * 5.5, HALL.z + HALL.cz, 0.2, HALL.d / 2 + 0.2, { top: 4.0 }); // (as thick as the wall)
+    this.boxObs(HALL.x, HALL.z - 3.15, 4.95, 0.42); // the row of classic cabinets
     for (const c of hall.userData.cabinets) if (c.kind === 'guest') this.boxObs(HALL.x + c.x, HALL.z + c.z, 0.55, 0.68);
     this.lamp(HALL.x - 6.6, HALL.z + 3.2);
     this.lamp(HALL.x + 5.6, HALL.z + 3.4); // (not closing the gap between the hall and the crates up to its roof)

@@ -94,6 +94,7 @@ export const GAMES = {
   starlite: { genre: 'tactics', skills: ['planning', 'building'], where: 'hall', place: 'place:hall', after: ['breach'] }, // a real-time strategy game (StarCraft-like)
   foothold: { genre: 'tactics', skills: ['planning', 'reading'], where: 'hall', place: 'place:hall', after: ['breach'] }, // an XCOM-style tactics game
   starhop: { genre: 'adventure', skills: ['exploring', 'steering'], where: 'hall', place: 'place:hall', after: ['lighthouse'] },
+  soulspire: { genre: 'rpg', skills: ['timing', 'reading', 'aiming'], where: 'hall', place: 'place:hall', after: ['cave'] }, // a souls-like wizard action RPG: dodge, aim, learn the foes' tells
   // the Game Hall's classic arcade games (scenes/arcade): each teaches one basic skill
   snake: { genre: 'arcade', skills: ['timing', 'planning'], where: 'arcade', place: 'place:hall' }, // Wiggle Worm: reacting, planning ahead
   blocks: { genre: 'puzzle', skills: ['puzzles', 'planning'], where: 'arcade', place: 'place:hall', after: ['snake'] }, // Block Drop: shapes and where they fit
@@ -149,7 +150,7 @@ export const GAMES = {
 /** The order Coach suggests things in on the solo island (each after what it builds on; nothing is ever locked by it). */
 export const PATH = ['farm', 'platformer', 'snake', 'fishing', 'duckhunt', 'simon', 'school', 'stones', 'maze', 'adventure', 'hops', 'bonk', 'kite',
   'guides', 'crates', 'blocks', 'cave', 'lighthouse', 'lights', 'pong', 'rocks', 'breach', 'build', 'dive', 'cafe', 'castle', 'keepsolo', 'tachyon',
-  'starlite', 'foothold', 'starhop'];
+  'starlite', 'foothold', 'starhop', 'soulspire'];
 
 export const gameName = (key) => t(GAMES[key]?.name || `game.${key}`);
 export const genreOf = (key) => GAMES[key]?.genre || null;

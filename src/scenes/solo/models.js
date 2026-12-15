@@ -348,30 +348,32 @@ export function makeCastleGate() {
  * back wall (kind 'classic', slimmer, a marquee with the game's emblem) and the guest games' cabinets on the side
  * walls (kind 'guest', the game's 3D icon on top). userData.cabinets = [{ key, x, z, icon }] (the cabinet's local
  * spot); userData.board: the high-score board on the back wall, over the row (solo/arcade.js draws it).
+ * D: the depth (map.js HALL.d). The open front stays at local z 2.5; a deeper hall reaches further back.
  */
-export function makeHall(M, cabs, emblem = null) {
+export function makeHall(M, cabs, emblem = null, D = 5) {
   const g = new THREE.Group();
-  const W = 11, D = 5;
-  g.add(mesh(box(W + 0.4, 0.3, D + 0.4), STONE_DARK, 0, 0.15, 0));
-  g.add(mesh(box(W, 3.4, 0.3), 0x5a3fd0, 0, 2.0, -D / 2));
-  for (const sx of [-1, 1]) g.add(mesh(box(0.3, 3.4, D), 0x5a3fd0, sx * W / 2, 2.0, 0));
+  const W = 11, F = 2.5, B = F - D, C = (F + B) / 2; // the front, the back wall, the middle
+  g.add(mesh(box(W + 0.4, 0.3, D + 0.4), STONE_DARK, 0, 0.15, C));
+  g.add(mesh(box(W, 3.4, 0.3), 0x5a3fd0, 0, 2.0, B));
+  for (const sx of [-1, 1]) g.add(mesh(box(0.3, 3.4, D), 0x5a3fd0, sx * W / 2, 2.0, C));
   // the roof and the front sign: hidden while you are inside (island.js), so the low camera sees the cabinets
-  const roof = [mesh(box(W + 0.8, 0.4, D + 0.8), 0x2b2340, 0, 3.85, 0), mesh(roofGeo(W + 1, D + 1.2, 1.4), 0x9b5de5, 0, 4.0, 0)];
+  const roof = [mesh(box(W + 0.8, 0.4, D + 0.8), 0x2b2340, 0, 3.85, C), mesh(roofGeo(W + 1, D + 1.2, 1.4), 0x9b5de5, 0, 4.0, C)];
   for (const r of roof) g.add(r);
   // floor: checkered
-  for (let i = 0; i < 10; i++) for (let k = 0; k < 4; k++) g.add(mesh(box(1.05, 0.04, 1.1), (i + k) % 2 ? 0xffffff : 0x2b2340, -W / 2 + 0.6 + i * 1.08, 0.32, -D / 2 + 0.7 + k * 1.15, false));
+  const rows = Math.round((D - 0.4) / 1.15);
+  for (let i = 0; i < 10; i++) for (let k = 0; k < rows; k++) g.add(mesh(box(1.05, 0.04, 1.1), (i + k) % 2 ? 0xffffff : 0x2b2340, -W / 2 + 0.6 + i * 1.08, 0.32, B + 0.7 + k * 1.15, false));
   // sign with lights
-  roof.push(mesh(box(5.0, 1.0, 0.2), 0x2b2340, 0, 4.6, D / 2 + 0.3));
+  roof.push(mesh(box(5.0, 1.0, 0.2), 0x2b2340, 0, 4.6, F + 0.3));
   g.add(roof[2]);
-  for (let i = 0; i < 9; i++) { const l = mesh(sph(0.08, 8, 6), M.lamp, -2.2 + i * 0.55, 5.02, D / 2 + 0.42, false); roof.push(l); g.add(l); }
+  for (let i = 0; i < 9; i++) { const l = mesh(sph(0.08, 8, 6), M.lamp, -2.2 + i * 0.55, 5.02, F + 0.42, false); roof.push(l); g.add(l); }
   // the sign's display: the classic games' best scores, one after the other (solo/arcade.js draws it)
   const marquee = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 0.72), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-  marquee.position.set(0, 4.55, D / 2 + 0.41);
+  marquee.position.set(0, 4.55, F + 0.41);
   g.add(marquee);
   roof.push(marquee);
   g.userData.marquee = marquee;
   g.userData.roof = roof;
-  for (const sx of [-1, 1]) g.add(mesh(cyl(0.15, 0.15, 3.6, 8), 0xffc93c, sx * (W / 2 - 0.2), 1.9, D / 2));
+  for (const sx of [-1, 1]) g.add(mesh(cyl(0.15, 0.15, 3.6, 8), 0xffc93c, sx * (W / 2 - 0.2), 1.9, F));
   const cabinets = [];
   for (const cb of cabs) {
     const c = new THREE.Group();
@@ -392,7 +394,7 @@ export function makeHall(M, cabs, emblem = null) {
       ic.scale.setScalar(0.32);
       ic.position.set(0, 2.06, 0.42);
     } else {
-      const col = [0xff5d73, 0x4cc9f0, 0x3ddc97, 0xffc93c][cb.i % 4];
+      const col = cb.key === 'soulspire' ? 0x4a4458 : [0xff5d73, 0x4cc9f0, 0x3ddc97, 0xffc93c][cb.i % 4]; // Soulspire's in dusky stone
       c.add(mesh(box(1.3, 2.2, 1.0), col, 0, 1.1, 0));
       c.add(mesh(box(1.1, 0.8, 0.1), M.screen, 0, 1.6, 0.48, false));
       c.add(mesh(box(1.3, 0.25, 0.6), 0x2b2340, 0, 1.05, 0.55));
@@ -415,8 +417,8 @@ export function makeHall(M, cabs, emblem = null) {
   // the high-score board over the row of classic cabinets (a canvas: solo/arcade.js)
   const bw = 9.9, bh = 0.95;
   const board = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-  board.position.set(0, 2.98, -D / 2 + 0.17);
-  g.add(mesh(box(bw + 0.2, bh + 0.2, 0.05), 0x2b2340, 0, 2.98, -D / 2 + 0.15, false));
+  board.position.set(0, 2.98, B + 0.17);
+  g.add(mesh(box(bw + 0.2, bh + 0.2, 0.05), 0x2b2340, 0, 2.98, B + 0.15, false));
   g.add(board);
   g.userData.board = board;
   g.userData.cabinets = cabinets;

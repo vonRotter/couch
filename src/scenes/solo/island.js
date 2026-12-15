@@ -2364,7 +2364,7 @@ export class SoloIslandScene extends BaseScene {
       const k = dt ? Math.min(1, dt * 4) : 1;
       const ox = this.camOffset?.x || 0, oz = this.camOffset?.z || 0; // photo mode slides the view (same distance)
       // inside the Game Hall (on its floor, not up on the roof): ease to the low, close view
-      const inHall = this.mode === 'walk' && Math.abs(P.x - HALL.x) < 5.4 && P.z - HALL.z > -2.4 && P.z - HALL.z < 2.6 && (P.fy ?? P.y) < 1.2;
+      const inHall = this.mode === 'walk' && Math.abs(P.x - HALL.x) < 5.4 && P.z - HALL.z > 2.6 - HALL.d && P.z - HALL.z < 2.6 && (P.fy ?? P.y) < 1.2;
       const want = inHall ? 1 : 0, was = this.hallCam || 0;
       this.hallCam = dt ? was + (want - was) * Math.min(1, dt * 3) : want;
       // in the hall the cabinet's name tag floats where toasts show: toasts go up under the clock instead (hud.js)

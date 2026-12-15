@@ -37,7 +37,7 @@ const CHESTS = {
 const RACE = { stumps: { base: 9.5, min: 6.6 }, barrels: { base: 11.5, min: 8.0 } };
 const FIRST_COINS = { 1: 30, 2: 50, 3: 80 };
 const SIGN_COLOR = { stumps: 0x8ac926, barrels: 0x4cc9f0, cliff: 0xff9f1c };
-const HALL_ROOF = { x: HALL.x, z: HALL.z, hw: 6, hd: 3.1, y: 4.0, ridge: 1.4 };
+const HALL_ROOF = { x: HALL.x, z: HALL.z + HALL.cz, hw: 6, hd: HALL.d / 2 + 0.6, y: 4.0, ridge: 1.4 };
 const CSS = `.isl-hop { left: 50%; top: calc(2.2vh + clamp(30px, 3.4vw, 50px)); transform: translateX(-50%); background: rgba(255,250,240,.95); border: 3px solid #3f9a32; border-radius: 999px; padding: 4px 18px;
   font-weight: 700; font-size: clamp(15px, 1.5vw, 24px); white-space: nowrap; box-shadow: 0 3px 0 rgba(43,35,64,.2); }
 .isl-count { left: 50%; top: 36%; transform: translate(-50%, -50%); font-size: clamp(60px, 10vw, 150px); font-weight: 800; color: #fff; paint-order: stroke fill; -webkit-text-stroke: .12em #2b2340; }`;
@@ -160,7 +160,7 @@ export class Hops {
         const R = HALL_ROOF;
         map.platform({ x: R.x, z: R.z, hw: R.hw, hd: R.hd, top: R.y + R.ridge, block: false, topAt: (x, z) => R.y + R.ridge * Math.max(0, 1 - Math.abs(z - R.z) / R.hd), secret: id, roof: true });
         // the big sign at the front pokes up above the eaves
-        map.obstacles.push({ x: R.x, z: R.z + 2.8, hw: 2.5, hd: 0.12, top: R.y + 1.15, bottom: R.y + 0.05 });
+        map.obstacles.push({ x: R.x, z: HALL.z + 2.8, hw: 2.5, hd: 0.12, top: R.y + 1.15, bottom: R.y + 0.05 });
         y = R.y + R.ridge;
       } else if (id === 'hollow') {
         const T = sc.tree, top = heightAt(T.x, T.z) + T.top;
