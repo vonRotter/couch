@@ -74,6 +74,7 @@ Each genre has a read-aloud card in the passport (English and Norwegian, `pp.car
 | Foothold (`foothold`) | Game Hall (guest) | Tactics | Thinking ahead, Reading the enemy | launched (only the launch is seen) |
 | Starhop (`starhop`) | Game Hall (guest) | Adventure | Exploring, Moving and steering | launched (only the launch is seen) |
 | Soulspire (`soulspire`) | Game Hall (guest) | Role-playing game | Timing, Reading the enemy, Aiming | launched (only the launch is seen) |
+| Beanopocene (`beanopocene`) | Game Hall (guest) | Tactics | Thinking ahead, Building, Exploring | launched (only the launch is seen) |
 | Wiggle Worm (`snake`) | Game Hall (classic) | Arcade classic | Timing, Thinking ahead | a game finished with a berry eaten |
 | Block Drop (`blocks`) | Game Hall (classic) | Puzzle game | Puzzles, Thinking ahead | a game finished with points |
 | Tunnel Trek (`maze`) | Game Hall (classic) | Puzzle game | Exploring, Remembering | a maze found through |

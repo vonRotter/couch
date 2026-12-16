@@ -72,6 +72,7 @@ const SOLO_PADS = [
   { key: 'foothold', color: 0x6b8f3a, css: '#5a7d2a', guest: 'foothold' },
   { key: 'starhop', color: 0x5b4fd8, css: '#4a3fc0', guest: 'starhop' },
   { key: 'soulspire', color: 0x4a4458, css: '#5a4f78', guest: 'soulspire' },
+  { key: 'beanopocene', color: 0x5aa84a, css: '#3f8a3a', guest: 'beanopocene' },
 ];
 
 function layoutPads(list) {

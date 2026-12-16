@@ -53,15 +53,14 @@ export const HAZEL_HOME = { x: -2, z: -27 };
 export const PLAZA = { x: 12, z: -5, r: 7.5 };
 export const STORE = { x: 12, z: -16.4 };
 // The Game Hall: d deep (local z from 2.5 - d at the back wall to 2.5 at the open front; cz is the middle). It grew
-// 1.2 m at the back for a third guest cabinet on each side wall (Soulspire, and a free slot for the next guest).
+// 1.2 m at the back for a third guest cabinet on each side wall (Soulspire, and Beanopocene on the left).
 export const HALL = { x: 27, z: -15, d: 6.2, cz: -0.6 };
 export const PAD = { x: 40, z: -16 };
 /**
  * The Game Hall's cabinets (hall-local): the nine classic games in a row along the back wall (scenes/arcade), the
- * guest games on the side walls, facing in: three slots a side (z 1.85, 0.45 and -0.95; the back-left one is free
- * for the next guest game). door: where you stand to play; face: from the cabinet toward you.
+ * guest games on the side walls, facing in: three slots a side (z 1.85, 0.45 and -0.95). door: where you stand to play; face: from the cabinet toward you.
  */
-const GUEST_SLOTS = { tachyon: [-1, 0.45], starlite: [-1, 1.85], foothold: [1, 0.45], starhop: [1, 1.85], soulspire: [1, -0.95] };
+const GUEST_SLOTS = { tachyon: [-1, 0.45], starlite: [-1, 1.85], foothold: [1, 0.45], starhop: [1, 1.85], soulspire: [1, -0.95], beanopocene: [-1, -0.95] };
 export const HALL_CABS = [
   ...ARCADE.map((g, i) => ({ key: g.key, kind: 'classic', color: g.color, accent: g.accent, i, x: -4.4 + i * 1.1, z: -3.15, rot: 0, door: { x: -4.4 + i * 1.1, z: -2.05 }, face: { x: 0, z: 1 } })),
   ...Object.entries(GUEST_SLOTS).map(([key, [sx, z]], i) => {

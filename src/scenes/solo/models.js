@@ -394,7 +394,7 @@ export function makeHall(M, cabs, emblem = null, D = 5) {
       ic.scale.setScalar(0.32);
       ic.position.set(0, 2.06, 0.42);
     } else {
-      const col = cb.key === 'soulspire' ? 0x4a4458 : [0xff5d73, 0x4cc9f0, 0x3ddc97, 0xffc93c][cb.i % 4]; // Soulspire's in dusky stone
+      const col = cb.key === 'soulspire' ? 0x4a4458 : cb.key === 'beanopocene' ? 0x5aa84a : [0xff5d73, 0x4cc9f0, 0x3ddc97, 0xffc93c][cb.i % 4]; // Soulspire's in dusky stone, Beanopocene's leaf green
       c.add(mesh(box(1.3, 2.2, 1.0), col, 0, 1.1, 0));
       c.add(mesh(box(1.1, 0.8, 0.1), M.screen, 0, 1.6, 0.48, false));
       c.add(mesh(box(1.3, 0.25, 0.6), 0x2b2340, 0, 1.05, 0.55));

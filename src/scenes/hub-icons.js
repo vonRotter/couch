@@ -432,6 +432,20 @@ const ICONS = {
     g.add(mesh(cyl('ssBrim', 0.3, 0.3, 0.05, 14), toon(0xd94c3c), 0.68, -0.25, 0.3));
     g.add(mesh(sharedGeo('icon-ssHat', () => new THREE.ConeGeometry(0.2, 0.5, 10)), toon(0xd94c3c), 0.68, 0.02, 0.3));
   },
+  beanopocene(g) {
+    // A little round planet (sea and two green lands) with a bean standing on top holding a sprout.
+    g.add(mesh(sph(0.85), toon(0x3aa6e0), 0, -0.45, 0));
+    g.add(mesh(sharedGeo('icon-bpLand1', () => new THREE.SphereGeometry(0.87, 16, 12, 0, Math.PI * 0.9, 0, Math.PI * 0.45)), toon(0x6cb85c), 0, -0.45, 0));
+    g.add(mesh(sharedGeo('icon-bpLand2', () => new THREE.SphereGeometry(0.87, 16, 12, Math.PI * 1.1, Math.PI * 0.7, Math.PI * 0.5, Math.PI * 0.3)), toon(0x8fd16a), 0, -0.45, 0));
+    g.add(mesh(sharedGeo('icon-bpBean', () => new THREE.CapsuleGeometry(0.2, 0.25, 6, 12)), toon(0xff8c42), 0, 0.72, 0));
+    for (const s of [-1, 1]) g.add(mesh(sph(0.06), toon(0xffffff), s * 0.08, 0.86, 0.17));
+    g.add(mesh(cyl('bpStalk', 0.02, 0.025, 0.3, 6), toon(0x4f9f48), 0.3, 0.95, 0.05));
+    for (const s of [-1, 1]) {
+      const l = mesh(sharedGeo('icon-bpLeaf', () => new THREE.SphereGeometry(0.08, 8, 6).scale(1.7, 0.4, 0.9)), toon(0x6cc04a), 0.3 + s * 0.09, 1.12, 0.05);
+      l.rotation.z = -s * 0.5;
+      g.add(l);
+    }
+  },
   party(g) {
     g.add(mesh(box('gift', 1.2, 1.0, 1.2, 0.1), toon(0xb5179e), 0, -0.2, 0));
     g.add(mesh(box('giftLid', 1.34, 0.26, 1.34, 0.08), toon(0xd94cc0), 0, 0.38, 0));

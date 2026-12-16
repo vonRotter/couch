@@ -201,7 +201,7 @@ await test('an old save (from before this round) opens: the hall, the puzzles fr
     cabs: I.map.places.filter((p) => p.cabinet !== undefined).length, guests: I.map.places.filter((p) => p.guest).map((p) => p.id).join(),
     pz: S.puzzles && S.puzzles.cur, arcade: G.roster.progress.arcade || null, coins: S.coins,
   }));
-  assert(r.cabs === 14 && r.guests === 'tachyon,starlite,foothold,starhop,soulspire' && r.pz === 'cliffdoor' && r.coins === 200, JSON.stringify(r));
+  assert(r.cabs === 15 && r.guests === 'tachyon,starlite,foothold,starhop,soulspire,beanopocene' && r.pz === 'cliffdoor' && r.coins === 200, JSON.stringify(r));
   assert(!page.errors.length, page.errors.join('\n'));
 });
 
