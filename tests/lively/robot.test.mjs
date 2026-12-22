@@ -3,7 +3,14 @@ import { open, close, startIsland, island, sim, at, setTime, test, assert, done,
 
 const page = await open();
 const D0 = at(2026, 11, 17, 8);
-const closeBoard = () => island(page, (I) => { if (I.mode === 'today') { I.hud.setPanel(null); I.mode = 'walk'; } });
+// (the Today board comes a moment after you start to walk about, once a day: wait for it, then close it)
+const closeBoard = async () => {
+  for (let i = 0; i < 12; i++) {
+    const st = await island(page, (I, S) => { if (I.mode === 'today') { I.hud.setPanel(null); I.mode = 'walk'; return 'closed'; } return I.todayBoard.pending ? 'coming' : 'none'; });
+    if (st !== 'coming') return;
+    await sim(page, 0.5);
+  }
+};
 
 await test('no robot before the greenhouse is fixed', async () => {
   await startIsland(page, { time: D0 });
