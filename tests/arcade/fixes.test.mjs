@@ -127,7 +127,7 @@ await test('a puzzle lock over the island: Start pauses it, Start again resumes 
   await sim(page, 0.3);
 });
 
-await test('out walking: Start opens the island menu (not the pause), Esc the help; in a hop trail\'s run Start pauses its clock', async () => {
+await test('out walking: Start and Esc open the island menu (not the pause); in a hop trail\'s run Start pauses its clock', async () => {
   await dismiss(page);
   await island(page, (I) => { I.player.p.deviceId = 'gp0'; }); // a child playing on the pad
   await start();
@@ -137,8 +137,10 @@ await test('out walking: Start opens the island menu (not the pause), Esc the he
   await sim(page, 0.4);
   assert((await island(page, (I) => I.mode)) === 'walk', 'closed');
   await press(page, 'Escape');
-  assert(!(await paused()) && (await island(page, (I) => !!I.helpEl)), 'help');
+  assert(!(await paused()) && (await island(page, (I) => I.mode)) === 'menu', 'Esc: the island menu');
+  await sim(page, 0.4);
   await press(page, 'Escape');
+  assert((await island(page, (I) => I.mode)) === 'walk', 'Esc again: closed');
   await sim(page, 0.2);
   // a hop trail's run
   await island(page, (I) => { const tr = Object.values(I.hops.trails)[0]; I.hops.start(tr.tr || tr, null); });

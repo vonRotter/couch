@@ -32,7 +32,7 @@ addStrings({
   en: {
     'shelf.name': 'Trophy shelf',
     'shelf.h.look': '[B] look at your trophies',
-    'shelf.keys': 'Stick or D-pad: next trophy · [OK]: read it again · [C]: back',
+    'shelf.keys': 'Stick or D-pad: next trophy · [OK]: read it again · [BACK]: back',
     'shelf.none': 'No trophies yet. Play the games on the island: their prizes come here by mail.',
     'shelf.count': 'Trophy {n} of {m}',
     'shelf.notYet': 'Not won yet',
@@ -63,7 +63,7 @@ addStrings({
   no: {
     'shelf.name': 'Trofehylle',
     'shelf.h.look': '[B] se på trofeene dine',
-    'shelf.keys': 'Pinne eller D-pad: neste trofé · [OK]: les igjen · [C]: tilbake',
+    'shelf.keys': 'Pinne eller D-pad: neste trofé · [OK]: les igjen · [BACK]: tilbake',
     'shelf.none': 'Ingen trofeer ennå. Spill spillene på øya: premiene kommer hit i posten.',
     'shelf.count': 'Trofé {n} av {m}',
     'shelf.notYet': 'Ikke vunnet ennå',

@@ -29,8 +29,8 @@ import { stageOf, tileCenter, parseKey } from './farm.js';
 addStrings({
   en: {
     'isl.jn.map': 'Map',
-    'map.hint': 'Stick: move · [OK]: show the way · [MAP] or [C]: close',
-    'map.hintKb': 'Stick or mouse: move · [OK] or click: show the way · [MAP] or [C]: close',
+    'map.hint': 'Stick: move · [OK]: show the way · [MAP] or [BACK]: close',
+    'map.hintKb': 'Stick or mouse: move · [OK] or click: show the way · [MAP] or [BACK]: close',
     'map.idle': 'Move the circle onto a picture', 'map.main': 'Your island', 'map.isle': 'Shell Isle',
     'map.pick': '[OK]: show the way there', 'map.unpick': '[OK]: arrow off', 'map.isTarget': 'The arrow points here',
     'map.lg.you': 'You', 'map.lg.game': 'Games', 'map.lg.new': 'Not tried yet', 'map.lg.suggest': 'Coach suggests', 'map.lg.place': 'Shops and homes',
@@ -52,8 +52,8 @@ addStrings({
   },
   no: {
     'isl.jn.map': 'Kart',
-    'map.hint': 'Pinne: flytt · [OK]: vis veien · [MAP] eller [C]: lukk',
-    'map.hintKb': 'Pinne eller mus: flytt · [OK] eller klikk: vis veien · [MAP] eller [C]: lukk',
+    'map.hint': 'Pinne: flytt · [OK]: vis veien · [MAP] eller [BACK]: lukk',
+    'map.hintKb': 'Pinne eller mus: flytt · [OK] eller klikk: vis veien · [MAP] eller [BACK]: lukk',
     'map.idle': 'Flytt ringen til et bilde', 'map.main': 'Øya di', 'map.isle': 'Skjelløya',
     'map.pick': '[OK]: vis veien dit', 'map.unpick': '[OK]: pila av', 'map.isTarget': 'Pila peker hit',
     'map.lg.you': 'Deg', 'map.lg.game': 'Spill', 'map.lg.new': 'Ikke prøvd ennå', 'map.lg.suggest': 'Treneren foreslår', 'map.lg.place': 'Butikker og hjem',

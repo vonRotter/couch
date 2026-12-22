@@ -6,8 +6,8 @@ import { addStrings } from '../../core/i18n.js';
 addStrings({
   en: {
     // ---------- interface ----------
-    'isl.keys': '[A] jump · [B] use, talk, go in · {bag}: bag · 1-9: hotbar · F: journal · [MAP]: map · [EMOTE]: emotes · [C] menu · Esc help',
-    'isl.bag': 'Bag: [B] picks up and puts down · [A] moves across · [C] closes',
+    'isl.keys': '[A] jump · [B] use, talk, go in · {bag}: bag · 1-9: hotbar · F: journal · [MAP]: map · [EMOTE]: emotes · [MENU]: menu',
+    'isl.bag': 'Bag: [B] picks up and puts down · [A] moves across · [BACK] closes',
     'isl.tasks': 'Tasks',
     'isl.coins': '{n}',
     'isl.enter': '[B] go in', 'isl.enterB': '[B] play',
@@ -36,7 +36,7 @@ addStrings({
     'isl.t.bigCan': 'Your Zip-Zap\'s water beam waters three tiles at once now!', 'isl.t.discount': 'Rosa gives you 20% off!',
     'isl.t.rock': 'Crack! ({n} more)', 'isl.t.starfruit': 'Star fruit seeds are in the store now!',
     'isl.shop.title': 'Rosa\'s General Store', 'isl.shop.buy': 'Buy', 'isl.shop.sell': 'Sell',
-    'isl.shop.hint': 'Stick up/down: choose · left/right: buy or sell · [OK]: one more · [C]: leave',
+    'isl.shop.hint': 'Stick up/down: choose · left/right: buy or sell · [OK]: one more · [BACK]: leave',
     'isl.shop.owned': 'you have {n}', 'isl.shop.empty': 'Nothing to sell yet. Grow some crops!',
     'isl.mail.title': 'A letter for {name}', 'isl.mail.hint': '[OK] take the gifts', 'isl.mail.from': '— {name}',
     'isl.yes': 'Yes', 'isl.no': 'No', 'isl.giftAsk': 'Give {name} your {item}?',
@@ -262,8 +262,8 @@ addStrings({
     'isl.mumble.q1.done': 'Crunch crunch! You are a friend! Look, the grumble burrow opens for you!',
   },
   no: {
-    'isl.keys': '[A] hopp · [B] bruk, snakk, gå inn · {bag}: sekk · 1-9: verktøylinja · F: dagbok · [MAP]: kart · [EMOTE]: hilsener · [C] meny · Esc hjelp',
-    'isl.bag': 'Sekk: [B] tar opp og legger ned · [A] flytter over · [C] lukker',
+    'isl.keys': '[A] hopp · [B] bruk, snakk, gå inn · {bag}: sekk · 1-9: verktøylinja · F: dagbok · [MAP]: kart · [EMOTE]: hilsener · [MENU]: meny',
+    'isl.bag': 'Sekk: [B] tar opp og legger ned · [A] flytter over · [BACK] lukker',
     'isl.tasks': 'Oppgaver',
     'isl.coins': '{n}',
     'isl.enter': '[B] gå inn', 'isl.enterB': '[B] spill',
@@ -292,7 +292,7 @@ addStrings({
     'isl.t.bigCan': 'Vannstrålen til Zipp-Zappen vanner tre ruter på en gang nå!', 'isl.t.discount': 'Rosa gir deg 20 % rabatt!',
     'isl.t.rock': 'Knakk! ({n} igjen)', 'isl.t.starfruit': 'Stjernefruktfrø finnes i butikken nå!',
     'isl.shop.title': 'Rosas landhandel', 'isl.shop.buy': 'Kjøp', 'isl.shop.sell': 'Selg',
-    'isl.shop.hint': 'Pinne opp/ned: velg · venstre/høyre: kjøp eller selg · [OK]: én til · [C]: gå ut',
+    'isl.shop.hint': 'Pinne opp/ned: velg · venstre/høyre: kjøp eller selg · [OK]: én til · [BACK]: gå ut',
     'isl.shop.owned': 'du har {n}', 'isl.shop.empty': 'Ingenting å selge ennå. Dyrk noe!',
     'isl.mail.title': 'Et brev til {name}', 'isl.mail.hint': '[OK] ta imot gavene', 'isl.mail.from': '– {name}',
     'isl.yes': 'Ja', 'isl.no': 'Nei', 'isl.giftAsk': 'Gi {name} {item}?',

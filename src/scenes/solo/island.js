@@ -7,7 +7,7 @@ import { toon, basic } from '../../core/palette.js';
 import { addLights } from '../../core/world.js';
 import { t, tFor, cap } from '../../core/i18n.js';
 import { esc } from '../../core/ui.js';
-import { say as speak, voiceOn, babbleMode } from '../../core/voice.js';
+import { say as speak, voiceOn, hasVoice, babbleMode } from '../../core/voice.js';
 import { ProfilePicker } from '../../core/profiles.js';
 import { setPadLayout } from '../../core/input.js';
 import { Emotes, NO_INPUT } from '../../core/emotes.js';
@@ -93,9 +93,11 @@ const SPEED = 6.2;
 const PR = 0.42;
 const CAM_UP = 14.8, CAM_BACK = 13; // a little higher up (a more top-down view) and never closer than before (12.5 / 13)
 const HALL_UP = 5.6, HALL_BACK = 7.6, HALL_LOOK = 1.6; // inside the Game Hall: lower and closer, so the cabinets' emblems read (the roof hides)
-// the menu ([MENU]: Q or Start): keep playing, the other ways to play, and the settings a gamepad has no key for
+// the menu ([MENU]: Esc or Start, Q too): keep playing, the other ways to play, and the settings a gamepad has no key for
 // 'island' is "Play together" (the shared island, like the Party Pier ferry); the story is a place there now
 const MENU = ['resume', 'deco', 'island', 'solo', 'assist', 'voice', 'chars', 'sound', 'music', 'amb', 'lang', 'help']; // assist: Help me play // (sound: M is the map here)
+// panels where Esc closes (it arrives as their [C]); anywhere else that is not walking it pauses (freezePause)
+const ESC_BACK = new Set(['bag', 'zzbench', 'shop', 'letter', 'cook', 'bench', 'shelf', 'deco', 'museum', 'album', 'board', 'journal', 'crabs', 'today', 'mystery', 'school', 'pier', 'photo', 'scope']);
 const BRIDGE_WOOD = 10;
 const FARM_OBJS = ['sprinkler', 'scarecrow'];
 const SELLABLE = new Set(['crop', 'fish', 'sea', 'treasure', 'dish', 'produce', 'crystal', 'forage']);
@@ -106,7 +108,7 @@ const TALK_R = 2.0;
 const DOOR_R = 1.9;
 const CAB_R = 1.2; // a Game Hall cabinet (the nearest one: they stand 1.1 apart)
 // The solo island's buttons: [A] jumps, [B] is the one "use" button (tools, talking, picking up, going in),
-// [C] is back in panels. Keyboard: Space / E / Q, Q opens the menu, Tab the bag, F the journal, 1-9 the
+// [C] is back in panels. Keyboard: Space / E / Q, Esc opens the menu (Q too), Tab the bag, F the journal, 1-9 the
 // hotbar. Gamepad (padLayout 'island', input.js): A jumps, X uses, B is back (it never picks), Start opens
 // the menu, the D-pad picks the hotbar slot (left/right), opens the bag (up) and the journal (down).
 const JUMP_V = 7.4, GRAVITY = 26; // a bean hop: about a meter high, 0.57 s and 3.5 m in the air
@@ -209,7 +211,7 @@ export class SoloIslandScene extends BaseScene {
     super(game);
     this.toasts = new ToastQueue(game.ui); // one or two pop-ups at a time, paused under panels
     this.key = null;
-    this.ownMenu = true; // main.js: Esc is our help, not the game pause menu
+    this.ownMenu = true; // main.js: out walking, Esc and Start open our own menu, not the game's pause
     setPadLayout('island'); // (main.js keeps it from padLayout every frame)
     // Tab opens the bag here: keep the browser from moving the focus
     this.onTabKey = (e) => { if (e.code === 'Tab') e.preventDefault(); };
@@ -960,12 +962,14 @@ export class SoloIslandScene extends BaseScene {
 
   /**
    * Start (Esc) pauses the whole game (main.js) during anything that runs on its own: an activity or a mini-game,
-   * a puzzle lock, a panel, a hop trail's run. Out walking (no run) Start opens the island's own menu instead and
-   * Esc its help; in that menu Start closes it.
+   * a puzzle lock, a panel, a hop trail's run. Out walking (no run) both open the island's own menu instead, and
+   * close it again. In a panel you opened yourself (the bag, a shop, the journal...) Esc is one step back: it closes
+   * the panel, as people expect of Esc; Start still pauses there.
    */
   freezePause() {
     if (this.launching || this.profilePicker || this.camView && this.mode === 'walk') return false;
     if (this.mode === 'menu') return false;
+    if (ESC_BACK.has(this.mode) && this.game.input.escPressed) return false;
     if (this.mode === 'walk') return !!(this.hops?.run && !this.hops.run.done);
     return true;
   }
@@ -2098,7 +2102,7 @@ export class SoloIslandScene extends BaseScene {
     if (step) { this.log.i = (this.log.i + step + LOG_IDS.length) % LOG_IDS.length; this.game.audio.play('select'); this.renderLog(); }
   }
 
-  // ---------- the menu ([MENU]: Q on a keyboard, Start on a gamepad) ----------
+  // ---------- the menu ([MENU]: Esc or Q on a keyboard, Start on a gamepad) ----------
   // Keep playing, the other ways to play (play together on the shared island, another player) and the
   // settings a gamepad has no key for (read-aloud, characters, language, help). [OK] or [B] picks
   // (A or X on a gamepad, E or Space on a keyboard), [C] or Start closes it: a gamepad's B never picks.
@@ -2114,7 +2118,7 @@ export class SoloIslandScene extends BaseScene {
   }
 
   menuLabel(k) {
-    if (k === 'voice') return `${t('isl.mn.voice')}: ${t(voiceOn() ? 'isl.mn.on' : 'isl.mn.off')}`;
+    if (k === 'voice') return `${t('isl.mn.voice')}: ${t(!voiceOn() ? 'isl.mn.off' : hasVoice() ? 'isl.mn.on' : 'isl.mn.noVoice')}`;
     if (k === 'chars') return `${t('pause.chars')}: ${t(babbleMode() ? 'pause.charsBabble' : 'pause.charsVoices')}`;
     if (k === 'lang') return `${t('isl.mn.lang')}: ${t('isl.mn.langName')}`;
     if (k === 'assist') return t('assist.title');
@@ -2505,7 +2509,8 @@ export class SoloIslandScene extends BaseScene {
 
   update(dt) {
     this.handleJoins();
-    if (this.game.input.escPressed && !this.profilePicker) this.toggleHelp();
+    let escKey = this.game.input.escPressed && !this.profilePicker && !this.launching;
+    if (escKey && this.helpEl) { this.toggleHelp(); escKey = false; } // (the help card first)
     this.toasts.update(dt, this.panelOpen);
     this.secT -= dt;
     if (this.secT <= 0) { this.secT = 1; this.secondTick(); }
@@ -2513,7 +2518,8 @@ export class SoloIslandScene extends BaseScene {
     if (this.saveT <= 0) { this.saveT = 2; this.flush(); }
 
     const P = this.player;
-    const inp = P ? this.input(P.p) : null;
+    let inp = P ? this.input(P.p) : null;
+    if (escKey && inp && (this.mode === 'menu' || ESC_BACK.has(this.mode))) inp = { ...inp, cPressed: true }; // one step back
     let ia = null;
     // the help card on a gamepad (opened from the menu): A, B or Start puts it away
     const dev = this.playerDevice;
@@ -2574,8 +2580,8 @@ export class SoloIslandScene extends BaseScene {
           if (emo) break; // the wheel is open: the D-pad, the keys and the buttons pick an emote
           const keys = this.game.input.pressed;
           const pb = this.playerDevice?.btnPressed || {}; // a gamepad's D-pad and Start (input.js)
-          // the menu: Q, or Start (a gamepad's B is back: it does nothing out here)
-          if ((!pad && inp.cPressed) || pb.start) { this.openMode(0); break; }
+          // the menu: Esc, Q, or Start (a gamepad's B is back: it does nothing out here)
+          if (escKey || (!pad && inp.cPressed) || pb.start) { this.openMode(0); break; }
           // the map: M, or View (Create / −) on a gamepad
           if (keys.has('KeyM') || pb.view) { this.journal.open('map'); break; }
           if (keys.has('KeyF') || pb.down) { this.journal.open(); break; }

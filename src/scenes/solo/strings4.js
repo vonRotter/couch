@@ -59,7 +59,7 @@ addStrings({
     'isl.h.museum': '[B] museum ({n}/{m})',
     'isl.museum.title': 'Island Museum', 'isl.museum.fish': 'Fish', 'isl.museum.sea': 'Sea finds', 'isl.museum.crystal': 'Crystals',
     'isl.museum.count': '{n} of {m} pieces',
-    'isl.museum.hint': 'stick: look around (left/right at the ends: next room) · [OK]: donate · [C]: close',
+    'isl.museum.hint': 'stick: look around (left/right at the ends: next room) · [OK]: donate · [BACK]: close',
     'isl.museum.donate': '[OK] donate your {item}!', 'isl.museum.shown': 'On show: {item}. Thank you!', 'isl.museum.missing': 'Still missing. Who knows where it hides?',
     'isl.museum.next': '{n} more for the next prize', 'isl.museum.complete': 'The collection is complete!',
     'isl.museum.youHave': 'Hoo! You have {n} things the museum does not have yet!',
@@ -115,7 +115,7 @@ addStrings({
     // photos and postcards
     'isl.i.camera': 'camera', 'isl.i.album': 'postcard album',
     'isl.h.photo': '[B] take a photo', 'isl.h.album': '[B] look at your postcards', 'isl.h.albumBook': '[B] look at your postcards',
-    'isl.photo.hint': 'stick: look around · [B]: click! · [C]: back',
+    'isl.photo.hint': 'stick: look around · [B]: click! · [BACK]: back',
     'isl.photo.sent': 'Click! A postcard of your island is on its way to your mailbox.',
     'isl.photo.sentFull': 'Click! A postcard is on its way. Your album keeps the newest {n}.',
     'isl.photo.title': 'A postcard!', 'isl.photo.card': 'Taken on {date}', 'isl.photo.gone': 'This postcard has made room for newer ones.',
@@ -137,7 +137,7 @@ addStrings({
     'isl.h.menu': '[B] today\'s specials',
     'isl.menu.title': 'Today\'s specials', 'isl.menu.special': 'special',
     'isl.menu.today': 'Specials: {list} ({n}/{m}). They sell for more, and guests love to order them!',
-    'isl.menu.hint': 'up/down: choose · [OK]: special on or off · [C]: done',
+    'isl.menu.hint': 'up/down: choose · [OK]: special on or off · [BACK]: done',
     'isl.menu.intro': 'Pick up to {n} dishes as today\'s specials. They sell for more!',
     // baby animals
     'isl.baby.chick': 'A chick hatched! {name} is a mom. Say hello to {baby}!',
@@ -204,7 +204,7 @@ addStrings({
     'isl.h.museum': '[B] museum ({n}/{m})',
     'isl.museum.title': 'Øymuseet', 'isl.museum.fish': 'Fisk', 'isl.museum.sea': 'Havfunn', 'isl.museum.crystal': 'Krystaller',
     'isl.museum.count': '{n} av {m} ting',
-    'isl.museum.hint': 'pinnen: se deg rundt (venstre/høyre i enden: neste rom) · [OK]: gi bort · [C]: lukk',
+    'isl.museum.hint': 'pinnen: se deg rundt (venstre/høyre i enden: neste rom) · [OK]: gi bort · [BACK]: lukk',
     'isl.museum.donate': '[OK] gi {item} til museet!', 'isl.museum.shown': 'Utstilt: {item}. Tusen takk!', 'isl.museum.missing': 'Mangler fortsatt. Hvem vet hvor den gjemmer seg?',
     'isl.museum.next': '{n} til før neste premie', 'isl.museum.complete': 'Samlingen er komplett!',
     'isl.museum.youHave': 'Hu! Du har {n} ting som museet ikke har ennå!',
@@ -260,7 +260,7 @@ addStrings({
     // bilder og postkort
     'isl.i.camera': 'kamera', 'isl.i.album': 'postkortalbum',
     'isl.h.photo': '[B] ta et bilde', 'isl.h.album': '[B] se på postkortene dine', 'isl.h.albumBook': '[B] se på postkortene dine',
-    'isl.photo.hint': 'pinnen: se deg rundt · [B]: klikk! · [C]: tilbake',
+    'isl.photo.hint': 'pinnen: se deg rundt · [B]: klikk! · [BACK]: tilbake',
     'isl.photo.sent': 'Klikk! Et postkort av øya di er på vei til postkassa.',
     'isl.photo.sentFull': 'Klikk! Et postkort er på vei. Albumet tar vare på de {n} nyeste.',
     'isl.photo.title': 'Et postkort!', 'isl.photo.card': 'Tatt {date}', 'isl.photo.gone': 'Dette postkortet har gjort plass til nyere kort.',
@@ -282,7 +282,7 @@ addStrings({
     'isl.h.menu': '[B] dagens retter',
     'isl.menu.title': 'Dagens retter', 'isl.menu.special': 'dagens',
     'isl.menu.today': 'Dagens retter: {list} ({n}/{m}). De selges dyrere, og gjestene elsker å bestille dem!',
-    'isl.menu.hint': 'opp/ned: velg · [OK]: dagens rett av eller på · [C]: ferdig',
+    'isl.menu.hint': 'opp/ned: velg · [OK]: dagens rett av eller på · [BACK]: ferdig',
     'isl.menu.intro': 'Velg opptil {n} retter som dagens retter. De selges dyrere!',
     // dyrebabyer
     'isl.baby.chick': 'En kylling har klekket! {name} er blitt mamma. Si hei til {baby}!',

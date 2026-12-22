@@ -69,6 +69,9 @@ export function currentVoices(lang = getLang()) {
   return cache.picked;
 }
 
+/** Is there a voice here for the language? (Without one the narrator stays quiet: the menus say so.) */
+export function hasVoice(lang = getLang()) { return !!currentVoices(lang); }
+
 /**
  * Speak (replacing whatever is being said). Returns true if it spoke or babbled.
  * opts: a speaker id string, or { speaker, mood, force, pitch, rate, lang, babble }.

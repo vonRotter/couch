@@ -52,7 +52,7 @@ import { ARCADE_KEYS } from './scenes/arcade/defs.js';
 import { activateProfile, updateProfile, soloSaveKey, getProfile } from './core/profiles.js';
 import { StartScene } from './scenes/start.js';
 import { coopReward, nameList } from './core/coop.js';
-import { setVoice, voiceOn, say, setBabble, babbleMode, setVoiceAudio, voiceLog } from './core/voice.js';
+import { setVoice, voiceOn, hasVoice, say, setBabble, babbleMode, setVoiceAudio, voiceLog } from './core/voice.js';
 import * as assist from './core/assist.js';
 import { settingsFor, deviceSettings, screenSettings, assistVersion, TEXT_SIZES, setCalm } from './core/assist.js';
 import { AssistMenu, OfferCard, schemeKeys } from './core/assistmenu.js';
@@ -476,7 +476,7 @@ class Game {
     const on = !voiceOn();
     setVoice(on);
     if (this.solo) { this.solo.profile.voice = on; updateProfile(this.solo.profile); } else { this.roster.progress.voice = on; this.roster.save(); }
-    this.ui.toast(t(on ? 'voice.on' : 'voice.off'));
+    this.ui.toast(on && !hasVoice() ? `${t('voice.on')} · ${t('voice.none')}` : t(on ? 'voice.on' : 'voice.off'), on && !hasVoice() ? 4500 : undefined);
     if (on) say(t('voice.on'), 'narrator');
   }
 

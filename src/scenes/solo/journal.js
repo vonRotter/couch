@@ -17,14 +17,14 @@ const ICONS = { map: '🗺️', friends: '💛', tasks: '📝', passport: '🏷�
 addStrings({
   en: {
     'isl.jn.friends': 'Friends', 'isl.jn.tasks': 'Tasks', 'isl.jn.cal': 'Calendar', 'isl.jn.fish': 'Fish log', 'isl.jn.museum': 'Museum',
-    'isl.jn.hint': '[TABS]: tab · [C]: close',
+    'isl.jn.hint': '[TABS]: tab · [BACK]: close',
     'isl.jn.tasksTitle': 'Things to do', 'isl.jn.noTasks': 'Nothing on the list right now. Go and say hello to someone!',
     'isl.jn.tasksSay': 'Things to do.',
     'isl.museum.donateAt': 'You have one: bring your {item} to Curator Hoot!',
   },
   no: {
     'isl.jn.friends': 'Venner', 'isl.jn.tasks': 'Oppgaver', 'isl.jn.cal': 'Kalender', 'isl.jn.fish': 'Fiskeloggen', 'isl.jn.museum': 'Museet',
-    'isl.jn.hint': '[TABS]: fane · [C]: lukk',
+    'isl.jn.hint': '[TABS]: fane · [BACK]: lukk',
     'isl.jn.tasksTitle': 'Ting å gjøre', 'isl.jn.noTasks': 'Ingenting på lista akkurat nå. Gå og si hei til noen!',
     'isl.jn.tasksSay': 'Ting å gjøre.',
     'isl.museum.donateAt': 'Du har en: ta med {item} til kurator Hu!',

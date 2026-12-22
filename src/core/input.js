@@ -66,11 +66,11 @@ export function padLayout() { return layoutNow; }
 
 // Extra things a hint can name ([OK], [BACK], [MENU], [BAG], [JOURNAL], [ITEMS], [TABS], [MAP] in text, see i18n.js).
 // [OK] is what picks in a menu: the use key on a keyboard (Space works too), A on a gamepad.
-// [BACK] closes the pause menu: Esc on a keyboard, B on a gamepad. [MENU] is the solo island's menu (Q / Start).
+// [BACK] closes the pause menu: Esc on a keyboard, B on a gamepad. [MENU] opens the island's menu (Esc / Start; Q on a keyboard too).
 // [MAP] is the solo island's map (M / the View button: Create on a PlayStation pad, − on a Nintendo one).
 // [EMOTE] opens the emote wheel (G / Y: △ on a PlayStation pad, X on a Nintendo one; core/emotes.js).
 // [MODE] switches the solo island's behaviour mode (R / RB: R1 on a PlayStation pad, R on a Nintendo one; solo/modes.js).
-const KEY_EXTRA = { bag: 'Tab', journal: 'F', items: '1–9', tabs: '1–8', back: 'Esc', map: 'M', emote: 'G', mode: 'R' };
+const KEY_EXTRA = { bag: 'Tab', journal: 'F', items: '1–9', tabs: '1–8', back: 'Esc', menu: 'Esc', map: 'M', emote: 'G', mode: 'R' };
 const PAD_EXTRA = { ok: 'a', back: 'b', menu: 'start', tabs: ['lb', 'rb'], map: 'view', emote: 'y', mode: 'rb' };
 const DPAD = { bag: 'pad.up', journal: 'pad.down', items: 'pad.leftRight' };
 
@@ -79,7 +79,6 @@ export function buttonLabel(device, btn) {
   if (device.type === 'keyboard') {
     const k = device.keys || device.scheme; // remapped keys ("Help me play"), else the scheme's
     if (btn === 'ok') return keyName(k.b[0]);
-    if (btn === 'menu') return keyName(k.c[0]);
     return KEY_EXTRA[btn] ?? keyName(k[btn][0]);
   }
   const names = PAD_LABELS[device.kind] || PAD_LABELS.xbox;

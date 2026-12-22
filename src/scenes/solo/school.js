@@ -18,7 +18,7 @@ addStrings({
   en: {
     'game.school': 'School House',
     'school.title': 'School House', 'school.sub': 'Learning games: you keep your own level and score here',
-    'school.hint': '[A]/[B]: play · left/right: level · [C]: close', 'school.hintPad': 'Stick up/down: game · left/right: level · [OK]: play · [BACK]: close',
+    'school.hint': '[A]/[B]: play · left/right: level · [BACK]: close', 'school.hintPad': 'Stick up/down: game · left/right: level · [OK]: play · [BACK]: close',
     'school.g.spelling': 'Bokstavballonger', 'school.d.spelling': 'Spell words with letter balloons',
     'school.g.math': 'Mattejakt', 'school.d.math': 'Run to the coin with the answer',
     'school.g.klokka': 'Klokka', 'school.d.klokka': 'Read the clock',
@@ -32,7 +32,7 @@ addStrings({
   no: {
     'game.school': 'Skolehuset',
     'school.title': 'Skolehuset', 'school.sub': 'Læringsspill: her har du ditt eget nivå og dine egne poeng',
-    'school.hint': '[A]/[B]: spill · venstre/høyre: nivå · [C]: lukk', 'school.hintPad': 'Pinne opp/ned: spill · venstre/høyre: nivå · [OK]: spill · [BACK]: lukk',
+    'school.hint': '[A]/[B]: spill · venstre/høyre: nivå · [BACK]: lukk', 'school.hintPad': 'Pinne opp/ned: spill · venstre/høyre: nivå · [OK]: spill · [BACK]: lukk',
     'school.g.spelling': 'Bokstavballonger', 'school.d.spelling': 'Stav ord med bokstavballonger',
     'school.g.math': 'Mattejakt', 'school.d.math': 'Løp til mynten med svaret',
     'school.g.klokka': 'Klokka', 'school.d.klokka': 'Les klokka',

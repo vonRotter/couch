@@ -82,7 +82,7 @@ Nintendo B/A/Y/X, L/R, +).
 | --- | --- | --- |
 | move | stick or D-pad | W A S D |
 | pick | A (✕) | Space, or E where it picked before (pause menu, the shared island's menu) |
-| back / close | B (○) | the menu's back key (E in game menus that already went back with E, Q on the solo island, `Esc` for the pause menu) |
+| back / close | B (○) | the menu's back key (E in game menus that already went back with E, Q or `Esc` on the solo island, `Esc` for the pause menu) |
 | pause menu | Start (Options / +) | `Esc` |
 
 **Emotes (everywhere you walk about):** on your own island and Shell Isle, on the shared island and in
@@ -248,11 +248,11 @@ to spend. Progress is saved per profile.
 **Story** (the co-op campaign): the big book on the meadow south-west of the playground on the shared
 island (or Story in the C menu); leaving the Story returns to the shared island at the book.
 - On the island: tap B next to a ball to pick it up; hold B and let go to throw (longer hold, further throw). Hold B when you are not carrying anything to leave.
-- In a game, `Esc` (or Start on a gamepad) opens the menu: Resume, Retry (same game, same Sky Hop level, with a quick title and countdown), Help me play or End game (back to the island). Pick with A (on a keyboard also E); a gamepad's B, `Esc` or Start closes it. On the island `Esc` shows help.
+- In a game, `Esc` (or Start on a gamepad) opens the menu: Resume, Retry (same game, same Sky Hop level, with a quick title and countdown), Help me play or End game (back to the island). Pick with A (on a keyboard also E); a gamepad's B, `Esc` or Start closes it. On both islands too `Esc` and Start open the menu (help is in it), and `Esc` closes a panel you opened.
   **Start always pauses** (`main.js`): every game, and on your own island anything that runs on its own (an activity
   or mini-game, a puzzle lock, a panel, a hop trail's run) and the dive freeze under a short pause menu (Resume,
-  Help me play, characters); out walking the island Start opens the island's menu instead (a hop trail's clock
-  waits there too) and `Esc` its help. In the dive `Esc` and Start pause, [C] goes up early. `M` toggles sound (on your own island `M` is the map; Sound is in its menu).
+  Help me play, characters); out walking the island Start and `Esc` open the island's menu instead (a hop trail's clock
+  waits there too), and in the bag, a shop, the journal and the like `Esc` is one step back (`ESC_BACK`, `island.js`). In the dive `Esc` and Start pause, [C] goes up early. `M` toggles sound (on your own island `M` is the map; Sound is in its menu).
 - `N` switches between English and Norwegian (bokmål), or jump on the flag on the island. The choice is saved.
 - Jump on the green book button to show or hide the learning games (`G` opens the emote wheel here now).
 
@@ -263,7 +263,7 @@ leave the challenge alone; they are separate from any game's difficulty. All are
 the snowball fight's aim help, which starts at "a little" (its old built-in help) until a profile picks a level.
 
 - **Where:** "Help me play" in every game's pause menu, in your own island's menu and in the shared
-  island's menu (C). Stick up/down picks a row, left/right or OK changes it, Back (Esc / B) closes it.
+  island's menu (Esc / Start). Stick up/down picks a row, left/right or OK changes it, Back (Esc / B) closes it.
   Every row is read aloud with what it does.
 - **Whose settings:** saved per profile (`profile.assist`, the same in every game; old profiles get the
   defaults). Guests, the start screen and the shared island use the device default ("Everyone (guests)",
@@ -1208,8 +1208,8 @@ night match yours and crops grow while you are away.
   knocking; a villager you face wins over the field), **B is back** (it closes panels and never uses or
   picks anything; out in the world it does nothing), the **D-pad picks the hotbar slot (left/right)**,
   **opens the bag (up)** and **the journal (down)** (it does not walk), **Start opens the menu**, Y opens the
-  emote wheel, and RB switches the behaviour mode once Coach Bo taught you one (R on a keyboard; see *Odd adventures*). The keyboard stays Space / E / Q: Space jumps, E uses, Q opens the menu (and is back in
-  panels), Tab the bag, F the journal, 1–9 the hotbar, `Esc` help. A new controller pressing jump takes
+  emote wheel, and RB switches the behaviour mode once Coach Bo taught you one (R on a keyboard; see *Odd adventures*). The keyboard stays Space / E / Q: Space jumps, E uses, `Esc` opens the menu and is one step
+  back in a panel (Q does both too), Tab the bag, F the journal, 1–9 the hotbar; help is in the menu. A new controller pressing jump takes
   over. The menu has Keep playing, Play together (the shared island, like the ferry), Change player (the profile picker), Read aloud
   on/off, Characters (speak or babble), Sound, Language and Help, so a gamepad reaches every setting. The
   Friends book is in the journal now, not in the menu.
@@ -1219,14 +1219,14 @@ night match yours and crops grow while you are away.
   | walk | left stick | W A S D |
   | jump | A / ✕ | Space |
   | use, talk, pick up, go in, knock | X / □ | E |
-  | back, close a panel | B / ○ | Q |
+  | back, close a panel | B / ○ | Esc or Q |
   | hotbar slot | D-pad ← → | 1–9 |
   | bag | D-pad ↑ | Tab |
   | journal | D-pad ↓ | F |
   | journal tabs | LB / RB (L1 / R1) | 1–6, `[` `]` |
   | map | View (Create, −) | M |
-  | menu (out walking; anything else: the pause) | Start (Options) | Q |
-  | help | the menu's Help | `Esc` |
+  | menu (out walking; an activity: the pause) | Start (Options) | Esc or Q |
+  | help | the menu's Help | the menu's Help |
   | emote wheel | Y / △ | G |
   | behaviour mode (once Coach Bo taught you one: Normal → Sporty → Sneaky) | RB / R1 (R on a Nintendo pad) | R |
 

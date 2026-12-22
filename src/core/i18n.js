@@ -29,22 +29,23 @@ const en = {
 
   'hub.title': 'Couch Party Island',
   'hub.join': 'Press your jump button to join (up to 6 players)',
-  'hub.keys': 'M: sound on/off · N: norsk · V: read aloud · B: babble · Esc: help',
-  'hub.hint': 'Stand on a pad together to play · join anytime · [EMOTE]: emotes · [C]: menu',
+  'hub.keys': 'M: sound on/off · N: norsk · V: read aloud · B: babble · Esc: menu and help',
+  'hub.hint': 'Stand on a pad together to play · join anytime · [EMOTE]: emotes · [MENU]: menu',
   'mode.solo': 'Home', 'mode.solo.sub': "The ferry back to {name}'s island", 'mode.solo.subGuest': 'Back to the player picker',
   'game.ferry': 'Ferry home', 'hub.ferryTo': "to {name}'s island", 'hub.ferryStart': 'to the player picker',
   'game.tachyon': 'Tachyon', 'game.starlite': 'Starlite', 'game.foothold': 'Foothold', 'game.starhop': 'Starhop', 'game.soulspire': 'Soulspire', 'game.beanopocene': 'Beanopocene',
   'solo.hint': '{name} · walk onto a pad to play · [C]: start menu · V: voice · B: babble',
   'solo.padSub': 'walk on to play', 'solo.guestSub': 'opens as its own game', 'solo.takeover': 'New controller took over',
   'solo.welcome': 'Welcome to your island, {name}!',
-  'voice.on': 'Voice on', 'voice.off': 'Voice off',
+  'voice.on': 'Voice on', 'voice.off': 'Voice off', 'voice.none': 'This device has no English voice to read with',
   'voice.babbleOn': 'Characters babble (the narrator still reads)', 'voice.babbleOff': 'Characters speak with their own voices',
   'voice.babbleNeedsVoice': 'V turns read-aloud on', 'voice.sample': 'Hi! This is how I sound now.',
   'pause.chars': 'Characters', 'pause.charsVoices': 'speak', 'pause.charsBabble': 'babble',
   'mode.title': 'Party Island', 'mode.island': 'Keep playing', 'mode.island.sub': 'Stay here and pick a game on a pad',
   'mode.story': 'Story', 'mode.story.sub': 'Play through the lands together and cheer up the Grumble King',
+  'mode.help': 'Help', 'mode.help.sub': 'How to join, play, throw, and dress up',
   'mode.hint': 'Stick left/right · [OK]: choose · [BACK]: close · more players can still join',
-  'help.8': 'Press [C] for the menu: keep playing, the Story (also the big book on the meadow) or home. The ferry on the south beach takes player 1 home. V turns read-aloud on or off.',
+  'help.8': 'Press [MENU] for the menu: keep playing, the Story (also the big book on the meadow) or home. The ferry on the south beach takes player 1 home. V turns read-aloud on or off.',
   'hub.nextHat': 'next hat at {n}',
   'hub.padJoin': 'Join to play!',
   'hub.padReady': '{on}/{need} ready',
@@ -191,22 +192,23 @@ const no = {
 
   'hub.title': 'Sofafest-øya',
   'hub.join': 'Trykk på hoppknappen for å bli med (opptil 6 spillere)',
-  'hub.keys': 'M: lyd av/på · N: English · V: les høyt · B: babling · Esc: hjelp',
-  'hub.hint': 'Stå på en plattform sammen for å spille · bli med når som helst · [EMOTE]: hilsener · [C]: meny',
+  'hub.keys': 'M: lyd av/på · N: English · V: les høyt · B: babling · Esc: meny og hjelp',
+  'hub.hint': 'Stå på en plattform sammen for å spille · bli med når som helst · [EMOTE]: hilsener · [MENU]: meny',
   'mode.solo': 'Hjem', 'mode.solo.sub': 'Ferja tilbake til øya til {name}', 'mode.solo.subGuest': 'Tilbake til spillervalget',
   'game.ferry': 'Ferja hjem', 'hub.ferryTo': 'til øya til {name}', 'hub.ferryStart': 'til spillervalget',
   'game.tachyon': 'Tachyon', 'game.starlite': 'Starlite', 'game.foothold': 'Foothold', 'game.starhop': 'Starhop', 'game.soulspire': 'Soulspire', 'game.beanopocene': 'Beanopocene',
   'solo.hint': '{name} · gå inn på en plattform for å spille · [C]: startmeny · V: stemme · B: babling',
   'solo.padSub': 'gå inn for å spille', 'solo.guestSub': 'åpnes som eget spill', 'solo.takeover': 'Ny kontroll tok over',
   'solo.welcome': 'Velkommen til øya di, {name}!',
-  'voice.on': 'Stemme på', 'voice.off': 'Stemme av',
+  'voice.on': 'Stemme på', 'voice.off': 'Stemme av', 'voice.none': 'Denne enheten har ingen norsk stemme å lese med',
   'voice.babbleOn': 'Figurene babler (fortelleren leser fortsatt)', 'voice.babbleOff': 'Figurene snakker med sine egne stemmer',
   'voice.babbleNeedsVoice': 'V slår på opplesning', 'voice.sample': 'Hei! Sånn høres jeg ut nå.',
   'pause.chars': 'Figurer', 'pause.charsVoices': 'snakker', 'pause.charsBabble': 'babler',
   'mode.title': 'Festøya', 'mode.island': 'Spill videre', 'mode.island.sub': 'Bli her og velg et spill på en plattform',
   'mode.story': 'Historie', 'mode.story.sub': 'Spill dere gjennom landene sammen og muntre opp Grumle-kongen',
+  'mode.help': 'Hjelp', 'mode.help.sub': 'Slik blir du med, spiller, kaster og pynter deg',
   'mode.hint': 'Pinne venstre/høyre · [OK]: velg · [BACK]: lukk · flere kan fortsatt bli med',
-  'help.8': 'Trykk [C] for menyen: spill videre, Historie (også den store boka på enga) eller hjem. Ferja på sørstranda tar spiller 1 hjem. V slår opplesing av og på.',
+  'help.8': 'Trykk [MENU] for menyen: spill videre, Historie (også den store boka på enga) eller hjem. Ferja på sørstranda tar spiller 1 hjem. V slår opplesing av og på.',
   'hub.nextHat': 'neste hatt ved {n}',
   'hub.padJoin': 'Bli med for å spille!',
   'hub.padReady': '{on}/{need} klare',
@@ -357,7 +359,7 @@ export function t(key, vars) {
 
 // Button names in text: strings write [A], [B] or [C], and t() swaps in what the current players
 // actually press ("E", "R-Shift", "B", "○"...). main.js supplies the list for the joined players.
-// Also: [OK] (what picks in a menu: E / A), [BACK] (Esc / B), [MENU] (Q / Start), [BAG] (Tab / D-pad up), [JOURNAL]
+// Also: [OK] (what picks in a menu: E / A), [BACK] (Esc / B), [MENU] (Esc / Start), [BAG] (Tab / D-pad up), [JOURNAL]
 // (F / D-pad down), [ITEMS] (1-9 / D-pad left/right), [TABS] ([ ] / LB/RB), [MAP] (M / View), [EMOTE] (G / Y) and [MODE] (R / RB): see
 // input.js buttonLabel.
 const BUTTON_TOKEN = /\[(A|B|C|OK|BACK|MENU|BAG|JOURNAL|ITEMS|TABS|MAP|EMOTE|MODE)\]/g;
