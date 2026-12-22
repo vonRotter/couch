@@ -1,7 +1,7 @@
 import { addStrings } from '../../core/i18n.js';
 
-// Texts for the things that come from the guest games (worlds.js, emberpup.js). wl.g.<game>: its thing has come
-// (letter); wl.e.<game>.<event>: what a later win adds to it (letter); wo.t.*: the one line with the first look.
+// Texts for the things that come from the guest games (worlds.js, emberpup.js). wl.g.<game>: the game is won and
+// its thing has come (letter); wl.e.<game>.<event>: what a later win adds to it (letter); wo.t.*: the one line with the first look.
 
 addStrings({
   en: {
@@ -9,11 +9,11 @@ addStrings({
     'isl.mail.worlds': 'Dear {name}! News of you travels far. {lines}',
     'wl.all': 'Your friends out there have sent you {list}. They are all on your map!',
     'wl.s.soulspire': 'a little Cinderpup', 'wl.s.starhop': 'a star tree', 'wl.s.starlite': 'a pot of paint for the cliff', 'wl.s.foothold': 'a beacon for the beach', 'wl.s.beanopocene': 'a tiny world',
-    'wl.g.soulspire': 'A little Cinderpup from Soulspire has followed your trail. It sleeps on warm stones by your cottage.',
-    'wl.g.starhop': 'Pip in Starhop sent a glowing seed from planet Bloom. It is planted south of your field.',
-    'wl.g.starlite': 'Captain Stella from Starlite threw paint on the grey cliff behind Aunt Hazel\'s. The pot is yours now!',
-    'wl.g.foothold': 'The colonists in Foothold put up a beacon on the beach by the café. It can call supplies.',
-    'wl.g.beanopocene': 'Your people in Beanopocene sent a tiny world. It floats on the hill by the garage. Plant a tree a day!',
+    'wl.g.soulspire': 'You won all of Soulspire! A little Cinderpup has followed you home. It sleeps on warm stones by your cottage.',
+    'wl.g.starhop': 'You finished every quest in Starhop! Pip sent a glowing seed from planet Bloom. It is planted south of your field.',
+    'wl.g.starlite': 'You won every mission in Starlite! Captain Stella threw paint on the grey cliff behind Aunt Hazel\'s. The pot is yours now!',
+    'wl.g.foothold': 'You won the whole campaign in Foothold! The colonists put up a beacon on the beach by the café. It can call supplies.',
+    'wl.g.beanopocene': 'You won in Beanopocene! Your people sent a tiny world. It floats on the hill by the garage. Plant a tree a day!',
     'wl.e.soulspire.morrow': 'Morrow is gone from the hills: a green stone glows in the pup\'s bed.',
     'wl.e.soulspire.quill': 'Quill has flown away: a white stone glows in the pup\'s bed.',
     'wl.e.soulspire.tansy': 'Tansy has packed up: a golden stone glows in the pup\'s bed.',
@@ -41,6 +41,7 @@ addStrings({
     'wo.t2.soulspire': 'Something glows by the pup\'s bed!', 'wo.t2.starhop': 'The star tree has something new!', 'wo.t2.starlite': 'New paint by the cliff!',
     'wo.t2.foothold': 'The beacon has something new!', 'wo.t2.beanopocene': 'Something new on the tiny world!',
     'wo.more': '{text} More in your letter.',
+    'wo.prize': '🎁 win the whole game: something comes home',
     'map.a.wo.soulspire': 'The Cinderpup\'s bed', 'map.a.wo.starhop': 'The star tree', 'map.a.wo.starlite': 'The painted cliff', 'map.a.wo.foothold': 'The beacon', 'map.a.wo.beanopocene': 'The tiny world',
     'wo.what.soulspire': 'little Cinderpup', 'wo.what.starhop': 'star tree', 'wo.what.starlite': 'painted cliff', 'wo.what.foothold': 'beacon on the beach', 'wo.what.beanopocene': 'tiny world',
     'vr.worlds.1': 'Is that {what} yours? You must have been far away!', 'vr.worlds.2': 'I saw the {what}. You bring home the best things!',
@@ -66,11 +67,11 @@ addStrings({
     'isl.mail.worlds': 'Kjære {name}! Ryktet om deg når langt. {lines}',
     'wl.all': 'Vennene dine der ute har sendt deg {list}. Alt er på kartet ditt!',
     'wl.s.soulspire': 'en liten glødevalp', 'wl.s.starhop': 'et stjernetre', 'wl.s.starlite': 'maling til klippen', 'wl.s.foothold': 'et radiofyr til stranda', 'wl.s.beanopocene': 'en bitteliten verden',
-    'wl.g.soulspire': 'En liten glødevalp fra Soulspire har fulgt sporene dine. Den sover på varme steiner ved hytta di.',
-    'wl.g.starhop': 'Pip i Starhop har sendt et lysende frø fra planeten Blomst. Det er plantet sør for åkeren din.',
-    'wl.g.starlite': 'Kaptein Stella fra Starlite kastet maling på den grå klippen bak tante Hassel. Malingsspannet er ditt nå!',
-    'wl.g.foothold': 'Kolonistene i Foothold har satt opp et radiofyr på stranda ved kafeen. Det kan kalle på forsyninger.',
-    'wl.g.beanopocene': 'Folket ditt i Beanopocene har sendt en bitteliten verden. Den svever på bakken ved garasjen. Plant et tre om dagen!',
+    'wl.g.soulspire': 'Du vant hele Soulspire! En liten glødevalp har fulgt deg hjem. Den sover på varme steiner ved hytta di.',
+    'wl.g.starhop': 'Du klarte alle oppdragene i Starhop! Pip har sendt et lysende frø fra planeten Blomst. Det er plantet sør for åkeren din.',
+    'wl.g.starlite': 'Du vant alle oppdragene i Starlite! Kaptein Stella kastet maling på den grå klippen bak tante Hassel. Malingsspannet er ditt nå!',
+    'wl.g.foothold': 'Du vant hele kampanjen i Foothold! Kolonistene har satt opp et radiofyr på stranda ved kafeen. Det kan kalle på forsyninger.',
+    'wl.g.beanopocene': 'Du vant i Beanopocene! Folket ditt har sendt en bitteliten verden. Den svever på bakken ved garasjen. Plant et tre om dagen!',
     'wl.e.soulspire.morrow': 'Morrow er borte fra åsene: En grønn stein gløder i valpens seng.',
     'wl.e.soulspire.quill': 'Quill har flydd sin vei: En hvit stein gløder i valpens seng.',
     'wl.e.soulspire.tansy': 'Tansy har pakket og dratt: En gyllen stein gløder i valpens seng.',
@@ -98,6 +99,7 @@ addStrings({
     'wo.t2.soulspire': 'Noe gløder ved valpens seng!', 'wo.t2.starhop': 'Stjernetreet har fått noe nytt!', 'wo.t2.starlite': 'Ny maling ved klippen!',
     'wo.t2.foothold': 'Radiofyret har fått noe nytt!', 'wo.t2.beanopocene': 'Noe nytt på den lille verdenen!',
     'wo.more': '{text} Mer i brevet ditt.',
+    'wo.prize': '🎁 vinn hele spillet: noe følger med hjem',
     'map.a.wo.soulspire': 'Senga til glødevalpen', 'map.a.wo.starhop': 'Stjernetreet', 'map.a.wo.starlite': 'Den malte klippen', 'map.a.wo.foothold': 'Radiofyret', 'map.a.wo.beanopocene': 'Den lille verdenen',
     'wo.what.soulspire': 'glødevalpen', 'wo.what.starhop': 'stjernetreet', 'wo.what.starlite': 'den malte klippen', 'wo.what.foothold': 'radiofyret på stranda', 'wo.what.beanopocene': 'den lille verdenen',
     'vr.worlds.1': 'Er det du som har skaffet oss {what}? Du må ha vært langt borte!', 'vr.worlds.2': 'Jeg så {what}. Du tar med deg det fineste hjem!',

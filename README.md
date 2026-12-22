@@ -23,6 +23,19 @@ group, without a profile: the device that chose it picks who it is there (a prof
 Links: `#solo` (the guest games link back with it) opens the picker with that profile chosen;
 `#together` opens the shared island directly.
 
+
+## Accessible, not simple (the owner's rule for Couch and the guest games)
+
+Easy to pick up, hard to master, for a 6-year-old and an 80-year-old who have never held a controller. Two kinds of
+difficulty, kept apart:
+
+- **Kept low, for everyone:** holding the controller, reading the screen, knowing what to do next, and why you lost.
+- **Kept real:** timing, planning, reading an opponent, and learning from a loss. A fight or a puzzle is never made weak
+  to help a beginner; help is a setting the player chooses (Gentle, "Help me play").
+
+Clear boundaries: a win is a win and a loss is a loss, and a reward is for what was won, not for having played. No
+streaks to keep, no daily pressure, nothing made to hook anyone.
+
 ## Run it
 
 ```bash
@@ -1559,12 +1572,15 @@ if the device has no voice for the language it stays quiet.
 ### Things from the other worlds (what you do in the guest games)
 
 What a child does in a guest game shows on their own island. The guest game says which wins have happened
-(*Guest game contract* below), and the island brings something for them the next time the child is there. One thing
-per game, with the first win; every later win adds to that same thing, never one more object. All of it is
+(*Guest game contract* below), and once the **whole game is won** the island brings something for it the next time the
+child is there. Playing, or a part of the way, brings nothing (owner's decision; `GUEST_WON` in `core/guestlink.js`):
+Soulspire: the last fight, at the top; Starhop: every quest, Pip's and Bolt's; Starlite: all five missions; Foothold:
+the campaign, with the habitat standing; Beanopocene: a victory. One thing per game, with everything done there on it;
+what is done later adds to that same thing, never one more object. All of it is
 single-player. Code: `solo/worlds.js`, `solo/emberpup.js`, `solo/cliffpaint.js`, models in `solo/models12.js`; text in
 `solo/strings17.js`. Tests: `tests/guests/`.
 
-| Game | First win brings | Later wins add |
+| Game | Winning it brings | What each thing done there adds |
 | --- | --- | --- |
 | Soulspire | the **Cinderpup**, on warm stones by the mailbox. It runs up to you, gets a name (four to pick from), is petted, comes for walks behind you, answers jumps and emotes, lights the ground after dark and sleeps in its bed at night. Petted on three days, it digs something up on a walk, once a day | `morrow`, `quill`, `tansy`: a glowing stone each, and its light reaches further; `lvl10`: a somersault when you jump; `spire`: a golden tail, a hearth, two finds a day |
 | Starhop | the **star tree** south of the field: water it once a day; it grows with the days (3 with care, 6 without), then bears a star fruit every other day (up to 3), which glow at night | `hyperdrive`: a ring of light and 3 star fruit seeds; `party`: star lights, and a wish a night (2 star bits); `stones`: an echo stone with a new tune each day; `bolt`: 2 sprinklers |
@@ -1580,8 +1596,8 @@ single-player. Code: `solo/worlds.js`, `solo/emberpup.js`, `solo/cliffpaint.js`,
   broken or unknown data brings nothing. Checked when the island opens and every 10 seconds while you are there.
 - **Places** are fixed and clear of paths and doors; if something of the child's stands there already (their yard), the
   nearest clear spot is found once and kept (`S.from.at`). Decorate mode keeps the bed and the tree free.
-- The **passport** counts each of these wins once for its game's skills, and the cabinet in the Game Hall shows how
-  many have come (⭐ 2/5).
+- The **passport** counts each of these wins once for its game's skills, and the cabinet in the Game Hall says
+  that something comes home for winning it all and, once won, how many have come (⭐ 4/5).
 
 **Guest game contract.** A guest game is opened with
 `?profile=<id>&name=<name>&return=<url>&lang=en|no`, and the active profile is also stored in

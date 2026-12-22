@@ -15,6 +15,19 @@ export const GUEST_EVENTS = {
 };
 export const GUEST_GAMES = Object.keys(GUEST_EVENTS);
 
+/**
+ * What winning the WHOLE game means (owner's decision: playing, or a part of the way, brings nothing home). Until all
+ * of a game's events here are done, nothing from it comes to the island; then everything done there comes at once, and
+ * what is done later adds to it.
+ */
+export const GUEST_WON = {
+  soulspire: ['spire'], // the last fight, at the top (all three rivals come before it)
+  starhop: ['party', 'bolt'], // every quest: Pip's, to the star party, and Bolt's
+  starlite: ['m1', 'm2', 'm3', 'm4', 'm5'], // the whole story
+  foothold: ['campaign'], // the campaign, with the habitat standing
+  beanopocene: ['win'], // a victory (a game has no other end)
+};
+
 export const guestKey = (profileId, game) => `p.${profileId}.island.from.${game}`;
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -46,7 +59,7 @@ export function guestGot(S, game, event = null) {
 }
 
 /**
- * Take what is new since last time: marks it as come to the island and returns [{ game, events, first }] (first: the
+ * Take what is new since last time, from the games that are won (GUEST_WON): marks it as come to the island and returns [{ game, events, first }] (first: the
  * first thing from that game ever). The caller saves the island right after, with what it gives for it.
  */
 export function takeGuestNews(profileId, S, store = globalThis.localStorage) {
@@ -54,6 +67,7 @@ export function takeGuestNews(profileId, S, store = globalThis.localStorage) {
   for (const game of GUEST_GAMES) {
     const had = F.got[game] || [], events = guestDone(profileId, game, store).filter((id) => !had.includes(id));
     if (!events.length) continue;
+    if (!had.length && !GUEST_WON[game].every((id) => events.includes(id))) continue; // (not won yet)
     F.got[game] = [...had, ...events];
     out.push({ game, events, first: !had.length });
   }

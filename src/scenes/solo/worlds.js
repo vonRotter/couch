@@ -3,7 +3,7 @@ import { t } from '../../core/i18n.js';
 import { nameList } from '../../core/coop.js';
 import { say as speak } from '../../core/voice.js';
 import './strings17.js';
-import { fromSave, guestGot, takeGuestNews, GUEST_GAMES, GUEST_EVENTS } from '../../core/guestlink.js';
+import { fromSave, guestGot, takeGuestNews, GUEST_GAMES, GUEST_EVENTS, GUEST_WON } from '../../core/guestlink.js';
 import { markA11y } from '../../core/outline.js';
 import { hourOf } from './save.js';
 import { dayKey, dayIndex, dayRand } from './calendar.js';
@@ -16,8 +16,8 @@ import { EmberPup } from './emberpup.js';
 import { CliffPaint } from './cliffpaint.js';
 
 // Things from the other worlds: what you do in a guest game (the Game Hall's cabinets) shows on your own island
-// (core/guestlink.js reads what they tell us). One thing per game comes with your first win there and stays; later wins
-// add to that same thing, never a new object each:
+// (core/guestlink.js reads what they tell us). One thing per game comes when you have won that whole game (GUEST_WON;
+// not before), with everything you did there on it; what you do later adds to that same thing, never a new object each:
 //   Soulspire     a CINDERPUP that lives by the cottage (emberpup.js)
 //   Starhop       a STAR TREE south of the field: water it, it grows over days, then bears star fruit; a ring of light
 //                 (hyperdrive), star lights and a wish a night (party), an echo stone that sings (stones), sprinklers (Bolt)
@@ -83,8 +83,12 @@ export class OtherWorlds {
     return { x: F.at[k][0], z: F.at[k][1] };
   }
 
-  /** On a guest game's cabinet: how much of it has come to the island (' · ⭐ 2/5'; nothing before the first). */
-  cabinetInfo(game) { const n = this.F.got[game]?.length; return n && GUEST_EVENTS[game] ? ` · ⭐ ${n}/${GUEST_EVENTS[game].length}` : ''; }
+  /** On a guest game's cabinet: that something comes home for winning it all; once won, how much has come (' · ⭐ 4/5'). */
+  cabinetInfo(game) {
+    if (!GUEST_EVENTS[game]) return '';
+    const n = this.F.got[game]?.length;
+    return ` · ${n ? `⭐ ${n}/${GUEST_EVENTS[game].length}` : t('wo.prize')}`;
+  }
 
   /** Is this on top of one of the things (decorating the yard)? */
   blocks(x, z) { return GUEST_GAMES.some((g) => this.has(g) && Math.hypot(x - this.at(g).x, z - this.at(g).z) < WORLDS[g].r + 0.4); }
@@ -137,7 +141,7 @@ export class OtherWorlds {
     if (firsts.length > 2) return { lines: t('wl.all', { list: nameList(firsts.map((g) => t(`wl.s.${g}`))) }) };
     for (const x of news) {
       if (x.first) out.push(t(`wl.g.${x.game}`));
-      const own = x.events.filter((e) => !(x.first && x.game === 'starhop' && e === 'pip1'));
+      const own = x.events.filter((e) => !(x.first && GUEST_WON[x.game]?.includes(e))); // (the win itself: the line above says it)
       if (!x.first || n <= 3) for (const e of own.slice(-2)) out.push(t(`wl.e.${x.game}.${e}`));
     }
     return { lines: out.join(' ') };

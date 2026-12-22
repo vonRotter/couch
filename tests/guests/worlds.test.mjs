@@ -12,6 +12,8 @@ const ALL = {
   starlite: ['m1', 'm2', 'm3', 'm4', 'm5'], foothold: ['held1', 'held2', 'held3', 'campaign'], beanopocene: ['win', 'winCare', 'wonder'],
 };
 const T0 = at(2026, 6, 10, 12);
+/** What it takes to have won each whole game: before that nothing comes. */
+const WON = { soulspire: ['spire'], starhop: ['party', 'bolt'], starlite: ['m1', 'm2', 'm3', 'm4', 'm5'], foothold: ['campaign'], beanopocene: ['win'] };
 
 /** A guest game says these are done. */
 const tell = (page, events) => page.evaluate((events) => {
@@ -63,15 +65,17 @@ await test('broken, unknown and strange data brings nothing (and breaks nothing)
   const r = await page.evaluate(() => {
     const I = window.game.current, id = window.game.solo.profile.id, set = (g, v) => localStorage.setItem(`p.${id}.island.from.${g}`, v), out = [];
     for (const v of ['', '{', 'null', '[]', '7', '"x"', '{"v":1}', '{"v":1,"done":null}', '{"v":1,"done":["m1"]}', '{"v":1,"done":{"m1":"yes","m2":0,"m3":-4,"m4":null,"m5":true}}', '{"v":1,"done":{"m99":5,"__proto__":{"m1":5},"constructor":5}}']) { set('starlite', v); out.push(I.worlds.takeNews().length); }
+    // (and where one event is the whole win: nothing that is not a time counts)
+    for (const v of ['["win"]', '{"win":"yes"}', '{"win":0}', '{"win":-4}', '{"win":null}', '{"win":true}', '{"wonder":5,"winCare":5}', '{"__proto__":{"win":5}}']) { set('beanopocene', `{"v":1,"done":${v}}`); out.push(I.worlds.takeNews().length); }
     localStorage.setItem(`p.${id}.island.from.nogame`, '{"v":1,"done":{"x":5}}');
-    localStorage.setItem('p.someone-else.island.from.foothold', '{"v":1,"done":{"held1":5}}');
+    localStorage.setItem('p.someone-else.island.from.foothold', '{"v":1,"done":{"campaign":5}}');
     out.push(I.worlds.takeNews().length);
     return out;
   });
   assert(r.every((n) => n === 0), JSON.stringify(r));
   // one good event among bad ones still counts
-  const g = await page.evaluate(() => { const id = window.game.solo.profile.id; localStorage.setItem(`p.${id}.island.from.starlite`, '{"v":2,"done":{"m1":"x","m2":123,"zz":1}}'); return window.game.current.worlds.takeNews(); });
-  assert(g.length === 1 && g[0].events.join() === 'm2', JSON.stringify(g));
+  const g = await page.evaluate(() => { const id = window.game.solo.profile.id; localStorage.setItem(`p.${id}.island.from.beanopocene`, '{"v":2,"done":{"wonder":"x","win":123,"zz":1}}'); return window.game.current.worlds.takeNews(); });
+  assert(g.length === 1 && g[0].events.join() === 'win', JSON.stringify(g));
   noErrors(page);
   await close(page);
 });
@@ -118,12 +122,34 @@ await test('everything at once: one letter, one look, one line, one villager; an
   await close(page);
 });
 
+await test('only a whole game won brings something: not playing, not nearly there', async () => {
+  const page = await home({});
+  const news = () => island(page, (I, S) => ({ n: I.worlds.takeNews().map((x) => x.game), got: Object.keys(S.from.got), mail: S.mail.filter((m) => m.id === 'worlds').length, marks: I.worlds.markers().length, info: I.worlds.cabinetInfo('starlite') }));
+  // everything there is to do in every game, but one thing the win takes is missing
+  for (const last of [0, 1]) {
+    await tell(page, Object.fromEntries(Object.keys(ALL).map((g) => [g, ALL[g].filter((e) => e !== WON[g][Math.min(last, WON[g].length - 1)])])));
+    const r = await news();
+    assert(!r.n.length && !r.got.length && !r.mail && !r.marks, `missing one: ${JSON.stringify(r)}`);
+    assert(/whole game/.test(r.info), `the cabinet says what it takes: ${r.info}`);
+    if (!last) await page.evaluate((games) => { const id = window.game.solo.profile.id; for (const g of games) localStorage.removeItem(`p.${id}.island.from.${g}`); }, Object.keys(ALL));
+  }
+  // the last thing: each comes, one game at a time, with all that was done there
+  for (const g of Object.keys(WON)) {
+    await tell(page, { [g]: WON[g] });
+    const r = await news();
+    assert(r.n.join() === g && r.got.includes(g), `${g} won: ${JSON.stringify(r)}`);
+    assert(await island(page, (I, S, G, g) => S.from.got[g].length, g) === ALL[g].length, `${g}: with everything done there`);
+  }
+  noErrors(page);
+  await close(page);
+});
+
 await test('home from a guest game: what you did there is waiting when the island opens', async () => {
   const page = await home({});
-  await tell(page, { foothold: ['held1'] });
+  await tell(page, { foothold: ['held1', 'campaign'] });
   await reload(page);
   const r = await island(page, (I, S) => ({ got: S.from.got.foothold?.join(), mast: !!I.worlds.mast.g, m: S.mail.filter((x) => x.id === 'worlds').length }));
-  assert(r.got === 'held1' && r.mast && r.m === 1, JSON.stringify(r));
+  assert(r.got === 'held1,campaign' && r.mast && r.m === 1, JSON.stringify(r));
   await tp(page, 4, 10);
   let seen = '';
   for (let i = 0; i < 40 && !seen; i++) { await sim(page, 0.25); seen = await island(page, (I) => I.worlds.glimpse?.g || ''); }
@@ -131,7 +157,7 @@ await test('home from a guest game: what you did there is waiting when the islan
   await sim(page, 1); await press(page, 'KeyE'); await sim(page, 0.2);
   assert(await island(page, (I) => I.mode === 'walk'), '[E] skips it');
   // while you are here (another tab): found within a few seconds, in the one letter still waiting
-  await tell(page, { foothold: ['held1', 'held2'] });
+  await tell(page, { foothold: ['held2'] });
   await sim(page, 11);
   assert(await island(page, (I, S) => I.worlds.mast.lamps === 2 && S.mail.filter((x) => x.id === 'worlds').length === 1), 'a second lamp');
   noErrors(page);
@@ -139,10 +165,10 @@ await test('home from a guest game: what you did there is waiting when the islan
 });
 
 await test('news while a letter waits: the same letter grows', async () => {
-  const page = await home({ starhop: ['pip1'] }, { looked: false });
-  await tell(page, { starhop: ['pip1', 'hyperdrive'], foothold: ['held1'] });
+  const page = await home({ starhop: ['pip1', 'party', 'bolt'] }, { looked: false });
+  await tell(page, { starhop: ['hyperdrive'], foothold: ['campaign'] });
   const r = await island(page, (I, S) => { const n = I.worlds.takeNews(); const m = S.mail.filter((x) => x.id === 'worlds'); return { n: n.map((x) => [x.game, x.events.join(), x.first]), m: m.length, news: m[0].news.length, items: m[0].items }; });
-  assert(JSON.stringify(r.n) === '[["starhop","hyperdrive",false],["foothold","held1",true]]' && r.m === 1 && r.news === 3 && r.items.length === 1, JSON.stringify(r));
+  assert(JSON.stringify(r.n) === '[["starhop","hyperdrive",false],["foothold","campaign",true]]' && r.m === 1 && r.news === 3 && r.items.length === 2, JSON.stringify(r));
   await close(page);
 });
 
@@ -204,7 +230,7 @@ await test('each thing says what it does, and its first use works', async () => 
 });
 
 await test('the Cinderpup: greets you, gets a name, is petted, comes along, digs, sleeps in its bed', async () => {
-  const page = await home({ soulspire: ['morrow'] });
+  const page = await home({ soulspire: ['morrow', 'quill', 'tansy', 'spire'] });
   const pup = () => island(page, (I) => { const p = I.worlds.pup, P = I.player; return { d: Math.hypot(p.x - P.x, p.z - P.z), state: p.state, with: !!p.P.with, pts: p.P.pts, name: p.P.name, bed: Math.hypot(p.x - p.bed.x, p.z - p.bed.z) }; });
   await tp(page, -14.5, -10.4);
   await sim(page, 3);
@@ -226,7 +252,7 @@ await test('the Cinderpup: greets you, gets a name, is petted, comes along, digs
   // facing away from it, [E] is never the pup's
   await island(page, (I) => { const q = I.worlds.pup, P = I.player, d = Math.hypot(q.x - P.x, q.z - P.z) || 1; P.fx = -(q.x - P.x) / d; P.fz = -(q.z - P.z) / d; });
   assert(!/pup|home|Ember|Toast|Biscuit|Sparky/.test(await useText(page)), await useText(page));
-  // petted again on the same day: no more points; three days a friend: it digs once a day
+  // petted again on the same day: no more points; three days a friend: it digs twice a day
   await island(page, (I) => I.worlds.pup.pet());
   assert((await pup()).pts === 1, 'once a day');
   const found = await island(page, (I, S, G) => {
@@ -235,7 +261,7 @@ await test('the Cinderpup: greets you, gets a name, is petted, comes along, digs
     q.P.pts = 3; go(40); const one = q.P.find.n; go(60);
     return [before, one, q.P.find.n];
   });
-  assert(found.join() === '0,1,1', `finds: ${found}`);
+  assert(found[0] === 0 && found[1] >= 1 && found[2] === 2, `finds: ${found}`);
   // home, and to bed at night
   await island(page, (I) => I.worlds.pup.walk(false));
   await setTime(page, at(2026, 6, 10, 23));
@@ -251,7 +277,7 @@ await test('the Cinderpup: greets you, gets a name, is petted, comes along, digs
 });
 
 await test('the Cinderpup reacts to a jump, and somersaults at level 10', async () => {
-  const page = await home({ soulspire: ['lvl10'] });
+  const page = await home({ soulspire: ['spire', 'lvl10'] });
   await tp(page, -16.4, -10);
   await sim(page, 1);
   await press(page, 'Space');
@@ -262,7 +288,7 @@ await test('the Cinderpup reacts to a jump, and somersaults at level 10', async 
 });
 
 await test('the star tree grows over days, sooner with care, and bears fruit again and again', async () => {
-  const page = await home({ starhop: ['pip1', 'party', 'stones'] });
+  const page = await home({ starhop: ['pip1', 'party', 'bolt', 'stones'] });
   await tp(page, -3, 6.4, 0, -1); await sim(page, 0.3);
   const st = () => island(page, (I) => [I.worlds.tree.stage, I.worlds.tree.fruits]);
   assert((await st()).join() === '0,0', 'a seed');
@@ -295,21 +321,21 @@ await test('the star tree grows over days, sooner with care, and bears fruit aga
   await close(page);
 });
 
-await test('the painted cliff: your splashes stay, colours follow your missions, flowers come the day after', async () => {
-  const page = await home({ starlite: ['m1', 'm3'] });
+await test('the painted cliff: your splashes stay, a colour for each mission, flowers come the day after', async () => {
+  const page = await home({ starlite: WON.starlite });
   await tp(page, 1.5, -28.4, 0, -1); await sim(page, 0.3);
   await use(page, 0.4);
-  assert(await island(page, (I) => I.mode === 'paint' && I.worlds.paint.colors().join() === '0,2'), 'painting, with two colours');
-  for (let i = 0; i < 4; i++) { await hold(page, i % 2 ? 'KeyW' : 'KeyD', 0.3); await press(page, 'KeyE'); await sim(page, 0.6); await press(page, 'Space'); }
+  assert(await island(page, (I) => I.mode === 'paint' && I.worlds.paint.colors().join() === '0,1,2,3,4'), 'painting, with all five colours');
+  for (let i = 0; i < 5; i++) { await hold(page, i % 2 ? 'KeyW' : 'KeyD', 0.3); await press(page, 'KeyE'); await sim(page, 0.6); await press(page, 'Space'); }
   await press(page, 'KeyQ'); await sim(page, 0.3);
   const r = await island(page, (I, S) => ({ mode: I.mode, cam: !!I.camView, s: S.from.wall.s.length, cols: [...new Set(S.from.wall.s.slice(3).map((q) => q[2]))].sort().join() }));
-  assert(r.mode === 'walk' && !r.cam && r.s === 7 && r.cols === '0,2', JSON.stringify(r));
+  assert(r.mode === 'walk' && !r.cam && r.s === 8 && r.cols === '0,1,2,3,4', JSON.stringify(r));
   await setTime(page, T0 + DAY); await sim(page, 2.5); await toWalk(page);
   const fl = await island(page, (I) => I.worlds.paint.flowers.count);
-  assert(fl === 2, `flowers: ${fl}`);
+  assert(fl === 3, `flowers: ${fl}`);
   await reload(page);
   const s = await island(page, (I, S) => [S.from.wall.s.length, I.worlds.paint.flowers.count]);
-  assert(s.join() === '7,2', `after a reload: ${s}`);
+  assert(s.join() === '8,3', `after a reload: ${s}`);
   // never more than the wall holds
   const cap = await island(page, (I, S) => { const p = I.worlds.paint; for (let i = 0; i < 120; i++) { p.fly = { u: 0.5, v: 0.5, col: 0, seed: i, to: p.point(0.5, 0.5) }; p.land(); } return S.from.wall.s.length; });
   assert(cap === 90, `kept: ${cap}`);
@@ -318,7 +344,7 @@ await test('the painted cliff: your splashes stay, colours follow your missions,
 });
 
 await test('the beacon: a pod comes down, waits for you, is never on top of you, and takes days to come again', async () => {
-  const page = await home({ foothold: ['held1', 'held2'] });
+  const page = await home({ foothold: ALL.foothold });
   const [x, z] = await island(page, (I, S) => S.from.at.foothold);
   await tp(page, x + 0.3, z + 1.4, 0, -1); await sim(page, 0.2);
   await use(page, 0.2);
@@ -337,10 +363,10 @@ await test('the beacon: a pod comes down, waits for you, is never on top of you,
   const w0 = await island(page, (I, S) => S.inv.filter((q) => q.id === 'wood').reduce((a, q) => a + q.n, 0));
   await use(page, 0.4);
   const w1 = await island(page, (I, S) => S.inv.filter((q) => q.id === 'wood').reduce((a, q) => a + q.n, 0));
-  assert(w1 - w0 === 7, `wood: ${w1 - w0}`);
+  assert(w1 - w0 === 9, `wood: ${w1 - w0}`);
   await tp(page, x + 0.3, z + 1.4, 0, -1); await sim(page, 0.2);
-  assert(/in 3 days/.test(await useText(page)), await useText(page));
-  await setTime(page, T0 + 3 * DAY); await sim(page, 2.5); await toWalk(page);
+  assert(/in 2 days/.test(await useText(page)), await useText(page));
+  await setTime(page, T0 + 2 * DAY); await sim(page, 2.5); await toWalk(page);
   await tp(page, x + 0.3, z + 1.4, 0, -1); await sim(page, 0.2);
   assert(/call a supply pod/.test(await useText(page)), await useText(page));
   noErrors(page);
@@ -369,7 +395,7 @@ await test('the tiny world: a tree a day turns it green, and it keeps them', asy
 });
 
 await test('the passport counts the wins, each once; the cabinet shows how many', async () => {
-  const page = await home({ soulspire: ['morrow', 'spire'], starlite: ['m1'] });
+  const page = await home({ soulspire: ['morrow', 'spire'], starlite: WON.starlite });
   const r = await page.evaluate(async () => {
     const P = await import('/src/core/passport.js'), I = window.game.current, id = window.game.solo.profile.id;
     P.syncProfile(window.game, { quiet: true }); P.syncProfile(window.game, { quiet: true });
@@ -377,18 +403,18 @@ await test('the passport counts the wins, each once; the cabinet shows how many'
     return { m: Object.keys(p.mastery.reading || {}).filter((k) => /^soulspire:/.test(k)).sort(), stamps: Object.keys(p.stamps), info: I.worlds.cabinetInfo('soulspire'), none: I.worlds.cabinetInfo('foothold') };
   });
   assert(r.m.join() === 'soulspire:morrow,soulspire:spire' && r.stamps.includes('rpg') && r.stamps.includes('tactics'), JSON.stringify(r));
-  assert(/2\/5/.test(r.info) && r.none === '', JSON.stringify(r));
+  assert(/2\/5/.test(r.info) && /whole game/.test(r.none), JSON.stringify(r));
   await close(page);
 });
 
 await test('you cannot build on top of the bed or the tree; an old yard piece there moves the new thing instead', async () => {
-  const page = await home({ soulspire: ['morrow'] });
+  const page = await home({ soulspire: ['morrow', 'quill', 'tansy', 'spire'] });
   assert(await island(page, (I) => I.worlds.blocks(-18, -11) && !I.worlds.blocks(-10, -14)), 'the bed is kept free');
   await close(page);
   const p2 = await open({});
   await startIsland(p2, { time: T0, save: (S) => { S.yardNext = 2; S.yard = [{ u: 1, id: 'yardLamp', x: -18.5, z: -11.5, r: 0 }, { u: 2, id: 'yardBench', x: -17.5, z: -10.5, r: 0 }]; } });
   await toWalk(p2);
-  await tell(p2, { soulspire: ['morrow'] });
+  await tell(p2, { soulspire: WON.soulspire });
   const r = await island(p2, (I, S) => { I.worlds.takeNews(); const [x, z] = S.from.at.soulspire; return { x, z, yard: S.yard.length, gap: Math.min(...S.yard.map((p) => Math.hypot(p.x - x, p.z - z))), home: Math.hypot(x + 18, z + 11) }; });
   assert(r.yard === 2 && r.gap > 1.2 && r.home < 8, JSON.stringify(r));
   noErrors(p2);
