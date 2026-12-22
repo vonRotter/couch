@@ -2,7 +2,7 @@
 // (about one a week, on a quiet day, never two waiting, round the map, the same from the date), playing one over the
 // island, solving -> the reward, a skip offered after tries -> the reward (marked skipped, playable again), the
 // trophy after the last, and old saves.
-import { open, close, startIsland, island, sim, at, setTime, test, assert, done, press, dismiss, DAY } from '../lively/helper.mjs';
+import { open, close, startIsland, island, sim, at, setTime, test, assert, done, press, dismiss, clearToday, DAY } from '../lively/helper.mjs';
 import { R, answerOffer, setAssist } from './arcade.mjs';
 
 const page = await open();
@@ -77,7 +77,7 @@ await test('on the island: the week\'s puzzle shows up (a toast, a lock over it,
 });
 
 const goTo = async (id) => {
-  await dismiss(page); // (a new day's Today board)
+  await clearToday(page);
   await island(page, (I, S, G, id) => { const w = I.puzzles.where(id); I.player.x = w.stand.x; I.player.z = w.stand.z; I.snapCamera(); }, id);
 };
 

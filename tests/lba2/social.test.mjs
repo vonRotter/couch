@@ -3,6 +3,7 @@
 // (pick a side or make peace), the island vote (the result stands in the square), the secret club (clues one a day, or
 // sneak up on the sleepy guard's note; the password at the door), Hoot's surprise party (things to bring, without
 // him noticing) and the rumour that grows as it spreads.
+import { clearToday } from '../lively/helper.mjs';
 import { open, close, startIsland, island, sim, at, test, assert, done, shot, standAt, talkThrough, oddSave, DAY } from './lba2.mjs';
 
 const page = await open();
@@ -11,7 +12,7 @@ const D0 = at(2026, 11, 18, 11);
 // also runs on the real clock between steps: wait twice, closing it, so it never opens in the middle of the next step)
 const day = async (d, h = 11) => {
   await page.evaluate((ms) => { window.__islandTimeOffset = ms - Date.now(); }, D0 + d * DAY + (h - 11) * 3600e3);
-  for (let i = 0; i < 2; i++) { await sim(page, 1.3); await island(page, (I) => { if (I.mode === 'today') { I.hud.setPanel(null); I.mode = 'walk'; } }); }
+  for (let i = 0; i < 2 || (i < 8 && await island(page, (I) => I.todayBoard.pending || I.mode === 'today')); i++) { await sim(page, 1.3); await island(page, (I) => { if (I.mode === 'today') { I.hud.setPanel(null); I.mode = 'walk'; } }); }
 };
 const talk = async (id, pick = 0) => {
   await island(page, (I, S, G, id) => { const n = I.npc(id); n.sleep = false; n.inside = false; n.away = false; I.player.x = n.x + 1.2; I.player.z = n.z; I.groundCheck(I.player, I.walkState); I.talkTo(n); }, id);
@@ -123,10 +124,12 @@ await test('the secret club: one clue a day; the sleepy guard wakes at noise but
   assert((await talk('rosa'))[0] === 'cl.clue', 'the next day');
   // the guard: walk up normally and he wakes (no peeking today)
   await island(page, (I, S) => { S.odd.mode = 'normal'; });
+  await sim(page, 1.1);
+  await clearToday(page); // (the next day's board opens when you walk about)
   await standAt(page, -5.6, 27.2);
   await sim(page, 1.2);
   const woke = await island(page, (I, S) => S.village.drama.woke);
-  assert(woke !== null && woke !== undefined, 'noise wakes him');
+  assert(woke !== null && woke !== undefined, `noise wakes him ${await island(page, (I, S) => JSON.stringify({ mode: I.mode, x: I.player.x, z: I.player.z, club: S.village.drama?.id, odd: S.odd.mode }))}`);
   await standAt(page, 0, 0); // (walk away first: still standing by him in Normal mode when the next day comes would wake him again)
   await day(2);
   await island(page, (I, S) => { S.odd.mode = 'sneaky'; });

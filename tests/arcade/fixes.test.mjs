@@ -160,7 +160,7 @@ await test('out walking: Start and Esc open the island menu (not the pause); in 
 
 await test('an island activity (fishing) and the dive: Start pauses; in the dive [C] still goes up early', async () => {
   await dismiss(page);
-  await island(page, (I) => { I.mode = 'fish'; });
+  await island(page, (I) => { I.mode = 'fish'; I.fishing.start('river', I.player.x + 2, I.player.z); });
   await start();
   assert(await paused(), 'fishing: paused');
   await start();

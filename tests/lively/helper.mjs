@@ -93,6 +93,13 @@ export async function dismiss(page, n = 6) {
   }
 }
 
+/** A new day's Today board opens a moment after you walk about: let it come, and close it, so it is not in the way later. */
+export async function clearToday(page) {
+  await dismiss(page);
+  for (let i = 0; i < 12 && await island(page, (I) => I.mode === 'walk' && !!I.todayBoard?.pending); i++) await sim(page, 0.25);
+  await dismiss(page);
+}
+
 /** Press a key for one frame. */
 export async function press(page, code) {
   await page.evaluate((code) => {
