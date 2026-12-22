@@ -3,6 +3,7 @@ import { calmOn } from '../../core/assist.js';
 import { GLOW, markGlow, glowBlend } from '../../core/gfx.js';
 import { heightAt } from './map.js';
 import { toon } from '../../core/palette.js';
+import { WORLD_GLOW } from './models12.js';
 
 /** The cottage fire (models2.js makeRoom: a shared toon material, the same one every time). */
 const FIRE = () => toon(0xff8c42, { emissive: 0x883300 });
@@ -343,7 +344,7 @@ export class IslandLook {
   glowMats() {
     const H = this.host, M = H.M;
     return {
-      night: [M.lamp, M.win, M.screen, H.story?.lampMat, H.greenhouse?.lampMat, FIRE(), ...Object.values(M.home || {})].filter(Boolean),
+      night: [M.lamp, M.win, M.screen, H.story?.lampMat, H.greenhouse?.lampMat, FIRE(), WORLD_GLOW, ...Object.values(M.home || {})].filter(Boolean),
       always: [...this.ballMats].filter((m) => !m.transparent).concat((H.events?.lanterns || []).map((l) => l.material)),
       blend: [M.beam, H.life?.flyMat, ...[...this.ballMats].filter((m) => m.transparent)].filter(Boolean),
     };

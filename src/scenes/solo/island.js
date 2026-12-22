@@ -66,6 +66,7 @@ import { Surprises } from './surprise.js';
 import { TodayBoard, rv } from './today.js';
 import './strings14.js';
 import { Village } from './village.js';
+import { OtherWorlds } from './worlds.js';
 import { IslandEvents } from './events.js';
 import { musicFor, ambienceFor } from './soundscape.js';
 import { Robot } from './robot.js';
@@ -294,6 +295,7 @@ export class SoloIslandScene extends BaseScene {
     this.events = new IslandEvents(this); // rare weather events and the seasonal mystery (events.js)
     this.robot = new Robot(this); // Bolt, Pip's chore robot after the greenhouse (robot.js)
     this.odd = new Odd(this); // the odd-adventure round: behaviour modes, the magic ball and what comes slowly after (odd.js)
+    this.worlds = this.odd.add(new OtherWorlds(this)); // what you did in the guest games shows on the island (worlds.js)
     this.todayBoard = new TodayBoard(this); // the Today board and the tomorrow hooks (today.js)
     this.games = new IslandGames(this); // skipping stones, kites, hide-and-seek, snowballs, leaf piles
     this.play = new Play(this); // villagers play: tag, waves, sunset and stars together, little tasks
@@ -1228,7 +1230,7 @@ export class SoloIslandScene extends BaseScene {
 
   placeInfo(pl) {
     const p = this.game.roster.progress;
-    if (pl.guest) return t('isl.guest');
+    if (pl.guest) return t('isl.guest') + this.worlds.cabinetInfo(pl.guest);
     if (pl.arcade) return this.arcade.info(pl.key); // a classic game's cabinet: your best (solo/arcade.js)
     switch (pl.key) {
       case 'lighthouse': return p.lighthouse?.flags?.finale ? t('isl.best.lhDone') : p.lighthouse ? t('isl.best.lh', { n: p.lighthouse.crystals || 0 }) : t('isl.best.new');
@@ -1328,6 +1330,8 @@ export class SoloIslandScene extends BaseScene {
     // the egg basket or the mystery pot stands a step from the shipping bin: at the basket, the basket wins
     // (play-test: walking up to the egg said "Shipping bin: hold a crop")
     if (!out.b) this.todayBoard.interactions(P, out, nm);
+    // (an empty mailbox gives way to the Cinderpup, who lives next to it)
+    if (!out.b && !S.mail.length && this.worlds.has('soulspire')) this.worlds.pup.interactions(P, out, nm);
     if (!out.b && near(MAILBOX.x, MAILBOX.z)) out.b = S.mail.length ? { text: nm('isl.h.mail'), fn: () => this.openLetter() } : S.photos?.length ? { text: nm('isl.h.album'), fn: () => this.photo.openAlbum() } : { text: t('isl.h.mailNone'), fn: () => this.game.audio.play('bump') };
     if (!out.b && near(BIN.x, BIN.z, 1.9)) {
       out.b = held && SELLABLE.has(ITEMS[held.id]?.kind) ? { text: nm('isl.h.ship', { item: itemName(held.id) }), fn: () => this.ship(held.id) } : { text: nm('isl.h.shipNone'), fn: () => this.game.audio.play('bump') };
@@ -1536,6 +1540,7 @@ export class SoloIslandScene extends BaseScene {
     let n = this.play.onEmote(kind);
     n += this.ranch.onEmote(kind, P);
     n += this.crabs.onEmote(kind, P);
+    n += this.worlds.onEmote(kind, P);
     const cat = this.life?.cat?.group;
     if (cat?.visible && Math.hypot(cat.position.x - P.x, cat.position.z - P.z) < 6) {
       const top = cat.position.clone().setY(cat.position.y + 0.9);
@@ -1570,6 +1575,7 @@ export class SoloIslandScene extends BaseScene {
     P.peak = P.fy;
     P.ch.squash(0.72);
     this.game.audio.play('jump');
+    this.worlds?.onJump(P); // the Cinderpup hops along
     this.crabs?.onJump(); // a crab friend dances when you jump
     this.play?.onJump(); // villagers nearby wave (play.js)
     this.odd?.modes.onJump();
@@ -1958,7 +1964,7 @@ export class SoloIslandScene extends BaseScene {
     this.letterT = 0;
     const gifts = [...(r.items || []).map(([id, n]) => `<div>${icon(id)}${esc(cap((n > 1 ? `${n} ` : '') + itemName(id)))}</div>`),
       ...(r.deco ? [`<div>${icon('deco')}${esc(t(`isl.d.${r.deco}`))}</div>`] : []), ...(r.coins ? [`<div>${icon('coin')}${r.coins}</div>`] : [])].join('') + coopBadgeGifts(r);
-    const body = t(`isl.mail.${r.id}`, { name: this.playerName, ...(r.games || r.badges ? coopMailVars(r) : {}), ...(rv(r.vars) || {}) });
+    const body = t(`isl.mail.${r.id}`, { name: this.playerName, ...(r.games || r.badges ? coopMailVars(r) : {}), ...(r.news ? OtherWorlds.letterVars(r) : {}), ...(rv(r.vars) || {}) });
     const card = r.id === 'postcard' ? this.photo.letterHtml(r) : '';
     this.hud.setPanel(`<h2>${esc(t(r.id === 'postcard' ? 'isl.photo.title' : 'isl.mail.title', { name: this.playerName }))}</h2>
       ${card}<div class="isl-letter">${esc(body)}<div class="from">${esc(t('isl.mail.from', { name: t(`isl.from.${r.from}`) }))}</div></div>
@@ -2490,7 +2496,7 @@ export class SoloIslandScene extends BaseScene {
     this.hud.setKeys(tFor(this.player?.p, this.mode === 'service' ? 'isl.serve.keys' : this.onPad ? 'isl.keysPad' : 'isl.keys', { bag: this.bagKey() }));
     let prompt = '';
     if (this.mode === 'walk' && ia) prompt = ia.use?.text || '';
-    if (!['fish', 'deco', 'sled', 'sail'].includes(this.mode)) this.hud.setPrompt(prompt);
+    if (!['fish', 'deco', 'sled', 'sail', 'paint'].includes(this.mode)) this.hud.setPrompt(prompt);
     const mb = this.map.mailbox.userData;
     mb.flag.rotation.z = S.mail.length ? 0 : -Math.PI / 2;
     mb.letter.visible = S.mail.length > 0 && this.mode !== 'letter';
@@ -2559,7 +2565,7 @@ export class SoloIslandScene extends BaseScene {
         case 'puzzle': this.puzzles.update(dt); break; // a puzzle lock, played over the island (puzzles.js)
         case 'school': this.school.update(panel, dt); break; // the school house's game picker (school.js)
         case 'pier': this.ferry.updateBoard(inp, dt); break; // the Party Pier's badge board (ferry.js)
-        case 'spell': case 'teleport': case 'tea': case 'watch': case 'oddgame': this.odd.updateMode(this.mode, inp, panel, dt); break; // the odd-adventure round's own modes (odd.js)
+        case 'spell': case 'teleport': case 'tea': case 'watch': case 'oddgame': case 'glimpse': case 'paint': this.odd.updateMode(this.mode, inp, panel, dt); break; // the odd-adventure round's own modes (odd.js)
         default: {
           this.movePlayer(emo ? NO_INPUT : inp, dt);
           ia = this.interactions();

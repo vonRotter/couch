@@ -518,6 +518,7 @@ export class Builder {
     if (Math.hypot(x - HOME_DOOR.x, z - HOME_DOOR.z) < 1.4) return false;
     if (this.host.map.pathDist(x, z) < 1.3) return false;
     if (this.occupied(x, z)) return false;
+    if (this.host.worlds?.blocks(x, z)) return false; // the Cinderpup's bed, the star tree (worlds.js)
     const map = this.host.map;
     const yardObs = map.obstacles.filter((o) => o.yard);
     map.obstacles = map.obstacles.filter((o) => !o.yard);

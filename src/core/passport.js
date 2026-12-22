@@ -6,11 +6,11 @@
 //
 // How things are earned:
 //   - a STAMP for a genre the first time you play one of its games properly (a level cleared, a match or a
-//     round finished, a first fish caught; a guest game in the Game Hall: launching it, that is all we can see);
+//     round finished, a first fish caught; a guest game in the Game Hall: launching it);
 //   - BRONZE in every skill of a game you played properly;
 //   - SILVER with 3 mastery points in that skill, GOLD with 8 mastery points from at least 2 different games.
 //     A mastery point is one thing done well, counted once each (Sky Hop level 2 cleared, a Bean Brigade battle
-//     won, a lamp crystal brought back, a new fish species...), so the same easy level never counts twice;
+//     won, a lamp crystal brought back, a new fish species, a win a guest game tells the island about...), so the same easy level never counts twice;
 //   - Coach's TRIALS (TRIALS below): a short optional challenge raises its skill straight to silver or gold.
 //
 // Where the facts come from: games report what happened with report(scene, event, data) (MiniGame.finish()
@@ -26,6 +26,7 @@
 import { t } from './i18n.js';
 import './passport-strings.js';
 import { ISLANDS as BREACH_ISLANDS } from '../scenes/breach/levels.js';
+import { GUEST_EVENTS } from './guestlink.js';
 
 const CLOVER_BATTLES = BREACH_ISLANDS[0].battles.length; // Bean Brigade: Clover Isle cleared
 
@@ -69,7 +70,7 @@ export const GENRE_IDS = GENRES.map((g) => g.id);
 
 /**
  * Every game -> { genre, skills, where, name? }. where: 'solo' (a place on the solo island), 'island' (an island
- * activity), 'hall' (a Game Hall guest game: only the launch is seen), 'arcade' (a classic game on a Game Hall
+ * activity), 'hall' (a Game Hall guest game: its launch, and the wins it tells the island about), 'arcade' (a classic game on a Game Hall
  * cabinet, scenes/arcade), 'school', 'coop' (the shared island).
  * name: an i18n key for things that are not a game in GAMES (main.js); else 'game.<key>'.
  * after: what it builds on (suggestions: Coach and the map suggest a game once these are played, never forced).
@@ -87,7 +88,7 @@ export const GAMES = {
   castle: { genre: 'builder', skills: ['building', 'planning', 'teamwork'], where: 'solo', place: 'place:castle', after: ['guides'] },
   keepsolo: { genre: 'rpg', skills: ['reading', 'planning'], where: 'solo', place: 'place:keep', after: ['lighthouse'] },
   school: { genre: 'learning', skills: ['puzzles'], where: 'school', place: 'place:school', name: 'pp.g.school' },
-  // the Game Hall's guest games (other repos: only the launch is seen). Foothold is XCOM-style tactics and Starlite a
+  // the Game Hall's guest games (other repos: the launch is seen, and what they tell the island, core/guestlink.js). Foothold is XCOM-style tactics and Starlite a
   // real-time strategy game, Tachyon space flight combat (aim and shoot: a shooter) (owner); Starhop is a best guess,
   // see GENRES.md
   tachyon: { genre: 'shooter', skills: ['aiming', 'steering'], where: 'hall', place: 'place:hall', after: ['duckhunt'] }, // space flight combat
@@ -424,6 +425,11 @@ export function syncProgress(P, p = {}) {
   const sc = p.school;
   if (sc && Object.values(sc.plays || {}).some((n) => n > 0)) playedOnce(P, 'school');
   for (const [id, n] of Object.entries(sc?.plays || {})) if (n > 0 && (sc.levels?.[id] || 0) >= 1) master(P, 'school', id);
+  // the guest games: what they told the island (core/guestlink.js): each win counts once for the game's skills
+  for (const [g, all] of Object.entries(GUEST_EVENTS)) {
+    const got = isl.from?.got?.[g];
+    for (const e of Array.isArray(got) ? got : []) if (all.includes(e)) { playedOnce(P, g); master(P, g, e); }
+  }
   // the island itself
   if (isl.stats?.harvested >= 1) playedOnce(P, 'farm');
   for (const n of [10, 50, 200]) if ((isl.stats?.harvested || 0) >= n) master(P, 'farm', `harvest${n}`);

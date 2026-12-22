@@ -90,6 +90,7 @@ export const SPEAKERS = {
   'isl.wendeline': { type: 'grandma', pitch: 0.12, rate: 0.05, seed: 'wendeline' }, // Wizard Wendeline (wizard.js)
   'isl.shroom': { type: 'sleepy', pitch: 0.1, rate: -0.08, seed: 'morel' }, // Old Morel, the mushroom merchant (creatures.js)
   'isl.elephant': { type: 'tiny', pitch: -0.2, seed: 'elephant' }, // the tiny tea elephants (creatures.js)
+  'isl.pup': { type: 'tiny', pitch: -0.2, seed: 'pup' }, // the Cinderpup (emberpup.js)
   'isl.moss': { type: 'tiny', pitch: 0.1, rate: -0.1, seed: 'moss' }, // the shy moss creature (creatures.js)
   'isl.lighthouse': { type: 'sleepy', pitch: -0.15, rate: 0.05, seed: 'lighthouse' }, // the talking lighthouse (inventor.js)
   'isl.vendor': { type: 'robot', pitch: 0.2, seed: 'vendor' }, // the joke vending robot (inventor.js)

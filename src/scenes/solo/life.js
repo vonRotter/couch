@@ -160,11 +160,11 @@ export class Life {
     }
     this.cat.update(dt, {});
     map.updateFalls?.(dt); // the waterfall's drops and foam
-    // chimney smoke
+    // chimney smoke (not in front of the cliff while you paint it: cliffpaint.js)
     this.smokeT -= dt;
     if (this.smokeT <= 0) {
       this.smokeT = 0.5;
-      for (const ch of map.chimneys) this.host.puffs.burst(ch, 0xf2f2f2, { count: 1, speed: 0.4, up: 1.4, size: 0.35, life: 2.2, gravity: 0.6 });
+      if (this.host.mode !== 'paint' && this.host.mode !== 'glimpse') for (const ch of map.chimneys) this.host.puffs.burst(ch, 0xf2f2f2, { count: 1, speed: 0.4, up: 1.4, size: 0.35, life: 2.2, gravity: 0.6 });
       const wf = map.waterfall;
       this.host.puffs.burst(new THREE.Vector3(wf.x + (Math.random() - 0.5) * 3, SEA_Y + 0.2, wf.z), 0xffffff, { count: 2, speed: 1.2, up: 1.2, size: 0.4, life: 0.8 });
     }

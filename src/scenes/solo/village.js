@@ -75,6 +75,7 @@ function seenFrom(V) {
 } // days before a drama the child saw may come again (about six months)
 const REACT = {
   roof: ['pip', 'coach', 'rosa', 'hoot'], hopRecord: ['hazel', 'pip', 'coach', 'bram'], crab: ['shelby', 'grumbleton', 'bram', 'hazel'],
+  worlds: ['hazel', 'pip', 'coach', 'rosa', 'grumbleton', 'hoot', 'bram', 'mumble'], // something came from a guest game (worlds.js)
   trophy: ['coach', 'rosa', 'hoot', 'pip'], newFish: ['grumbleton', 'hoot', 'bram'], harvest: ['hazel', 'rosa', 'mumble'],
 };
 
