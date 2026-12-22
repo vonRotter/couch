@@ -372,10 +372,12 @@ export function makeWorldExtras({ win = false, care = false, wonder = false }) {
     f.add(geo, color, d.multiplyScalar(WORLD_R * 1.05 + y).add(off).toArray(), { q, s: o.s || 1, glow: !!o.glow });
   };
   if (win) for (const [i, c] of [0xff7a5c, 0x4cc9f0, 0xffd23f, 0x9b5de5].entries()) {
-    const off = [(i % 2 - 0.5) * 0.2, 0, (Math.floor(i / 2) - 0.5) * 0.2], dir = [1, 0.35, 0.55];
-    on(dir, sph(0.075, 8, 6), 0xfff3dc, 0.02, { off, s: [1, 0.9, 1] });
-    on(dir, cone(0.085, 0.09, 8), c, 0.1, { off });
-    on(dir, box(0.03, 0.035, 0.012), 0xffe58a, 0.03, { off: [off[0], 0, off[2] + 0.072], glow: true });
+    // four round houses with pointed roofs, a lit window all round each and a light on every roof
+    const off = [(i % 2 - 0.5) * 0.32, 0, (Math.floor(i / 2) - 0.5) * 0.32], dir = [1, 0.35, 0.55], h = i % 3 ? 0 : 0.06;
+    on(dir, cyl(0.105, 0.115, 0.2 + h, 8), 0xfff3dc, 0.04 + h / 2, { off });
+    on(dir, cyl(0.112, 0.112, 0.045, 8), 0xffe58a, 0.07 + h, { off, glow: true });
+    on(dir, cone(0.155, 0.16, 8), c, 0.215 + h, { off });
+    on(dir, sph(0.032, 6, 5), 0xffe58a, 0.31 + h, { off, glow: true });
   }
   if (care) for (let i = 0, n = 0; i < 90 && n < 26; i++) {
     const y = 1 - ((i + 0.5) / 90) * 2, a = i * 2.4, r = Math.sqrt(1 - y * y), d = new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r);

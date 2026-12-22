@@ -61,8 +61,7 @@ export class CliffPaint {
       host.map.platform({ x: at.x, z: at.z, r: 0.34, top: heightAt(at.x, at.z) + 0.48 }); // (you can stand on its rim)
       this.makeLayer();
       this.flowers = new THREE.InstancedMesh(wallFlowerGeo(), FLOWER_MAT, MAX_FLOWERS);
-      this.flowers.castShadow = true;
-      this.flowers.frustumCulled = false; // (14 small flowers: their bounds change as they grow)
+      this.flowers.boundingSphere = new THREE.Sphere(new THREE.Vector3((X0 + X1) / 2, Y1, cliffZ((X0 + X1) / 2) - 1), 6); // (skipped when out of view)
       host.scene.add(this.flowers);
     }
     this.pick = this.colors().length - 1; // the newest colour first

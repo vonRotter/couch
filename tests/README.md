@@ -113,6 +113,10 @@ Each file prints `PASS name` / `FAIL name: why` per test and exits with 1 if any
   each look in the dive, the Game Hall's and the cottage's looks. `tests/underwater/edges.test.mjs`: no invisible
   stops on the island (edges.mjs walks round every obstacle; `DETAIL=1 node tests/underwater/edges.mjs` lists them).
   `compare.mjs` and `cost.mjs` are not tests: the owner's before/after shots and the dive's drawing cost.
+- `tests/guests/worlds.test.mjs`: what the guest games tell the island (core/guestlink.js, solo/worlds.js): broken and
+  unknown data, everything at once (one letter, one look), never twice, home from a guest game, every thing's place
+  (reached on foot without the bridge, clear of paths and doors, not on your yard pieces), what each does over the days,
+  save and reload, and the passport. Each guest game tests its own side (`tests/island.*` in its repository).
 - `tests/lively/*.test.mjs`: the "livelier island" round (Today board and tomorrow hooks, villagers' own lives,
   rare events and the mystery, music and ambience, Pip's robot, old saves, and the density budget, with a weekend-only
   visitor's overdue arrivals).

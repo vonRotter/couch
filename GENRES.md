@@ -70,11 +70,11 @@ Each genre has a read-aloud card in the passport (English and Norwegian, `pp.car
 | Pillow Keep Solo (`keepsolo`) | solo island place | Role-playing game | Reading the enemy, Thinking ahead | hero level 2 or a boss asleep (from its save), or a part overcome |
 | The School House (`school`) | School House | Learning game | Puzzles | a learning game finished from the School House |
 | Tachyon (`tachyon`) | Game Hall (guest) | Aim and shoot | Aiming, Moving and steering | launched (only the launch is seen) |
-| Starlite (`starlite`) | Game Hall (guest) | Tactics | Thinking ahead, Building | launched (only the launch is seen) |
-| Foothold (`foothold`) | Game Hall (guest) | Tactics | Thinking ahead, Reading the enemy | launched (only the launch is seen) |
-| Starhop (`starhop`) | Game Hall (guest) | Adventure | Exploring, Moving and steering | launched (only the launch is seen) |
-| Soulspire (`soulspire`) | Game Hall (guest) | Role-playing game | Timing, Reading the enemy, Aiming | launched (only the launch is seen) |
-| Beanopocene (`beanopocene`) | Game Hall (guest) | Tactics | Thinking ahead, Building, Exploring | launched (only the launch is seen) |
+| Starlite (`starlite`) | Game Hall (guest) | Tactics | Thinking ahead, Building | launched; mastery: a mission won |
+| Foothold (`foothold`) | Game Hall (guest) | Tactics | Thinking ahead, Reading the enemy | launched; mastery: a mission held, the campaign won |
+| Starhop (`starhop`) | Game Hall (guest) | Adventure | Exploring, Moving and steering | launched; mastery: Pip's quest, the hyperdrive, the star party, Bolt's quests, every echo stone |
+| Soulspire (`soulspire`) | Game Hall (guest) | Role-playing game | Timing, Reading the enemy, Aiming | launched; mastery: a rival sent away, the last fight won, level 10 |
+| Beanopocene (`beanopocene`) | Game Hall (guest) | Tactics | Thinking ahead, Building, Exploring | launched; mastery: a victory, the caring one, a first wonder |
 | Wiggle Worm (`snake`) | Game Hall (classic) | Arcade classic | Timing, Thinking ahead | a game finished with a berry eaten |
 | Block Drop (`blocks`) | Game Hall (classic) | Puzzle game | Puzzles, Thinking ahead | a game finished with points |
 | Tunnel Trek (`maze`) | Game Hall (classic) | Puzzle game | Exploring, Remembering | a maze found through |
@@ -126,7 +126,8 @@ The nine Game Hall classics (`where: 'arcade'`) are the island's own arcade cabi
 classic games*); each finished game reports its mastery points and the trials it earned. Their puzzle versions in
 the world (puzzle locks and doors) count as playing them too.
 
-The four Game Hall guest games are other repositories and only their launch can be seen. Foothold is an
+The Game Hall's guest games are other repositories: Couch sees their launch, and the wins five of them tell the
+island about (`src/core/guestlink.js`; each counts once as a mastery point in the game's skills). Foothold is an
 XCOM-style tactics game and Starlite a real-time strategy game (both counted as tactics), and Tachyon is space
 flight combat (aim and shoot: counted as a shooter); Starhop (space exploring, adventure) is a best guess from its
 name.

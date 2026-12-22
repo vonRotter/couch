@@ -1556,10 +1556,43 @@ if the device has no voice for the language it stays quiet.
 - **Adding a character:** add `'<game>.<id>': '<type>'` to `SPEAKERS` in `src/core/voices.js` and call
   `say(text, '<game>.<id>')` (narration: `say(text, 'narrator')`).
 
+### Things from the other worlds (what you do in the guest games)
+
+What a child does in a guest game shows on their own island. The guest game says which wins have happened
+(*Guest game contract* below), and the island brings something for them the next time the child is there. One thing
+per game, with the first win; every later win adds to that same thing, never one more object. All of it is
+single-player. Code: `solo/worlds.js`, `solo/emberpup.js`, `solo/cliffpaint.js`, models in `solo/models12.js`; text in
+`solo/strings17.js`. Tests: `tests/guests/`.
+
+| Game | First win brings | Later wins add |
+| --- | --- | --- |
+| Soulspire | the **Cinderpup**, on warm stones by the mailbox. It runs up to you, gets a name (four to pick from), is petted, comes for walks behind you, answers jumps and emotes, lights the ground after dark and sleeps in its bed at night. Petted on three days, it digs something up on a walk, once a day | `morrow`, `quill`, `tansy`: a glowing stone each, and its light reaches further; `lvl10`: a somersault when you jump; `spire`: a golden tail, a hearth, two finds a day |
+| Starhop | the **star tree** south of the field: water it once a day; it grows with the days (3 with care, 6 without), then bears a star fruit every other day (up to 3), which glow at night | `hyperdrive`: a ring of light and 3 star fruit seeds; `party`: star lights, and a wish a night (2 star bits); `stones`: an echo stone with a new tune each day; `bolt`: 2 sprinklers |
+| Starlite | the **painted cliff** behind Aunt Hazel's cottage, with the paint pot: throw paint where you like, it stays (the newest 90 splashes); the day after, flowers in your colours grow along the top | `m1`..`m5`: a colour each (the last is rainbow paint) |
+| Foothold | the **beacon** on the beach by the café: calls a supply pod that comes down by parachute, every 3 days | `held1`..`held3`: a lamp each, and more in every pod; `campaign`: the colonists' flag, a pod every 2 days with something rare in it |
+| Beanopocene | the **tiny world** that floats west of the garage: plant one tiny tree a day (up to 32) and it turns from dusty to green; else spin it | `win`: a tiny town, lit at night; `winCare`: flowers; `wonder`: a tiny wonder |
+
+- **How it arrives:** at once, however much has come: the things stand in their places, one letter tells about all of
+  it (a letter still unread grows), and when the child is out walking and nothing else is going on, the view goes to
+  the most important new thing for under four seconds, with one line ([B] skips). One villager mentions it, once.
+  The places are on the map, marked as today's news until you have been there.
+- **Never twice:** what has come is kept in the island's save (`S.from.got`) and saved together with the letter. Missing,
+  broken or unknown data brings nothing. Checked when the island opens and every 10 seconds while you are there.
+- **Places** are fixed and clear of paths and doors; if something of the child's stands there already (their yard), the
+  nearest clear spot is found once and kept (`S.from.at`). Decorate mode keeps the bed and the tree free.
+- The **passport** counts each of these wins once for its game's skills, and the cabinet in the Game Hall shows how
+  many have come (⭐ 2/5).
+
 **Guest game contract.** A guest game is opened with
 `?profile=<id>&name=<name>&return=<url>&lang=en|no`, and the active profile is also stored in
 `localStorage['couch.profile']` (`{ id, name }`). A guest game should put the profile id in front of
 its own save keys and show a button back to the `return` link.
+
+To tell the island what the child has done, it writes `p.<id>.island.from.<game>` =
+`{ "v": 1, "done": { "<event>": <ms, the first time> } }`: only when it was opened with a profile, each event once,
+never removed, and on load it fills in what its own save shows was done before. Only the guest game writes that key;
+Couch only reads it. The events are listed in `src/core/guestlink.js` (`GUEST_EVENTS`); one that is not listed there is
+left alone.
 
 ## Code layout
 
@@ -1571,6 +1604,7 @@ src/
     profiles.js      solo profiles (storage, picker incl. the start screen's cards), the shared island's
                      join card (JoinPicker) and the guest-game contract
     coop.js          rewards for playing together: coins, badges, decorations, letters (progress.coop)
+    guestlink.js     what the guest games tell the island: the events, reading them, what is new
     voice.js         read-aloud: say(text, speaker), the narrator, voice types or babble (B)
     voices.js        speaker -> voice type table, types, choosing the device's voices per type
     babble.js        WebAudio babble syllables per voice type
@@ -1617,7 +1651,8 @@ src/
                      journal.js: the journal's tabs; passport.js: its Passport tab; coach.js: Coach Bo;
                      arcade.js: the Game Hall's board, sign and Coach's lines; puzzles.js: the puzzle locks
                      and doors and their pace; models10.js: the doors, the lock, the prizes; gfxlook.js: the
-                     graphics looks on the island: glow marks, grade, wind, foam, rim light, contact shading)
+                     graphics looks on the island: glow marks, grade, wind, foam, rim light, contact shading;
+                     worlds.js, emberpup.js, cliffpaint.js, models12.js: things from the guest games)
     arcade/          the Game Hall's classic games: defs.js (the nine), runner.js (one game in its own board
                      view: tutorial, assists, cards, high scores, passport; a scene or over the island),
                      scene.js (a cabinet's scene), scores.js (per child), emblems.js, strings.js, and

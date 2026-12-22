@@ -103,7 +103,7 @@ await test('everything at once: one letter, one look, one line, one villager; an
   assert(await island(page, (I) => I.mode === 'walk' && !I.camView && !I.hud.cinemaOn), 'back to walking, camera free');
   // the letter: short enough to read, its gifts come once
   const text = await island(page, (I, S) => { S.mail.sort((a, b) => (b.id === 'worlds') - (a.id === 'worlds')); I.openLetter(); return document.querySelector('.isl-letter').textContent; });
-  assert(text.length < 620, `letter length ${text.length}`);
+  assert(text.length < 300, `letter length ${text.length}`);
   await sim(page, 0.5); await press(page, 'KeyE'); await sim(page, 0.6);
   const n = await island(page, (I, S) => [S.inv, S.chest].flat().filter((x) => x.id === 'starfruitSeed').reduce((a, x) => a + x.n, 0));
   assert(n === 3, `seeds: ${n}`);

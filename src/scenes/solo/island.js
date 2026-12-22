@@ -2496,7 +2496,7 @@ export class SoloIslandScene extends BaseScene {
     this.hud.setKeys(tFor(this.player?.p, this.mode === 'service' ? 'isl.serve.keys' : this.onPad ? 'isl.keysPad' : 'isl.keys', { bag: this.bagKey() }));
     let prompt = '';
     if (this.mode === 'walk' && ia) prompt = ia.use?.text || '';
-    if (!['fish', 'deco', 'sled', 'sail', 'paint'].includes(this.mode)) this.hud.setPrompt(prompt);
+    if (!['fish', 'deco', 'sled', 'sail', 'paint', 'glimpse'].includes(this.mode)) this.hud.setPrompt(prompt);
     const mb = this.map.mailbox.userData;
     mb.flag.rotation.z = S.mail.length ? 0 : -Math.PI / 2;
     mb.letter.visible = S.mail.length > 0 && this.mode !== 'letter';

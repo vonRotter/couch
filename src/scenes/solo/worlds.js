@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { t } from '../../core/i18n.js';
+import { nameList } from '../../core/coop.js';
+import { say as speak } from '../../core/voice.js';
 import './strings17.js';
 import { fromSave, guestGot, takeGuestNews, GUEST_GAMES, GUEST_EVENTS } from '../../core/guestlink.js';
 import { markA11y } from '../../core/outline.js';
@@ -130,6 +132,9 @@ export class OtherWorlds {
   /** The letter's lines: what came first; a few additions in words, many of them in one line a game. */
   static letterVars(r) {
     const news = Array.isArray(r.news) ? r.news : [], n = news.reduce((a, x) => a + x.events.length, 0), out = [];
+    // a child who has played for months: one sentence for all of it
+    const firsts = news.filter((x) => x.first).map((x) => x.game);
+    if (firsts.length > 2) return { lines: t('wl.all', { list: nameList(firsts.map((g) => t(`wl.s.${g}`))) }) };
     for (const x of news) {
       if (x.first) out.push(t(`wl.g.${x.game}`));
       const own = x.events.filter((e) => !(x.first && x.game === 'starhop' && e === 'pip1'));
@@ -142,7 +147,7 @@ export class OtherWorlds {
   quiet() {
     const h = this.host, P = h.player;
     return h.mode === 'walk' && !!P && !P.air && !h.indoors && (h.hallCam || 0) < 0.05 && !h.isle2?.here() && !h.camView && !h.hud.cinemaOn && !h.dlg && !h.helpEl && !h.panelOpen
-      && !h.launching && !(h.hops?.run && !h.hops.run.done) && !h.emotes?.anyOpen();
+      && !h.launching && !h.toasts?.texts.length && !(h.hops?.run && !h.hops.run.done) && !h.emotes?.anyOpen();
   }
 
   startGlimpse() {
@@ -156,6 +161,7 @@ export class OtherWorlds {
     this.glimpse = { g, t: 0, text: games.length > 1 ? t('wo.more', { text }) : text, first };
     host.mode = 'glimpse';
     host.hud.setCinema(true);
+    host.hud.setPrompt('');
   }
 
   updateMode(mode, inp, panel, dt) {
@@ -175,7 +181,8 @@ export class OtherWorlds {
       host.puffs.burst(top, 0xffffff, { count: 12, speed: 3.5, size: 0.32 });
       host.confetti.burst(top.setY(top.y + 0.6), 0, { count: G.first ? 40 : 22, speed: 5, up: 5, life: 1.5, gravity: -6, colors: [0xffd23f, 0xff7eb6, 0x4cc9f0, 0xffffff] });
       host.game.audio.play(G.first ? 'fanfare' : 'star');
-      host.game.ui.toast(G.text, 3200);
+      host.hud.setPrompt(`${WORLDS[G.g].icon} ${G.text}`); // (not a toast: those wait in line, and this belongs to the picture)
+      speak(G.text, 'narrator');
       if (G.g === 'soulspire') { this.pup.hop = 3; this.pup.wag = 3; this.pup.bark(); }
     }
     if (G.t > GLIMPSE || (G.t > 0.8 && (inp.aPressed || inp.bPressed || inp.cPressed))) this.endGlimpse();
@@ -186,6 +193,7 @@ export class OtherWorlds {
     this.glimpse = null;
     host.camView = null;
     host.hud.setCinema(false);
+    host.hud.setPrompt('');
     if (host.mode === 'glimpse') host.mode = 'walk';
     host.snapCamera?.();
   }
@@ -468,7 +476,7 @@ const TREE_DIRS = (() => {
   const out = [], town = new THREE.Vector3(1, 0.35, 0.55).normalize(), wonder = new THREE.Vector3(-0.55, 0.62, 0.72).normalize();
   for (let i = 0; i < 160; i++) {
     const y = 1 - ((i + 0.5) / 160) * 2, a = i * 2.399963, r = Math.sqrt(1 - y * y), d = new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r);
-    if (landAt(d) > 0.18 && d.angleTo(town) > 0.3 && d.angleTo(wonder) > 0.22) out.push(d);
+    if (landAt(d) > 0.18 && d.angleTo(town) > 0.38 && d.angleTo(wonder) > 0.22) out.push(d);
   }
   // in an order that jumps about, so a few trees are already spread out; the upper half first (that is what you see)
   return out.map((d, i) => [((i * 37) % out.length) + (d.y < -0.1 ? 200 : 0), d]).sort((a, b) => a[0] - b[0]).map((x) => x[1]).slice(0, 32);
@@ -492,8 +500,7 @@ class TinyWorld {
       this.tilt.rotation.z = 0.22;
       this.body = new THREE.Group();
       this.trees = new THREE.InstancedMesh(tinyTreeGeo(), TREE_MAT, TREE_DIRS.length);
-      this.trees.castShadow = true;
-      this.trees.frustumCulled = false;
+      this.trees.boundingSphere = new THREE.Sphere(new THREE.Vector3(), WORLD_R + 0.7); // (skipped when out of view)
       this.body.add(this.globe, this.trees);
       this.tilt.add(this.body);
       this.clouds = makeTinyClouds();

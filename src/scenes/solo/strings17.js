@@ -7,6 +7,8 @@ addStrings({
   en: {
     'isl.from.worlds': 'your friends far away',
     'isl.mail.worlds': 'Dear {name}! News of you travels far. {lines}',
+    'wl.all': 'Your friends out there have sent you {list}. They are all on your map!',
+    'wl.s.soulspire': 'a little Cinderpup', 'wl.s.starhop': 'a star tree', 'wl.s.starlite': 'a pot of paint for the cliff', 'wl.s.foothold': 'a beacon for the beach', 'wl.s.beanopocene': 'a tiny world',
     'wl.g.soulspire': 'A little Cinderpup from Soulspire has followed your trail. It sleeps on warm stones by your cottage.',
     'wl.g.starhop': 'Pip in Starhop sent a glowing seed from planet Bloom. It is planted south of your field.',
     'wl.g.starlite': 'Captain Stella from Starlite threw paint on the grey cliff behind Aunt Hazel\'s. The pot is yours now!',
@@ -62,6 +64,8 @@ addStrings({
   no: {
     'isl.from.worlds': 'vennene dine langt borte',
     'isl.mail.worlds': 'Kjære {name}! Ryktet om deg når langt. {lines}',
+    'wl.all': 'Vennene dine der ute har sendt deg {list}. Alt er på kartet ditt!',
+    'wl.s.soulspire': 'en liten glødevalp', 'wl.s.starhop': 'et stjernetre', 'wl.s.starlite': 'maling til klippen', 'wl.s.foothold': 'et radiofyr til stranda', 'wl.s.beanopocene': 'en bitteliten verden',
     'wl.g.soulspire': 'En liten glødevalp fra Soulspire har fulgt sporene dine. Den sover på varme steiner ved hytta di.',
     'wl.g.starhop': 'Pip i Starhop har sendt et lysende frø fra planeten Blomst. Det er plantet sør for åkeren din.',
     'wl.g.starlite': 'Kaptein Stella fra Starlite kastet maling på den grå klippen bak tante Hassel. Malingsspannet er ditt nå!',
