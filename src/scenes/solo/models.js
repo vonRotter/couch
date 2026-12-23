@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { COLORS, toon, basic, sharedGeo, faceted } from '../../core/palette.js';
 import { makeGrumble } from '../../core/critters.js';
-import { makeGameIcon } from '../hub-icons.js';
 import { CROPS } from './items.js';
 
 // Toon models for the solo island, all built from primitives with the shared toon() materials.
@@ -345,8 +344,7 @@ export function makeCastleGate() {
 
 /**
  * The game hall: an open-fronted arcade. cabs (map.js HALL_CABS): the classic games' cabinets in a row along the
- * back wall (kind 'classic', slimmer, a marquee with the game's emblem) and the guest games' cabinets on the side
- * walls (kind 'guest', the game's 3D icon on top). userData.cabinets = [{ key, x, z, icon }] (the cabinet's local
+ * back wall (slim, a marquee with the game's emblem). userData.cabinets = [{ key, x, z, icon }] (the cabinet's local
  * spot); userData.board: the high-score board on the back wall, over the row (solo/arcade.js draws it).
  * D: the depth (map.js HALL.d). The open front stays at local z 2.5; a deeper hall reaches further back.
  */
@@ -377,42 +375,38 @@ export function makeHall(M, cabs, emblem = null, D = 5) {
   const cabinets = [];
   for (const cb of cabs) {
     const c = new THREE.Group();
-    let ic;
-    if (cb.kind === 'classic') {
-      // a slim upright: body, a tilted screen, the controls, a lit marquee with the game's emblem in front
-      c.add(mesh(box(0.92, 1.9, 0.75), cb.color, 0, 0.95, 0));
-      c.add(mesh(box(0.96, 0.08, 0.79), 0x2b2340, 0, 1.92, 0, false));
-      const scr = mesh(box(0.72, 0.56, 0.06), M.screen, 0, 1.42, 0.36, false);
-      scr.rotation.x = -0.18;
-      c.add(scr);
-      c.add(mesh(box(0.92, 0.16, 0.42), 0x2b2340, 0, 0.98, 0.5));
-      c.add(mesh(cyl(0.035, 0.035, 0.16, 6), COLORS.ink, -0.2, 1.12, 0.52, false), mesh(sph(0.06, 8, 6), cb.accent ?? 0xff5d73, -0.2, 1.22, 0.52, false));
-      c.add(mesh(sph(0.055, 8, 6), 0x3ddc97, 0.1, 1.08, 0.56, false), mesh(sph(0.055, 8, 6), 0xffc93c, 0.27, 1.08, 0.5, false));
-      c.add(mesh(box(0.92, 0.36, 0.2), 0x2b2340, 0, 2.15, 0.22));
-      c.add(mesh(box(0.84, 0.28, 0.04), M.screen, 0, 2.15, 0.33, false));
-      ic = emblem ? emblem(cb.key) : new THREE.Group();
-      ic.scale.setScalar(0.32);
-      ic.position.set(0, 2.06, 0.42);
-    } else {
-      const col = cb.key === 'soulspire' ? 0x4a4458 : cb.key === 'beanopocene' ? 0x5aa84a : [0xff5d73, 0x4cc9f0, 0x3ddc97, 0xffc93c][cb.i % 4]; // Soulspire's in dusky stone, Beanopocene's leaf green
-      c.add(mesh(box(1.3, 2.2, 1.0), col, 0, 1.1, 0));
-      c.add(mesh(box(1.1, 0.8, 0.1), M.screen, 0, 1.6, 0.48, false));
-      c.add(mesh(box(1.3, 0.25, 0.6), 0x2b2340, 0, 1.05, 0.55));
-      c.add(mesh(cyl(0.05, 0.05, 0.2, 6), COLORS.ink, -0.3, 1.25, 0.6, false));
-      c.add(mesh(sph(0.08, 8, 6), 0xff5d73, -0.3, 1.38, 0.6, false));
-      c.add(mesh(sph(0.07, 8, 6), 0x3ddc97, 0.15, 1.2, 0.65, false));
-      c.add(mesh(sph(0.07, 8, 6), 0xffc93c, 0.38, 1.2, 0.65, false));
-      c.add(mesh(box(1.4, 0.4, 1.05), 0x2b2340, 0, 2.35, 0));
-      ic = makeGameIcon(cb.key);
-      ic.scale.setScalar(0.42);
-      ic.position.set(0, 3.0, 0.1);
-    }
+    // a slim upright: body, a tilted screen, the controls, a lit marquee with the game's emblem in front
+    c.add(mesh(box(0.92, 1.9, 0.75), cb.color, 0, 0.95, 0));
+    c.add(mesh(box(0.96, 0.08, 0.79), 0x2b2340, 0, 1.92, 0, false));
+    const scr = mesh(box(0.72, 0.56, 0.06), M.screen, 0, 1.42, 0.36, false);
+    scr.rotation.x = -0.18;
+    c.add(scr);
+    c.add(mesh(box(0.92, 0.16, 0.42), 0x2b2340, 0, 0.98, 0.5));
+    c.add(mesh(cyl(0.035, 0.035, 0.16, 6), COLORS.ink, -0.2, 1.12, 0.52, false), mesh(sph(0.06, 8, 6), cb.accent ?? 0xff5d73, -0.2, 1.22, 0.52, false));
+    c.add(mesh(sph(0.055, 8, 6), 0x3ddc97, 0.1, 1.08, 0.56, false), mesh(sph(0.055, 8, 6), 0xffc93c, 0.27, 1.08, 0.5, false));
+    c.add(mesh(box(0.92, 0.36, 0.2), 0x2b2340, 0, 2.15, 0.22));
+    c.add(mesh(box(0.84, 0.28, 0.04), M.screen, 0, 2.15, 0.33, false));
+    const ic = emblem ? emblem(cb.key) : new THREE.Group();
+    ic.scale.setScalar(0.32);
+    ic.position.set(0, 2.06, 0.42);
     c.add(ic);
     c.userData.icon = ic;
     c.position.set(cb.x, 0.3, cb.z);
     c.rotation.y = cb.rot || 0;
     g.add(c);
-    cabinets.push({ key: cb.key, x: cb.x, z: cb.z, icon: ic, kind: cb.kind });
+    cabinets.push({ key: cb.key, x: cb.x, z: cb.z, icon: ic });
+  }
+  // the side walls (the guest games' cabinets stood here until they got a house): a bench and two framed posters each
+  for (const sx of [-1, 1]) {
+    g.add(mesh(box(0.55, 0.14, 2.2), 0xffc93c, sx * 4.98, 0.78, 0.45), mesh(box(0.1, 0.5, 2.2), 0xffc93c, sx * 5.27, 1.12, 0.45));
+    for (const z of [-0.45, 1.35]) g.add(mesh(box(0.45, 0.42, 0.12), 0x2b2340, sx * 4.98, 0.52, z));
+    [[1.15, sx > 0 ? 'rocks' : 'maze'], [-0.25, sx > 0 ? 'pong' : 'snake']].forEach(([z, key]) => {
+      const p = new THREE.Group(), cb = cabs.find((c) => c.key === key);
+      p.add(mesh(box(1.1, 1.3, 0.06), 0xffc93c, 0, 0, 0, false), mesh(box(0.96, 1.16, 0.06), 0x2b2340, 0, 0, 0.02, false), mesh(box(0.7, 0.16, 0.02), cb?.color ?? 0x4cc9f0, 0, -0.42, 0.06, false));
+      if (emblem) { const e = emblem(key); e.scale.setScalar(0.42); e.position.set(0, -0.02, 0.1); p.add(e); }
+      p.position.set(sx * 5.3, 2.3, z); p.rotation.y = -sx * Math.PI / 2;
+      g.add(p);
+    });
   }
   // the high-score board over the row of classic cabinets (a canvas: solo/arcade.js)
   const bw = 9.9, bh = 0.95;

@@ -238,7 +238,7 @@ export class TodayBoard {
     if (sur === 'merchant') {
       const list = (host.surprise?.pickWares(day) || []).map(([id]) => `@${host.surprise.itemKey(id)}`);
       C.push({ kind: 'visitor', pri: 8, icon: '🛍️', keys: letter === 'merchant' ? ['td.sur.merchant.letter'] : [1, 2, 3].map((i) => `td.sur.merchant.${i}`), v: { list }, x: 25.1, z: -6.8 });
-    } else if (sur === 'balloon') C.push({ kind: 'visitor', pri: 8, icon: '🎈', keys: letter === 'balloon' ? ['td.sur.balloon.letter'] : [1, 2, 3].map((i) => `td.sur.balloon.${i}`), x: 22.2, z: 7.6 });
+    } else if (sur === 'balloon') C.push({ kind: 'visitor', pri: 8, icon: '🎈', keys: letter === 'balloon' ? ['td.sur.balloon.letter'] : [1, 2, 3].map((i) => `td.sur.balloon.${i}`), x: 36.4, z: 5.4 });
     else if (sur === 'bottle') C.push({ kind: 'changed', pri: 7, icon: '🍾', keys: [1, 2, 3].map((i) => `td.sur.bottle.${i}`) });
     else if (sur === 'meteor') C.push({ kind: 'rumor', pri: 7, icon: '🌠', keys: [1, 2, 3].map((i) => `td.sur.meteor.${i}`) });
     // the rare events, the villagers' dramas and projects, the robot (their own modules)

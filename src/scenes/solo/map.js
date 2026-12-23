@@ -12,6 +12,7 @@ import {
 import { isle2Height, ISLE2_SPOTS } from './isle2geo.js';
 import { makeGarage } from './models5.js';
 import { POND, inKeepClear, CLIFF_WALLS, WALL_R, PUZZLE_DOORS } from './hopdata.js';
+import { makeGuestHouse } from './guesthouse.js';
 import { makeSchool } from './school.js';
 import { makeFerry } from '../ferry-model.js';
 import { ARCADE } from '../arcade/defs.js';
@@ -57,16 +58,20 @@ export const STORE = { x: 12, z: -16.4 };
 export const HALL = { x: 27, z: -15, d: 6.2, cz: -0.6 };
 export const PAD = { x: 40, z: -16 };
 /**
- * The Game Hall's cabinets (hall-local): the nine classic games in a row along the back wall (scenes/arcade), the
- * guest games on the side walls, facing in: three slots a side (z 1.85, 0.45 and -0.95). door: where you stand to play; face: from the cabinet toward you.
+ * The Game Hall's cabinets (hall-local): the nine classic games in a row along the back wall (scenes/arcade).
+ * door: where you stand to play; face: from the cabinet toward you.
  */
-const GUEST_SLOTS = { tachyon: [-1, 0.45], starlite: [-1, 1.85], foothold: [1, 0.45], starhop: [1, 1.85], soulspire: [1, -0.95], beanopocene: [-1, -0.95] };
-export const HALL_CABS = [
-  ...ARCADE.map((g, i) => ({ key: g.key, kind: 'classic', color: g.color, accent: g.accent, i, x: -4.4 + i * 1.1, z: -3.15, rot: 0, door: { x: -4.4 + i * 1.1, z: -2.05 }, face: { x: 0, z: 1 } })),
-  ...Object.entries(GUEST_SLOTS).map(([key, [sx, z]], i) => {
-    return { key, kind: 'guest', i, x: sx * 4.72, z, rot: -sx * Math.PI / 2, door: { x: sx * 3.6, z }, face: { x: -sx, z: 0 } };
-  }),
-];
+export const HALL_CABS = ARCADE.map((g, i) => ({ key: g.key, color: g.color, accent: g.accent, i, x: -4.4 + i * 1.1, z: -3.15, rot: 0, door: { x: -4.4 + i * 1.1, z: -2.05 }, face: { x: 0, z: 1 } }));
+// The Guest House (guesthouse.js), between the square and the road south of the museum: w wide, d deep, its open front
+// to the south. Every guest game has a door of its own on the back wall (house-local, like the cabinets above).
+export const GUESTHOUSE = { x: 22, z: 7.5, w: 14.2, d: 5.2 }; // (low and shallow: from the museum's door you still see the museum over it)
+export const GUEST_DOORS = ['starlite', 'beanopocene', 'foothold', 'soulspire', 'starhop', 'tachyon', 'tenning'].map((key, i) => {
+  const x = (i - 3) * 1.9, z = -GUESTHOUSE.d / 2;
+  return { key, x, z, rot: 0, door: { x, z: z + 1.25 }, face: { x: 0, z: 1 } };
+});
+// where the guest games' cabinets stood in the Game Hall until they got a house: the random trees still keep clear of
+// these (buildNature), so every other tree on the island stays where it was
+const OLD_GUEST_AT = [[-1, 0.45], [-1, 1.85], [1, 0.45], [1, 1.85], [1, -0.95], [-1, -0.95]].map(([s, z]) => ({ x: HALL.x + s * 4.72, z: HALL.z + z, r: 5.5 }));
 export const BRIDGE = { x: -24.2, z: -19, len: 11.5 };
 export const ROCKFALL = { x: 26, z: -32.4 };
 export const PIER = { x: 4, z0: 40.5, len: 19 };
@@ -92,11 +97,16 @@ export const PLACES = [
   { id: 'garage', key: 'breach', x: 46, z: 3.2, door: { x: 46, z: 6.8 } }, // Bean Brigade's mech garage on the east hill
   // the school house on the meadow south-west of the square: its door opens the learning games' picker (school.js)
   { id: 'school', key: 'school', school: true, x: -1.5, z: 16.2, door: { x: -1.5, z: 19.6 } },
-  // the game hall's cabinets: the nine classic games (arcade: scenes/arcade) and the guest games (their ids
-  // stay the game names: saves remember the last place)
+  // the Game Hall's cabinets: the nine classic games (arcade: scenes/arcade), and the Guest House's doors: the guest
+  // games (their ids are the game names: saves remember the last place). cabinet: one of several side by side in a
+  // building (room: which one)
   ...HALL_CABS.map((cb, i) => ({
-    id: cb.kind === 'guest' ? cb.key : `arc-${cb.key}`, key: cb.key, ...(cb.kind === 'guest' ? { guest: cb.key } : { arcade: true }),
+    id: `arc-${cb.key}`, key: cb.key, arcade: true, room: 'hall',
     x: HALL.x + cb.x, z: HALL.z + cb.z, door: { x: HALL.x + cb.door.x, z: HALL.z + cb.door.z }, face: cb.face, cabinet: i,
+  })),
+  ...GUEST_DOORS.map((q, i) => ({
+    id: q.key, key: q.key, guest: q.key, room: 'guesthouse',
+    x: GUESTHOUSE.x + q.x, z: GUESTHOUSE.z + q.z, door: { x: GUESTHOUSE.x + q.door.x, z: GUESTHOUSE.z + q.door.z }, face: q.face, cabinet: i,
   })),
 ];
 
@@ -845,9 +855,20 @@ export class IslandMap {
     this.boxObs(HALL.x, HALL.z + 2.5 - HALL.d, 5.7, 0.2, { top: 4.0 }); // (as thick as the wall)
     for (const sx of [-1, 1]) this.boxObs(HALL.x + sx * 5.5, HALL.z + HALL.cz, 0.2, HALL.d / 2 + 0.2, { top: 4.0 }); // (as thick as the wall)
     this.boxObs(HALL.x, HALL.z - 3.15, 4.95, 0.42); // the row of classic cabinets
-    for (const c of hall.userData.cabinets) if (c.kind === 'guest') this.boxObs(HALL.x + c.x, HALL.z + c.z, 0.55, 0.68);
+    for (const sx of [-1, 1]) this.boxObs(HALL.x + sx * 4.98, HALL.z + 0.45, 0.32, 1.15); // the benches on the side walls
     this.lamp(HALL.x - 6.6, HALL.z + 3.2);
     this.lamp(HALL.x + 5.6, HALL.z + 3.4); // (not closing the gap between the hall and the crates up to its roof)
+    // the Guest House: a door for each guest game
+    const GH = GUESTHOUSE, gy = heightAt(GH.x, GH.z), guests = makeGuestHouse(M, GH, GUEST_DOORS);
+    this.put(guests.props, GH.x, GH.z, 0, gy);
+    this.live(guests.live, GH.x, GH.z, 0, gy);
+    this.guesthouse = guests.live;
+    guests.live.userData.sign();
+    this.boxObs(GH.x, GH.z - GH.d / 2 - 0.02, GH.w / 2 + 0.2, 0.34); // the back wall and the doors' frames
+    for (const s of [-1, 1]) this.boxObs(GH.x + s * (GH.w / 2 + 0.05), GH.z - 0.1, 0.2, GH.d / 2 + 0.2);
+    this.boxObs(GH.x - GH.w / 2 + 0.62, GH.z + 1.1, 0.36, 0.85); // the bags
+    this.boxObs(GH.x + GH.w / 2 - 0.7, GH.z + 1.0, 0.43, 1.08); // the desk
+    for (const s of [-1, 1]) this.circObs(GH.x + s * (GH.w / 2 - 1.2), GH.z + GH.d / 2 + 0.75, 0.4);
     // Pip's launch pad
     const pad = makeLaunchPad();
     this.live(pad, PAD.x, PAD.z, 0, heightAt(PAD.x, PAD.z));
@@ -1099,7 +1120,7 @@ export class IslandMap {
       { x: HOME.x, z: HOME.z + 2, r: 7 }, { x: FIELD.x0 + 5, z: FIELD.z0 + 3.75, r: 8 }, { x: PLAZA.x, z: PLAZA.z, r: PLAZA.r + 2 },
       { x: STORE.x, z: STORE.z, r: 6.5 }, { x: HALL.x, z: HALL.z, r: 8 }, { x: PAD.x, z: PAD.z, r: 5 }, { x: HAZEL_HOME.x + 2, z: HAZEL_HOME.z + 1, r: 7.5 },
       { x: 8, z: -25.5, r: 5 }, { x: -14, z: 7, r: 8 }, { x: -10, z: 38, r: 6 },
-      ...this.places.map((p) => ({ x: p.x, z: p.z, r: 5.5 })),
+      ...this.places.filter((p) => !p.guest).map((p) => ({ x: p.x, z: p.z, r: 5.5 })), ...OLD_GUEST_AT,
       ...this.places.filter((p) => p.school).map((p) => ({ x: p.door.x, z: p.door.z + 3, r: 4 })), // a clear view of the school's door
     ];
     const ok = (x, z, pad = 0) => {

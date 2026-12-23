@@ -3,7 +3,7 @@ import { t, tFor, addStrings } from '../../core/i18n.js';
 import { esc } from '../../core/ui.js';
 import { say as speak } from '../../core/voice.js';
 import { dayKey, weekIndex } from './calendar.js';
-import { heightAt, groundColor, inUpperWater, SEA_Y, HOME, STORE, CAFE, MUSEUM, HALL, MAILBOX, PIER, PLAZA, FERRY, DIVE_BOAT, CRAB_COVE, FIELD, GREEN, GREENHOUSE, HOME_DOORS, HAZEL_HOME, DEN, BRIDGE } from './map.js';
+import { heightAt, groundColor, inUpperWater, SEA_Y, HOME, STORE, CAFE, MUSEUM, HALL, GUESTHOUSE, MAILBOX, PIER, PLAZA, FERRY, DIVE_BOAT, CRAB_COVE, FIELD, GREEN, GREENHOUSE, HOME_DOORS, HAZEL_HOME, DEN, BRIDGE } from './map.js';
 import { ISLE2, ISLE2_DOCK, HUT, POOLS, PALMS, BERRIES, DIGS, COVE, isle2Height } from './isle2geo.js';
 import { TRAILS } from './hopdata.js';
 import { PILE, KITE, LEAF_PILES } from './games.js';
@@ -253,9 +253,11 @@ export class IslandAtlas {
         add({ key: `place:${pl.id}`, kind: 'game', icon: PLACE_ICON[pl.id] || '🎮', name: t(`game.${pl.key}`), x: pl.x, z: pl.z, tx: pl.door.x, tz: pl.door.z,
           isNew: open && !visited(pl.id), locked: !open, sub: !open ? t(`isl.locked.${pl.lock}`) : !visited(pl.id) ? t('map.new') : host.placeInfo(pl) });
       }
-      const cabs = host.map.places.filter((p) => p.cabinet !== undefined);
-      add({ key: 'place:hall', kind: 'game', icon: '🕹️', name: t('isl.hall'), x: HALL.x, z: HALL.z, tx: HALL.x, tz: HALL.z + 1.6, isNew: cabs.some((p) => !visited(p.id)),
-        sub: cabs.map((p) => t(`game.${p.key}`)).join(', ') });
+      for (const [room, icon, B, tz] of [['hall', '🕹️', HALL, 1.6], ['guesthouse', '🚪', GUESTHOUSE, 1.6]]) {
+        const cabs = host.map.places.filter((p) => p.room === room);
+        add({ key: `place:${room}`, kind: 'game', icon, name: t(`isl.${room}`), x: B.x, z: B.z, tx: B.x, tz: B.z + tz, isNew: cabs.some((p) => !visited(p.id)),
+          sub: cabs.map((p) => t(`game.${p.key}`)).join(', ') });
+      }
       // the island's mini-games and the hop trails
       add({ key: 'game:stones', kind: 'game', icon: '🪨', name: t('map.stones'), x: PILE.x, z: PILE.z });
       add({ key: 'game:kite', kind: 'game', icon: '🪁', name: t('map.kite'), x: KITE.x, z: KITE.z + 0.6 });

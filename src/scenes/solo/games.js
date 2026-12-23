@@ -23,8 +23,9 @@ import { makeBush } from '../../core/world.js';
 export const PILE = { x: 25.6, z: 40.2, face: { x: 0.35, z: 1 } }; // skipping stones (throw toward the sea)
 export const KITE = { x: 13.4, z: -25.6 }; // the kite stand on kite hill
 const HIDE = [[51.8, -7.6], [53.4, -11.6], [48.6, -13.6], [44.8, -9.4], [51.2, -13.0], [43.2, -12.6]]; // bushes at the meadow
-export const LEAF_PILES = [[-3.7, -13.4], [2.5, -11.6], [16.4, 4.2], [6.2, 15.2], [26.4, 12.0], [-6.2, 16.4], [36.6, -6.2], [30.4, -6.8]];
-const ARENA = { x0: 15.5, x1: 22.5, them: 1.9, fort: 2.9, me: 9.4, myFort: 8.4 }; // the snowball fight, south of the square
+export const LEAF_PILES = [[-3.7, -13.4], [2.5, -11.6], [13.4, 5.6], [6.2, 15.2], [26.4, 12.0], [-6.2, 16.4], [36.6, -6.2], [30.4, -6.8]];
+const ARENA = { x0: 21.6, x1: 27.6, them: 20.9, fort: 21.9, me: 28.4, myFort: 27.4 }; // the snowball fight, on the meadow south of the road
+const ARENA_X = (ARENA.x0 + ARENA.x1) / 2;
 const SKIP_SWEET = [0.72, 0.9];
 /** The green part of the skipping meter: wider with forgiving timing ("Help me play"), around the same middle. */
 const sweetFor = (p) => { const k = timingScale(p), mid = 0.81, h = 0.09 * k; return [mid - h, Math.min(0.99, mid + h)]; };
@@ -92,8 +93,8 @@ export class IslandGames {
     });
     // winter snow forts for the snowball fight
     this.forts = [makeSnowFort(2.4), makeSnowFort(2.4)];
-    this.forts[0].position.set((ARENA.x0 + ARENA.x1) / 2, heightAt(19, ARENA.fort), ARENA.fort);
-    this.forts[1].position.set((ARENA.x0 + ARENA.x1) / 2, heightAt(19, ARENA.myFort), ARENA.myFort);
+    this.forts[0].position.set(ARENA_X, heightAt(ARENA_X, ARENA.fort), ARENA.fort);
+    this.forts[1].position.set(ARENA_X, heightAt(ARENA_X, ARENA.myFort), ARENA.myFort);
     for (const f of this.forts) { f.visible = false; this.group.add(f); }
     this.balls = [];
     this.ripples = []; // skipping stones: ripple rings and floating counts
@@ -400,8 +401,8 @@ export class IslandGames {
     const host = this.host, P = host.player, n = host.npc('pip');
     n.busy = true; n.route = []; n.talking = false;
     host.puffs.burst(new THREE.Vector3(n.x, n.y + 0.6, n.z), 0xffffff, { count: 10, speed: 3, size: 0.35 });
-    n.x = 19; n.z = ARENA.them;
-    P.x = 19; P.z = ARENA.me; P.fx = 0; P.fz = -1;
+    n.x = ARENA_X; n.z = ARENA.them;
+    P.x = ARENA_X; P.z = ARENA.me; P.fx = 0; P.fz = -1;
     P.ch.face(0, -1);
     host.groundCheck(P, host.walkState);
     this.snow = { t: 40, me: 0, them: 0, n, next: 2.5, dir: 1, cool: 0, done: false };

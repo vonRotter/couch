@@ -1,5 +1,5 @@
 // The Game Hall (src/scenes/solo/arcade.js, map.js HALL_CABS, models.js makeHall): the row of nine classic cabinets
-// and the six guest cabinets, the nearest cabinet is the one you use, Coach Bo's line at a cabinet the first time,
+// (the guest games live in the Guest House: guesthouse.test.mjs), the nearest cabinet is the one you use, Coach Bo's line at a cabinet the first time,
 // the high-score board and the front sign, Coach's "Which arcade game?", and the passport's new genre, skill and trials.
 import { open, close, startIsland, island, sim, test, assert, done, press, dismiss, shot } from '../lively/helper.mjs';
 import { D0 } from './arcade.mjs';
@@ -10,14 +10,14 @@ await dismiss(page);
 
 const KEYS = ['snake', 'blocks', 'maze', 'crates', 'simon', 'lights', 'bonk', 'pong', 'rocks'];
 
-await test('the hall has the nine classic cabinets in a row and the six guest games on the side walls', async () => {
+await test('the hall has the nine classic cabinets in a row, and only those', async () => {
   const r = await island(page, (I) => {
-    const cabs = I.map.places.filter((p) => p.cabinet !== undefined);
+    const cabs = I.map.places.filter((p) => p.room === 'hall');
     return { n: cabs.length, classic: cabs.filter((p) => p.arcade).map((p) => p.key), guests: cabs.filter((p) => p.guest).map((p) => p.id), models: I.map.hall.userData.cabinets.length };
   });
-  assert(r.n === 15 && r.models === 15, JSON.stringify(r));
+  assert(r.n === 9 && r.models === 9, JSON.stringify(r));
   assert(r.classic.join() === KEYS.join(), r.classic.join());
-  assert(r.guests.join() === 'tachyon,starlite,foothold,starhop,soulspire,beanopocene', 'the guest games keep their ids');
+  assert(!r.guests.length, r.guests.join());
 });
 
 await test('standing at a cabinet uses that one (the nearest), with its name and best on its sign', async () => {

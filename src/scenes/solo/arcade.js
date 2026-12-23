@@ -136,6 +136,7 @@ export class HallArcade {
 
   /** Once a second: the sign turns to the next game now and then; Coach's line at a classic cabinet the first time. */
   tick() {
+    this.host.map.guesthouse?.userData.sign(); // (its name, in the language now)
     if (++this.signT >= 4) { this.signT = 0; this.sign++; this.drawSign(); }
     const host = this.host, P = host.player;
     if (!P || host.mode !== 'walk') return;

@@ -177,7 +177,7 @@ await test('Hoot\'s surprise party: one thing a day; Hoot notices you unless you
   const D = await island(page, (I, S) => S.village.drama);
   assert(D.delivered && D.got.length === 3, JSON.stringify(D));
   await day(4);
-  await island(page, (I) => { I.player.x = 23.0; I.player.z = 5.6; I.groundCheck(I.player, I.walkState); });
+  await island(page, (I) => { I.player.x = 32.2; I.player.z = 0.2; I.groundCheck(I.player, I.walkState); });
   await sim(page, 0.6);
   const lines = await island(page, (I) => (I.mode === 'dialog' ? I.dlg.lines.map((l) => l.key) : null));
   await shot(page, 'lba2-social-party');

@@ -31,7 +31,7 @@ import { thumb } from './thumbs.js';
 import { Fishing } from './fishing.js';
 import { Cafe } from './cafe.js';
 import { DiveScene } from './dive.js';
-import { IslandMap, heightAt, slopeAt, riverDist, SEA_Y, DIVE_BOAT, CAFE, HOME, FIELD, BIN, MAILBOX, STORE, HALL, BRIDGE, ROCKFALL, BRANCHES, FINDS, PLACES, SPREAD, FERRY } from './map.js';
+import { IslandMap, heightAt, slopeAt, riverDist, SEA_Y, DIVE_BOAT, CAFE, HOME, FIELD, BIN, MAILBOX, STORE, HALL, GUESTHOUSE, BRIDGE, ROCKFALL, BRANCHES, FINDS, PLACES, SPREAD, FERRY } from './map.js';
 import { POND } from './hopdata.js';
 import './strings12.js';
 import { Farm, tileAt, tileCenter, stageOf, minutesLeft, FIELDS, cropNight } from './farm.js';
@@ -81,6 +81,7 @@ import { IslandAtlas } from './atlas.js';
 import { PassportBook } from './passport.js';
 import { Coach } from './coach.js';
 import { syncProfile } from '../../core/passport.js';
+import { OUTSIDE } from '../../core/guestlink.js';
 import { IslandLook } from './gfxlook.js';
 
 // The solo island: a little farming town that is also the menu to the solo games.
@@ -92,7 +93,12 @@ import { IslandLook } from './gfxlook.js';
 const SPEED = 6.2;
 const PR = 0.42;
 const CAM_UP = 14.8, CAM_BACK = 13; // a little higher up (a more top-down view) and never closer than before (12.5 / 13)
-const HALL_UP = 5.6, HALL_BACK = 7.6, HALL_LOOK = 1.6; // inside the Game Hall: lower and closer, so the cabinets' emblems read (the roof hides)
+const HALL_UP = 5.6, HALL_BACK = 7.6, HALL_LOOK = 1.6; // inside the Game Hall or the Guest House: lower and closer, so the cabinets' emblems and the doors' views read (the roof hides)
+// the open-fronted buildings you walk into without a door: their floor, and where the name floats
+const ROOMS = [
+  { id: 'hall', name: 'isl.hall', x: HALL.x, z: HALL.z, hw: 5.4, z0: HALL.z + 2.6 - HALL.d, z1: HALL.z + 2.6, tag: [5.6, 2.8] },
+  { id: 'guesthouse', name: 'isl.guesthouse', x: GUESTHOUSE.x, z: GUESTHOUSE.z, hw: GUESTHOUSE.w / 2, z0: GUESTHOUSE.z - GUESTHOUSE.d / 2, z1: GUESTHOUSE.z + GUESTHOUSE.d / 2 + 0.1, tag: null }, // (its name is on its sign)
+];
 // the menu ([MENU]: Esc or Start, Q too): keep playing, the other ways to play, and the settings a gamepad has no key for
 // 'island' is "Play together" (the shared island, like the Party Pier ferry); the story is a place there now
 const MENU = ['resume', 'deco', 'island', 'solo', 'assist', 'voice', 'chars', 'sound', 'music', 'amb', 'lang', 'help']; // assist: Help me play // (sound: M is the map here)
@@ -106,7 +112,7 @@ const BRANCH_RESPAWN = 15 * MIN;
 const NPC_SPEED = 2.6;
 const TALK_R = 2.0;
 const DOOR_R = 1.9;
-const CAB_R = 1.2; // a Game Hall cabinet (the nearest one: they stand 1.1 apart)
+const CAB_R = 1.2; // a Game Hall cabinet or a Guest House door (the nearest one: the cabinets stand 1.1 apart)
 // The solo island's buttons: [A] jumps, [B] is the one "use" button (tools, talking, picking up, going in),
 // [C] is back in panels. Keyboard: Space / E / Q, Esc opens the menu (Q too), Tab the bag, F the journal, 1-9 the
 // hotbar. Gamepad (padLayout 'island', input.js): A jumps, X uses, B is back (it never picks), Start opens
@@ -369,8 +375,7 @@ export class SoloIslandScene extends BaseScene {
       return { pl, el, pos: new THREE.Vector3(pl.door.x, heightAt(pl.door.x, pl.door.z) + (pl.cabinet !== undefined ? 3.8 : 2.6), pl.door.z) };
     });
     this.markEl = this.game.ui.label('label isl-mark');
-    this.hallTag = this.game.ui.label('label isl-tag');
-    this.hallPos = new THREE.Vector3(HALL.x, 5.6, HALL.z + 2.8);
+    this.roomTags = ROOMS.filter((R) => R.tag).map((R) => ({ R, el: this.game.ui.label('label isl-tag'), pos: new THREE.Vector3(R.x, heightAt(R.x, R.z) + R.tag[0], R.z + R.tag[1]) }));
   }
 
   /** Picture of a sea thing or dish (rendered once). */
@@ -1234,6 +1239,7 @@ export class SoloIslandScene extends BaseScene {
 
   placeInfo(pl) {
     const p = this.game.roster.progress;
+    if (OUTSIDE[pl.guest]) return t('isl.guestOut');
     if (pl.guest) return t('isl.guest') + this.worlds.cabinetInfo(pl.guest);
     if (pl.arcade) return this.arcade.info(pl.key); // a classic game's cabinet: your best (solo/arcade.js)
     switch (pl.key) {
@@ -1297,7 +1303,7 @@ export class SoloIslandScene extends BaseScene {
       if (!out.a) out.a = { text: '', fn: () => this.doTool(held?.id, null) };
       return out;
     }
-    // game places (the nearest: the Game Hall's cabinets stand side by side)
+    // game places (the nearest: the Game Hall's cabinets and the Guest House's doors stand side by side)
     let door = null, nd = Infinity;
     for (const pl of this.map.places) {
       if (pl.id === 'burrow' && !S.unlocks.burrow) continue;
@@ -2373,15 +2379,18 @@ export class SoloIslandScene extends BaseScene {
     if (P) {
       const k = dt ? Math.min(1, dt * 4) : 1;
       const ox = this.camOffset?.x || 0, oz = this.camOffset?.z || 0; // photo mode slides the view (same distance)
-      // inside the Game Hall (on its floor, not up on the roof): ease to the low, close view
-      const inHall = this.mode === 'walk' && Math.abs(P.x - HALL.x) < 5.4 && P.z - HALL.z > 2.6 - HALL.d && P.z - HALL.z < 2.6 && (P.fy ?? P.y) < 1.2;
-      const want = inHall ? 1 : 0, was = this.hallCam || 0;
+      // inside the Game Hall or the Guest House (on the floor, not up on the roof): ease to the low, close view
+      const room = this.mode === 'walk' && (P.fy ?? P.y) - heightAt(P.x, P.z) < 1.2 ? ROOMS.find((R) => Math.abs(P.x - R.x) < R.hw && P.z > R.z0 && P.z < R.z1) : null;
+      if (room) this.room = room.id; // (kept while the view eases out again)
+      const want = room ? 1 : 0, was = this.hallCam || 0;
       this.hallCam = dt ? was + (want - was) * Math.min(1, dt * 3) : want;
-      // in the hall the cabinet's name tag floats where toasts show: toasts go up under the clock instead (hud.js)
+      // in there the cabinet's name tag floats where toasts show: toasts go up under the clock instead (hud.js)
       this.game.ui.toastEl?.classList.toggle('isl-toasts-high', this.hallCam > 0.5);
       const h = this.hallCam, up = CAM_UP + (HALL_UP - CAM_UP) * h, back = CAM_BACK + (HALL_BACK - CAM_BACK) * h;
-      const roof = this.map.hall?.userData.roof;
-      if (roof && roof[0].visible !== h < 0.5) for (const r of roof) r.visible = h < 0.5;
+      for (const R of ROOMS) {
+        const roof = this.map[R.id]?.userData.roof, on = h < 0.5 || this.room !== R.id;
+        if (roof && roof[0].visible !== on) for (const r of roof) r.visible = on;
+      }
       this.camTarget.lerp(new THREE.Vector3(P.x + ox, P.y, P.z + oz), k);
       this.camPos.lerp(new THREE.Vector3(P.x + ox, P.y + up, P.z + oz + back), k);
     }
@@ -2399,15 +2408,16 @@ export class SoloIslandScene extends BaseScene {
     const P = W && W.fy > this.map.floorAt(W.x, W.z, this.save.unlocks.bridge) + 1.0 ? null : W;
     const S = this.save;
     const cam = this.camera;
-    // arcade cabinets: only the nearest one gets a label, else the hall's own name
+    // cabinets and the Guest House's doors: only the nearest one gets a label, else the building's own name
     let cab = null, cd = 3.2;
-    for (const tg of this.placeTags) if (tg.pl.cabinet !== undefined && P) { const d = Math.hypot(P.x - tg.pl.door.x, P.z - tg.pl.door.z); if (d < cd) { cd = d; cab = tg; } }
-    const hallVis = P && !cab && Math.hypot(P.x - HALL.x, P.z - HALL.z) < 12;
-    if (hallVis) {
-      const html = esc(t('isl.hall'));
-      if (this.hallTag.innerHTML !== html) this.hallTag.innerHTML = html;
-      this.game.ui.place(this.hallTag, this.hallPos, cam);
-    } else this.hallTag.style.display = 'none';
+    for (const tg of this.placeTags) if (tg.pl.cabinet !== undefined && P && P.z > tg.pl.z) { // (not through the back wall)
+      const d = Math.hypot(P.x - tg.pl.door.x, P.z - tg.pl.door.z); if (d < cd) { cd = d; cab = tg; } }
+    for (const { R, el, pos } of this.roomTags) {
+      if (!P || cab?.pl.room === R.id || Math.hypot(P.x - R.x, P.z - R.z) >= 12) { el.style.display = 'none'; continue; }
+      const html = esc(t(R.name));
+      if (el.innerHTML !== html) el.innerHTML = html;
+      this.game.ui.place(el, pos, cam);
+    }
     const signRects = []; // place signs on screen, so the "!" marker can keep off them
     for (const tg of this.placeTags) {
       const pl = tg.pl;

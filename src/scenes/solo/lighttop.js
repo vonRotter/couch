@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { t, tFor } from '../../core/i18n.js';
 import { esc } from '../../core/ui.js';
 import { hourOf } from './save.js';
-import { PLACES, HOME, FIELD, MUSEUM, PLAZA, HALL, CAFE, PAD, heightAt } from './map.js';
+import { PLACES, HOME, FIELD, MUSEUM, PLAZA, HALL, GUESTHOUSE, CAFE, PAD, heightAt } from './map.js';
 import { STAIRS } from './story.js';
 
 // The lighthouse top (milestone B4), open after the Lamp Festival: climb the stairs door on the tower's
@@ -92,7 +92,7 @@ export class LightTop {
     const poi = (key, x, z, y = 3, far = false) => ({ key, pos: new THREE.Vector3(x, heightAt(x, z) + y, z), far });
     this.pois = [
       poi('story.poi.home', HOME.x, HOME.z, 4.5), poi('story.poi.farm', FIELD.x0 + 5, FIELD.z0 + 3.7, 1.5), poi('isl.museum.title', MUSEUM.x, MUSEUM.z, 5.5),
-      poi('story.poi.square', PLAZA.x, PLAZA.z, 3), poi('isl.hall', HALL.x, HALL.z, 6), poi('story.poi.cafe', CAFE.x, CAFE.z, 4), poi('story.poi.pad', PAD.x, PAD.z, 4),
+      poi('story.poi.square', PLAZA.x, PLAZA.z, 3), poi('isl.hall', HALL.x, HALL.z, 6), poi('isl.guesthouse', GUESTHOUSE.x, GUESTHOUSE.z, 6), poi('story.poi.cafe', CAFE.x, CAFE.z, 4), poi('story.poi.pad', PAD.x, PAD.z, 4),
       poi('game.adventure', P.ship.x, P.ship.z, 7), poi('game.duckhunt', P.tent.x, P.tent.z, 6), poi('game.platformer', P.balloon.x, P.balloon.z, 8),
       poi('game.castle', P.castle.x, P.castle.z, 8), poi('game.breach', P.garage.x, P.garage.z, 6), poi('game.keepsolo', P.keep.x, P.keep.z, 9), poi('game.cave', P.mine.x, P.mine.z, 5), poi('story.poi.meadow', 47, -11, 2),
       poi('story.poi.isle', 0, 190, 3, true),

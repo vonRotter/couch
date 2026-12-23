@@ -742,7 +742,23 @@ with a trial open).
   later) without a bump, a Crate Shove level (4 or later) without undo, a tune of 8 and of 12 notes in Echo
   Bells, a 5 x 5 Sleepy Lanterns square in par, a whole wall in Brick Bonk, beating Pip at Paddle Pals and two
   waves in Rock Patrol. Coach's suggested order now has the classics in it (GENRES.md).
-- The guest games' four cabinets moved to the hall's side walls, two a side (same place ids: saves keep them).
+- The guest games have a house of their own now (next section); the hall's side walls have benches and posters.
+
+## The Guest House
+
+Games that are not part of Couch have a door each in **the Guest House**, between the square and the road south of the
+museum (`src/scenes/solo/guesthouse.js`; its place and its doors: `GUESTHOUSE` and `GUEST_DOORS` in `map.js`). The Game
+Hall keeps the nine small games. Every door is painted with a bit of the world behind it (drawn by code, `VIEW`), has
+the game's figure on a shelf over it and a mat in front, and works like a cabinet: the nearest one is the one you use,
+and inside the camera eases low and close while the roof (and the snow on it) hides. A new guest game needs a line in
+`GUEST_DOORS`, a `LOOK` and a `VIEW` in guesthouse.js, an icon (`hub-icons.js`), a name (`i18n.js`), and a line in the
+passport (`core/passport.js`). The place ids are the games' names, as they always were: saves keep them.
+
+**Games by other makers** (`OUTSIDE` in `core/guestlink.js`; the first is Tenning, a racer round a tiny Norway, linked
+with its maker's permission) open inside `visit.html` (`src/visit.js`): their own page in a frame, under a bar that
+leads back to the island (its button, or Select held on a controller). They get no profile, no name, and no referrer,
+cannot lead the page away, and tell the island nothing, so their door promises no prize. Only games in the list can be
+opened that way. Tests: `tests/arcade/guesthouse.test.mjs`.
 
 ## Learning games (LÆRING)
 
@@ -816,8 +832,8 @@ night match yours and crops grow while you are away.
 - **Places:** the School House (learning games), the Party Pier (the ferry to play together), Lighthouse Caves (the lighthouse), The Secret of Pudding Island (the pirate ship at
   the dock), Laser Ducks (the fairground tent), Bean Brigade (the mech garage on the east hill),
   Sky Hop (the hot-air balloon on kite hill) and the
-  Game Hall with the nine classic arcade games in a row (see *The Game Hall's classic games* above) and
-  cabinets for the guest games on its side walls (Tachyon, Starlite, Foothold, Starhop). Repair the
+  Game Hall with the nine classic arcade games in a row (see *The Game Hall's classic games* above), and the
+  Guest House with a door for each guest game (see *The Guest House* above). Repair the
   bridge with 10 wood to reach Knights & Builders: The Golden Bean and Pillow Keep Solo (the keep
   tower; its sign shows the best hero or the deepest Deep Keep floor); trade Keeper Bram
   a carrot for the Zip-Zap's rock buster and clear the rockfall to open Crystal Caves; give Mumble the grumble three
@@ -1176,8 +1192,8 @@ night match yours and crops grow while you are away.
   shower** at night (20-24, not on rainy days): star bits fall near you, catch them, two at once if you
   jump and catch one in the air; **Marlo the traveling merchant** by the square (9-18) with three odd
   things a day (mystery seeds, a single sock, a golden acorn, moon cheese, a rubber duck pond, a cloud in a
-  jar, a music box, a jar of star bits); a **hot-air balloon** lands on the open meadow south-east of the
-  square (10-17) with **Skye the explorer**, whose goggles blew somewhere you have to hop to (a little balloon
+  jar, a music box, a jar of star bits); a **hot-air balloon** lands on the open meadow east of the
+  museum (10-17) with **Skye the explorer**, whose goggles blew somewhere you have to hop to (a little balloon
   for the yard the first time); at five Skye climbs in and it lifts off and drifts away (it is never there at
   night); a **bottle on the beach** (6-21) with a **treasure map**: the X shows where to dig. `surpriseOn(date)`
   (`calendar.js`, re-exported by `surprise.js`) says which. Never on a festival day (one special thing a day), and
@@ -1187,7 +1203,7 @@ night match yours and crops grow while you are away.
   skip leaves a ripple ring and its number, and the last skip plays in slow motion); **kite flying** at the kite stand on kite hill
   (the stick keeps the kite in the sparkly wind for 30 seconds); **hide-and-seek with Mumble** (he asks when
   you talk to him, once a day from four hearts on: count to five, then find the giggling bush at the meadow within a minute); a **snowball
-  fight with Pip** in winter weeks behind two snow forts south of the square ([B] throws, with only a little
+  fight with Pip** in winter weeks behind two snow forts on the meadow south of the road ([B] throws, with only a little
   aim help, so lead her; she ducks now and then; jump over her snowballs); **leaf piles** in autumn weeks: jump into one and it bursts, some hide coins, a golden acorn,
   seeds or a striped sock.
 - **Little spots everywhere** (the emptier parts of the island got something too): a picnic with a bench by the
@@ -1596,7 +1612,7 @@ single-player. Code: `solo/worlds.js`, `solo/emberpup.js`, `solo/cliffpaint.js`,
   broken or unknown data brings nothing. Checked when the island opens and every 10 seconds while you are there.
 - **Places** are fixed and clear of paths and doors; if something of the child's stands there already (their yard), the
   nearest clear spot is found once and kept (`S.from.at`). Decorate mode keeps the bed and the tree free.
-- The **passport** counts each of these wins once for its game's skills, and the cabinet in the Game Hall says
+- The **passport** counts each of these wins once for its game's skills, and its door in the Guest House says
   that something comes home for winning it all and, once won, how many have come (⭐ 4/5).
 
 **Guest game contract.** A guest game is opened with
@@ -1668,7 +1684,8 @@ src/
                      arcade.js: the Game Hall's board, sign and Coach's lines; puzzles.js: the puzzle locks
                      and doors and their pace; models10.js: the doors, the lock, the prizes; gfxlook.js: the
                      graphics looks on the island: glow marks, grade, wind, foam, rim light, contact shading;
-                     worlds.js, emberpup.js, cliffpaint.js, models12.js: things from the guest games)
+                     worlds.js, emberpup.js, cliffpaint.js, models12.js: things from the guest games; guesthouse.js:
+                     the Guest House and what is painted behind its doors)
     arcade/          the Game Hall's classic games: defs.js (the nine), runner.js (one game in its own board
                      view: tutorial, assists, cards, high scores, passport; a scene or over the island),
                      scene.js (a cabinet's scene), scores.js (per child), emblems.js, strings.js, and

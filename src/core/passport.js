@@ -70,7 +70,7 @@ export const GENRE_IDS = GENRES.map((g) => g.id);
 
 /**
  * Every game -> { genre, skills, where, name? }. where: 'solo' (a place on the solo island), 'island' (an island
- * activity), 'hall' (a Game Hall guest game: its launch, and the wins it tells the island about), 'arcade' (a classic game on a Game Hall
+ * activity), 'hall' (a guest game, a door in the Guest House: its launch, and the wins it tells the island about), 'arcade' (a classic game on a Game Hall
  * cabinet, scenes/arcade), 'school', 'coop' (the shared island).
  * name: an i18n key for things that are not a game in GAMES (main.js); else 'game.<key>'.
  * after: what it builds on (suggestions: Coach and the map suggest a game once these are played, never forced).
@@ -88,15 +88,16 @@ export const GAMES = {
   castle: { genre: 'builder', skills: ['building', 'planning', 'teamwork'], where: 'solo', place: 'place:castle', after: ['guides'] },
   keepsolo: { genre: 'rpg', skills: ['reading', 'planning'], where: 'solo', place: 'place:keep', after: ['lighthouse'] },
   school: { genre: 'learning', skills: ['puzzles'], where: 'school', place: 'place:school', name: 'pp.g.school' },
-  // the Game Hall's guest games (other repos: the launch is seen, and what they tell the island, core/guestlink.js). Foothold is XCOM-style tactics and Starlite a
+  // the Guest House's guest games (other repos: the launch is seen, and what they tell the island, core/guestlink.js). Foothold is XCOM-style tactics and Starlite a
   // real-time strategy game, Tachyon space flight combat (aim and shoot: a shooter) (owner); Starhop is a best guess,
   // see GENRES.md
-  tachyon: { genre: 'shooter', skills: ['aiming', 'steering'], where: 'hall', place: 'place:hall', after: ['duckhunt'] }, // space flight combat
-  starlite: { genre: 'tactics', skills: ['planning', 'building'], where: 'hall', place: 'place:hall', after: ['breach'] }, // a real-time strategy game (StarCraft-like)
-  foothold: { genre: 'tactics', skills: ['planning', 'reading'], where: 'hall', place: 'place:hall', after: ['breach'] }, // an XCOM-style tactics game
-  starhop: { genre: 'adventure', skills: ['exploring', 'steering'], where: 'hall', place: 'place:hall', after: ['lighthouse'] },
-  soulspire: { genre: 'rpg', skills: ['timing', 'reading', 'aiming'], where: 'hall', place: 'place:hall', after: ['cave'] }, // a souls-like wizard action RPG: dodge, aim, learn the foes' tells
-  beanopocene: { genre: 'tactics', skills: ['planning', 'building', 'exploring'], where: 'hall', place: 'place:hall', after: ['starlite'] }, // a turn-based 4X strategy game: explore, grow cities, look after the planet
+  tachyon: { genre: 'shooter', skills: ['aiming', 'steering'], where: 'hall', place: 'place:guesthouse', after: ['duckhunt'] }, // space flight combat
+  starlite: { genre: 'tactics', skills: ['planning', 'building'], where: 'hall', place: 'place:guesthouse', after: ['breach'] }, // a real-time strategy game (StarCraft-like)
+  foothold: { genre: 'tactics', skills: ['planning', 'reading'], where: 'hall', place: 'place:guesthouse', after: ['breach'] }, // an XCOM-style tactics game
+  starhop: { genre: 'adventure', skills: ['exploring', 'steering'], where: 'hall', place: 'place:guesthouse', after: ['lighthouse'] },
+  soulspire: { genre: 'rpg', skills: ['timing', 'reading', 'aiming'], where: 'hall', place: 'place:guesthouse', after: ['cave'] }, // a souls-like wizard action RPG: dodge, aim, learn the foes' tells
+  beanopocene: { genre: 'tactics', skills: ['planning', 'building', 'exploring'], where: 'hall', place: 'place:guesthouse', after: ['starlite'] }, // a turn-based 4X strategy game: explore, grow cities, look after the planet
+  tenning: { genre: 'racing', skills: ['steering', 'timing'], where: 'hall', place: 'place:guesthouse', after: ['pong'] }, // an arcade racer round a tiny Norway, by a friend, on its own site (only the launch is seen)
   // the Game Hall's classic arcade games (scenes/arcade): each teaches one basic skill
   snake: { genre: 'arcade', skills: ['timing', 'planning'], where: 'arcade', place: 'place:hall' }, // Wiggle Worm: reacting, planning ahead
   blocks: { genre: 'puzzle', skills: ['puzzles', 'planning'], where: 'arcade', place: 'place:hall', after: ['snake'] }, // Block Drop: shapes and where they fit
@@ -152,7 +153,7 @@ export const GAMES = {
 /** The order Coach suggests things in on the solo island (each after what it builds on; nothing is ever locked by it). */
 export const PATH = ['farm', 'platformer', 'snake', 'fishing', 'duckhunt', 'simon', 'school', 'stones', 'maze', 'adventure', 'hops', 'bonk', 'kite',
   'guides', 'crates', 'blocks', 'cave', 'lighthouse', 'lights', 'pong', 'rocks', 'breach', 'build', 'dive', 'cafe', 'castle', 'keepsolo', 'tachyon',
-  'starlite', 'foothold', 'starhop', 'soulspire', 'beanopocene'];
+  'starlite', 'foothold', 'starhop', 'soulspire', 'beanopocene', 'tenning'];
 
 export const gameName = (key) => t(GAMES[key]?.name || `game.${key}`);
 export const genreOf = (key) => GAMES[key]?.genre || null;

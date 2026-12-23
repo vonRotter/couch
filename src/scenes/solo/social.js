@@ -378,7 +378,7 @@ export const SOCIAL = {
     },
   },
   party: {
-    cast: ['rosa', 'hoot'], at: { x: 23.0, z: 4.4 }, icon: '🎉',
+    cast: ['rosa', 'hoot'], at: { x: 32.2, z: -1.0 }, icon: '🎉',
     init(D) { D.got = []; D.delivered = false; D.noticed = 0; D.noticedDay = null; },
     talkOther(D, n, V, done) {
       const thing = PARTY_GIVERS[n.id], di = dayIndex();

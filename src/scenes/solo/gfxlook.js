@@ -47,6 +47,7 @@ const SEASON_TINT = { spring: [[1, 1.01, 1], 1.02], summer: [[1, 1, 1], 1], autu
 // indoors (the underwater round: the looks in the Game Hall and the cottage): lamplight, not the sky
 const COTTAGE_DAY = { tint: [1.05, 1.0, 0.94], sat: 1.05 }, COTTAGE_NIGHT = { tint: [1.12, 0.98, 0.84], sat: 1.07 };
 const HALL_GRADE = { tint: [1.03, 0.97, 1.06], sat: 1.12 }; // the arcade: a touch of neon
+const GUEST_GRADE = { tint: [1.06, 1.0, 0.93], sat: 1.08 }; // the Guest House: warm lamps
 const WARM_RIM = new THREE.Color(0xffd2a0);
 
 function mixGrade(a, b, k) {
@@ -365,7 +366,7 @@ export class IslandLook {
     return out;
   }
 
-  /** How much the view is indoors: 1 in the cottage, the Game Hall's camera (0..1) in the hall. */
+  /** How much the view is indoors: 1 in the cottage, their camera (0..1) in the Game Hall and the Guest House. */
   get indoorK() {
     const H = this.host;
     return H.indoors ? 1 : Math.min(1, H.hallCam || 0);
@@ -439,9 +440,9 @@ export class IslandLook {
   frameLook() {
     const H = this.host;
     let g = gradeAt(H.hour ?? 12, H.seasons?.season);
-    // indoors: the cottage's lamplight (warmer at night), the Game Hall's neon
+    // indoors: the cottage's lamplight (warmer at night), the Game Hall's neon, the Guest House's lamps
     if (H.indoors) g = mixGrade(g, mixGrade(COTTAGE_DAY, COTTAGE_NIGHT, this.lit), 1);
-    else if ((H.hallCam || 0) > 0) g = mixGrade(g, HALL_GRADE, H.hallCam);
+    else if ((H.hallCam || 0) > 0) g = mixGrade(g, H.room === 'guesthouse' ? GUEST_GRADE : HALL_GRADE, H.hallCam);
     const P = H.player;
     let focus = 0.5;
     if (P) { _v.set(P.x, P.y + (P.jy || 0) + 0.6, P.z).project(H.camera); focus = THREE.MathUtils.clamp((_v.y + 1) / 2, 0.2, 0.8); }

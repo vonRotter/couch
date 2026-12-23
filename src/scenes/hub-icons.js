@@ -446,6 +446,17 @@ const ICONS = {
       g.add(l);
     }
   },
+  tenning(g) {
+    // A little red toy car on a bend of road, and a spruce.
+    const car = new THREE.Group();
+    car.add(mesh(box('tnBody', 1.5, 0.42, 0.8, 0.14), toon(0xc8352a), 0, 0, 0), mesh(box('tnTop', 0.75, 0.4, 0.68, 0.14), toon(0xffe9c4), -0.1, 0.36, 0), mesh(box('tnGlass', 0.77, 0.2, 0.7, 0.05), toon(0x2b3a4a), -0.1, 0.36, 0));
+    for (const x of [-0.45, 0.45]) for (const z of [-0.4, 0.4]) { const w = mesh(cyl('tnWheel', 0.22, 0.22, 0.16, 14), toon(COLORS.ink), x, -0.22, z); w.rotation.x = Math.PI / 2; car.add(w); }
+    for (const z of [-0.22, 0.22]) car.add(mesh(sph(0.08), toon(0xffe27a, { emissive: 0x665511 }), 0.74, 0.03, z));
+    car.position.set(0.1, -0.42, 0.35);
+    g.add(car, mesh(cyl('tnRoad', 1.15, 1.2, 0.16, 28), toon(0xd8b070), 0, -0.95, 0));
+    g.add(mesh(cyl('tnTrunk', 0.08, 0.1, 0.3, 6), toon(0x7a5636), -0.5, -0.75, -0.55));
+    for (let i = 0; i < 3; i++) g.add(mesh(sharedGeo(`icon-tnFir${i}`, () => new THREE.ConeGeometry(0.46 - i * 0.11, 0.6, 9)), toon(0x2c6a42), -0.5, -0.38 + i * 0.36, -0.55));
+  },
   party(g) {
     g.add(mesh(box('gift', 1.2, 1.0, 1.2, 0.1), toon(0xb5179e), 0, -0.2, 0));
     g.add(mesh(box('giftLid', 1.34, 0.26, 1.34, 0.08), toon(0xd94cc0), 0, 0.38, 0));

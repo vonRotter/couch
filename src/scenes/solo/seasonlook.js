@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { COLORS, toon } from '../../core/palette.js';
-import { HOME, HAZEL_HOME, STORE, CAFE, RIVER_PTS, RIVER_W, SEA_Y, MUSEUM, GREENHOUSE, HALL, WELL, PLACES, heightAt } from './map.js';
+import { HOME, HAZEL_HOME, STORE, CAFE, RIVER_PTS, RIVER_W, SEA_Y, MUSEUM, GREENHOUSE, HALL, GUESTHOUSE, WELL, PLACES, heightAt } from './map.js';
 import { mesh, box, cone, roofGeo } from './models.js';
 
 // How the island looks in each season (milestone B3), kept cheap: the baked tree and bush meshes get a
@@ -112,19 +112,23 @@ export class SeasonLook {
   moreCaps(snow, host) {
     // a gable roof: ridge height h over (cx, y0, cz), half width `half`, length `len` along the ridge
     const gable = (group, cx, y0, cz, half, h, len, ridgeAlongZ) => {
-      const th = Math.atan2(h, half), L = Math.hypot(half, h) + 0.22;
+      const th = Math.atan2(h, half), L = Math.hypot(half, h) + 0.22, slabs = [];
       for (const s of [-1, 1]) {
         const m = mesh(ridgeAlongZ ? box(L, 0.14, len) : box(len, 0.14, L), snow, 0, 0, 0, false);
         if (ridgeAlongZ) { m.position.set(cx + s * half / 2, y0 + h / 2 + 0.09, cz); m.rotation.z = -s * th; }
         else { m.position.set(cx, y0 + h / 2 + 0.09, cz + s * half / 2); m.rotation.x = s * th; }
         group.add(m);
+        slabs.push(m);
       }
+      return slabs;
     };
     const hat = (pl, apexY, r, h, seg = 16) => this.winter.add(mesh(cone(r, h, seg), snow, pl.x, apexY + 0.05 - h / 2, pl.z, false).rotateY(seg === 4 ? Math.PI / 4 : 0));
     // the museum's pediment roof (ridge front to back)
     gable(this.winter, MUSEUM.x, heightAt(MUSEUM.x, MUSEUM.z) + 0.02 + 3.55, MUSEUM.z + 0.5, 3.7, 1.4, 6.0, true);
-    // the game hall and the well
-    gable(this.winter, HALL.x, 4.0, HALL.z + HALL.cz, HALL.d / 2 + 0.6, 1.4, 12.1, false);
+    // the game hall and the Guest House: part of their roofs, so it hides with them while you are inside (island.js)
+    host.map.hall.userData.roof.push(...gable(this.winter, HALL.x, 4.0, HALL.z + HALL.cz, HALL.d / 2 + 0.6, 1.4, 12.1, false));
+    { const B = GUESTHOUSE; host.map.guesthouse.userData.roof.push(...gable(this.winter, B.x, heightAt(B.x, B.z) + 3.47, B.z + 0.25, B.d / 2 + 0.45, 1.6, B.w + 1.0, false)); }
+    // the well
     gable(this.winter, WELL.x, heightAt(WELL.x, WELL.z) + 2.0, WELL.z, 0.7, 0.6, 2.2, false);
     // the greenhouse's glass roof (only once it is fixed, see update)
     const G = GREENHOUSE;

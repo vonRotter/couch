@@ -60,6 +60,7 @@ import { refreshOutlines } from './core/outline.js';
 import { Gfx } from './core/gfx.js';
 import * as passport from './core/passport.js';
 import { tickPlayTime, flushPlayTime, logAssist } from './core/passport.js';
+import { OUTSIDE } from './core/guestlink.js';
 import { ParentPage, HOLD_SECONDS } from './core/parentpage.js';
 import { TutorialCard, wantsTutorial } from './core/tutorial.js';
 import './core/devvoices.js'; // dev voice panel, hidden unless ?dev (F10)
@@ -465,6 +466,11 @@ class Game {
     this.roster.save();
     passport.report(this, 'launch', { key: name }, { quiet: true }); // a guest game: the launch is all we see (the passport)
     flushPlayTime();
+    if (OUTSIDE[name]) { // another maker's game, on its own site: it opens in a page of ours, and is told nothing about the child
+      this.audio.play('whoosh');
+      this.ui.wipe(() => { location.href = `${location.pathname.replace(/[^/]*$/, '')}visit.html?game=${name}&lang=${getLang()}`; });
+      return;
+    }
     const base = location.hostname.endsWith('github.io') ? location.origin : 'https://vonrotter.github.io';
     const back = location.origin + location.pathname + '#solo';
     const q = new URLSearchParams({ profile: prof.id, name: prof.name, return: back, lang: getLang() });

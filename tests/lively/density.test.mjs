@@ -221,7 +221,7 @@ await test('spread across the map, with the odd-adventure round\'s places: every
       // the odd-adventure round: the ball's bells and switch door, the wizard school, Tinka's workshop, robot and three booths, Old Morel, the tea stall,
       // the moss creature, the social happenings' places (fence, ballot box, club, party, rumour) and the Ollo folk
       bells: [-9, -29.6], balldoor: [34, -31.5], school: [-20.5, 26], workshop: [54, 5.5], vendor: [51.2, 9], boothE: [52.4, 11.6], boothHill: [-16, -28], boothBeach: [-14.5, 32],
-      morel: [16, 18.6], tea: [22, 30.6], moss: [-19.5, 20], fence: [18.4, -21], ballot: [16.6, -7.6], club: [-4, 24], party: [23, 4.4], rumour: [31, 36], folk: [44.5, -27.5] };
+      morel: [16, 18.6], tea: [22, 30.6], moss: [-19.5, 20], fence: [18.4, -21], ballot: [16.6, -7.6], club: [-4, 24], party: [32.2, -1], rumour: [31, 36], folk: [44.5, -27.5] };
     const q = {}, odd = new Set(['bells', 'balldoor', 'school', 'workshop', 'vendor', 'boothE', 'boothHill', 'boothBeach', 'morel', 'tea', 'moss', 'fence', 'ballot', 'club', 'party', 'rumour', 'folk']);
     for (const [k, [x, z]] of Object.entries(pts)) { const c = `${z < 0 ? 'N' : 'S'}${x < 8 ? 'W' : 'E'}`; (q[c] ||= []).push(k); }
     return { q, n: Object.keys(pts).length, odd: Object.fromEntries(Object.entries(q).map(([c, v]) => [c, v.filter((k) => odd.has(k)).length])) };

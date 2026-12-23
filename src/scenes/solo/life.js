@@ -201,7 +201,7 @@ export class Life {
     if (map.garage) { const G = map.garage.userData; G.radar.rotation.y += dt * 1.5; G.flag.rotation.y = Math.sin(t * 2) * 0.3; G.bug.position.y = 0.12 + Math.abs(Math.sin(t * 3)) * 0.08; }
     if (map.tent) map.tent.userData.ducks.children.forEach((d, i) => { d.position.x = -1.8 + ((i * 0.8 + t * 0.6) % 4); d.rotation.z = Math.sin(t * 4 + i) * 0.1; });
     if (map.fountain) map.fountain.userData.spout.scale.setScalar(1 + Math.sin(t * 5) * 0.15);
-    if (map.hall) for (const c of map.hall.userData.cabinets) c.icon.rotation.y += dt * 0.8;
+    for (const b of [map.hall, map.guesthouse]) if (b) for (const c of b.userData.cabinets) c.icon.rotation.y += dt * 0.8;
     if (map.boat) { map.boat.position.y = SEA_Y + 0.05 + Math.sin(t * 1.4) * 0.05; map.boat.rotation.z = Math.sin(t * 1.1) * 0.05; }
     if (map.ship) { map.ship.rotation.z = Math.sin(t * 0.7) * 0.02; map.ship.position.y = SEA_Y - 0.1 + Math.sin(t * 0.9) * 0.06; }
     for (const d of this.host.decoViews?.values() || []) {

@@ -20,9 +20,9 @@ export { surpriseOn };
 export const SURPRISE_HOURS = { meteor: [20, 24], merchant: [9, 18], balloon: [10, 17], bottle: [6, 21] };
 
 const CART = { x: 25.1, z: -6.8 }, MERCHANT = { x: 23.5, z: -5.7 }; // (beside the road east of the square, not on it)
-// Skye's balloon lands on the open meadow south-east of the square, away from every door, path and trail (it
-// used to come down by the museum steps, in the way); map.spotClear() checks every spawn spot (placeSpots)
-const BALLOON = { x: 22.2, z: 7.6 }, SKYE = { x: 20.3, z: 8.6 };
+// Skye's balloon lands on the open meadow east of the museum, away from every door, path and trail (the Guest House
+// stands where it used to land); map.spotClear() checks every spawn spot (placeSpots)
+const BALLOON = { x: 36.4, z: 5.4 }, SKYE = { x: 34.5, z: 6.4 };
 const BALLOON_R = 2.2; // the basket and the ropes, with room to walk around
 const TAKEOFF = { wait: 1.4, up: 4.5 }; // in the evening: Skye climbs in, a puff of the burner, up and away
 // where Skye's goggles can land (on things you hop onto, or just in the grass)

@@ -1,4 +1,4 @@
-// What the guest games tell the solo island (the Game Hall's cabinets open them on the same site).
+// What the guest games tell the solo island (the Guest House's doors open them on the same site).
 //
 // The contract: a guest game writes localStorage 'p.<profileId>.island.from.<game>' = { "v": 1, "done": { "<event>":
 // <ms> } }, each event once, with the time it first happened, only when it was opened with a Couch profile. Only the
@@ -14,6 +14,15 @@ export const GUEST_EVENTS = {
   beanopocene: ['win', 'winCare', 'wonder'], // any victory, the caring one, your first wonder
 };
 export const GUEST_GAMES = Object.keys(GUEST_EVENTS);
+
+/**
+ * Guest games by other makers, on sites of their own. They open inside visit.html (a bar with the way home over the
+ * game's own page), get no profile and no name, and tell the island nothing: nothing is promised for winning them.
+ * Only what is listed here can be opened that way.
+ */
+export const OUTSIDE = {
+  tenning: { url: 'https://tenning.ymse.land/', css: '#b8332a' },
+};
 
 /**
  * What winning the WHOLE game means (owner's decision: playing, or a part of the way, brings nothing home). Until all
