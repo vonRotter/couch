@@ -133,6 +133,16 @@ await test('the page opens only the games we list, never an address from the lin
   }
 });
 
+await test('a save from the time of the hall\'s guest cabinets gets one letter about the house, a new one none', async () => {
+  const r = await page.evaluate(async () => {
+    const { loadIsland, freshIsland } = await import('/src/scenes/solo/save.js');
+    const old = (visited) => { const S = freshIsland(); delete S.guestHouse; S.intro = true; S.visited = visited; return { progress: { island: S } }; };
+    const n = (ro) => loadIsland(ro).mail.filter((m) => m.id === 'guesthouse').length, played = old({ foothold: true });
+    return [n(played), n(played), n(old({ 'arc-snake': true })), n({ progress: {} })];
+  });
+  assert(r.join() === '1,1,0,0', r.join());
+});
+
 await test('no console errors', async () => { assert(!page.errors.length, page.errors.join('\n')); });
 await close(page);
 done();
