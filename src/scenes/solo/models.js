@@ -342,13 +342,16 @@ export function makeCastleGate() {
   return g;
 }
 
+const SIGN_LIGHT = new THREE.MeshBasicMaterial({ color: 0xffe2a8 }); // the lit sign over a cabinet, behind the emblem
+
 /**
  * The game hall: an open-fronted arcade. cabs (map.js HALL_CABS): the classic games' cabinets in a row along the
  * back wall (slim, a marquee with the game's emblem). userData.cabinets = [{ key, x, z, icon }] (the cabinet's local
  * spot); userData.board: the high-score board on the back wall, over the row (solo/arcade.js draws it).
+ * screen(key): the material with the picture on a cabinet's screen (arcade/screens.js).
  * D: the depth (map.js HALL.d). The open front stays at local z 2.5; a deeper hall reaches further back.
  */
-export function makeHall(M, cabs, emblem = null, D = 5) {
+export function makeHall(M, cabs, emblem = null, D = 5, screen = null) {
   const g = new THREE.Group();
   const W = 11, F = 2.5, B = F - D, C = (F + B) / 2; // the front, the back wall, the middle
   g.add(mesh(box(W + 0.4, 0.3, D + 0.4), STONE_DARK, 0, 0.15, C));
@@ -381,11 +384,13 @@ export function makeHall(M, cabs, emblem = null, D = 5) {
     const scr = mesh(box(0.72, 0.56, 0.06), M.screen, 0, 1.42, 0.36, false);
     scr.rotation.x = -0.18;
     c.add(scr);
+    const pic = screen?.(cb.key); // what is on: a picture of the game
+    if (pic) { const p = new THREE.Mesh(sharedGeo('isl-cabpic', () => new THREE.PlaneGeometry(0.7, 0.54)), pic); p.position.z = 0.032; scr.add(p); }
     c.add(mesh(box(0.92, 0.16, 0.42), 0x2b2340, 0, 0.98, 0.5));
     c.add(mesh(cyl(0.035, 0.035, 0.16, 6), COLORS.ink, -0.2, 1.12, 0.52, false), mesh(sph(0.06, 8, 6), cb.accent ?? 0xff5d73, -0.2, 1.22, 0.52, false));
     c.add(mesh(sph(0.055, 8, 6), 0x3ddc97, 0.1, 1.08, 0.56, false), mesh(sph(0.055, 8, 6), 0xffc93c, 0.27, 1.08, 0.5, false));
     c.add(mesh(box(0.92, 0.36, 0.2), 0x2b2340, 0, 2.15, 0.22));
-    c.add(mesh(box(0.84, 0.28, 0.04), M.screen, 0, 2.15, 0.33, false));
+    c.add(mesh(box(0.84, 0.28, 0.04), screen ? SIGN_LIGHT : M.screen, 0, 2.15, 0.33, false));
     const ic = emblem ? emblem(cb.key) : new THREE.Group();
     ic.scale.setScalar(0.32);
     ic.position.set(0, 2.06, 0.42);
@@ -411,7 +416,7 @@ export function makeHall(M, cabs, emblem = null, D = 5) {
   // the high-score board over the row of classic cabinets (a canvas: solo/arcade.js)
   const bw = 9.9, bh = 0.95;
   const board = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-  board.position.set(0, 2.98, B + 0.17);
+  board.position.set(0, 2.98, B + 0.19); // (in front of its frame)
   g.add(mesh(box(bw + 0.2, bh + 0.2, 0.05), 0x2b2340, 0, 2.98, B + 0.15, false));
   g.add(board);
   g.userData.board = board;

@@ -73,6 +73,30 @@ await test('playing from a cabinet and back: the board and the sign show the bes
   assert(/7/.test(r.info) && r.board && r.sign, JSON.stringify(r));
 });
 
+await test('the board, and a picture of its own game on every screen, are the first thing you see there (nothing in front)', async () => {
+  const r = await island(page, async (I) => {
+    const THREE = await import('/node_modules/three/build/three.module.js').catch(() => null), H = I.map.hall, out = { hidden: [], pics: new Set() };
+    H.updateMatrixWorld(true);
+    const V = H.position.constructor, seen = (m, from) => {
+      // the picture's own plane against every other mesh of the hall between it and a point in front of it
+      const at = m.getWorldPosition(new V()), dir = at.clone().sub(from), far = dir.length(), ray = new THREE.Raycaster();
+      ray.ray.origin.set(from.x, from.y, from.z); ray.ray.direction.set(dir.x, dir.y, dir.z).normalize(); ray.far = far + 0.5;
+      const hit = []; for (const o of ray.intersectObject(H, true)) if (o.object.visible) hit.push(o);
+      return hit[0]?.object === m;
+    };
+    const b = H.userData.board, bw = b.getWorldPosition(new V());
+    if (!seen(b, new V(bw.x, bw.y, bw.z + 3))) out.hidden.push('board');
+    for (const c of H.children) if (c.userData.icon) c.traverse((o) => {
+      if (!o.isMesh || !o.material.map) return;
+      const p = o.getWorldPosition(new V());
+      if (!seen(o, new V(p.x, p.y + 0.6, p.z + 2))) out.hidden.push('screen');
+      out.pics.add(o.material.map.image.toDataURL());
+    });
+    return { hidden: out.hidden, pics: out.pics.size };
+  });
+  assert(!r.hidden.length && r.pics === 9, JSON.stringify(r));
+});
+
 await test('Coach\'s "Which arcade game?" suggests a classic game you have not played yet, with its line', async () => {
   const s = await island(page, (I) => I.arcade.suggestion());
   assert(KEYS.includes(s.key) && s.key !== 'snake', JSON.stringify(s));

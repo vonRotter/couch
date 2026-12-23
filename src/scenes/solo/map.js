@@ -17,6 +17,7 @@ import { makeSchool } from './school.js';
 import { makeFerry } from '../ferry-model.js';
 import { ARCADE } from '../arcade/defs.js';
 import { makeArcadeEmblem } from '../arcade/emblems.js';
+import { screenMaterial } from '../arcade/screens.js';
 
 // The hand-made island town. North is -z (the cliffs), south is +z (the beach and the dock), the camera
 // looks north. A river runs from the waterfall in the cliffs down to the sea and cuts off the west bank
@@ -848,7 +849,7 @@ export class IslandMap {
     this.boxObs(-7.5, -27.5, 1.0, 0.85);
 
     // game hall
-    const hall = makeHall(M, HALL_CABS, makeArcadeEmblem, HALL.d);
+    const hall = makeHall(M, HALL_CABS, makeArcadeEmblem, HALL.d, screenMaterial);
     this.live(hall, HALL.x, HALL.z, 0, 0);
     this.hall = hall;
     // (the walls end under the roof: up there you can walk over them, see hops.js)
