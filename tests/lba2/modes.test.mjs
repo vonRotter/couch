@@ -26,7 +26,7 @@ await test('Coach Bo teaches Sporty mode once his letter came: the lines, the ba
   let step = await island(page, (I) => I.odd.modes.teach?.step(I.player.p)?.key);
   assert(step === 'md.tut.sporty.run', `after R: ${step}`);
   // 2: run (east across the meadow)
-  await standAt(page, 14, 10, [1, 0]);
+  await standAt(page, 21.5, 23.5, [1, 0]);
   await hold(page, 'KeyD', 1.8);
   await sim(page, 1.5);
   step = await island(page, (I) => I.odd.modes.teach?.step(I.player.p)?.key);
@@ -46,7 +46,7 @@ await test('Coach Bo teaches Sporty mode once his letter came: the lines, the ba
 await test('the modes: Sporty is faster and jumps higher and slides a little after a turn; Sneaky tiptoes at half speed', async () => {
   const run = async (mode, s = 0.8) => {
     await island(page, (I, S, G, m) => { S.odd.mode = m; }, mode);
-    await standAt(page, 14, 10, [1, 0]);
+    await standAt(page, 21.5, 23.5, [1, 0]);
     const x0 = await island(page, (I) => I.player.x);
     await hold(page, 'KeyD', s);
     return (await island(page, (I) => I.player.x)) - x0;
@@ -58,7 +58,7 @@ await test('the modes: Sporty is faster and jumps higher and slides a little aft
   // the jump: the highest point over the ground
   const jump = async (mode) => {
     await island(page, (I, S, G, m) => { S.odd.mode = m; }, mode);
-    await standAt(page, 14, 10, [1, 0]);
+    await standAt(page, 21.5, 23.5, [1, 0]);
     const fy0 = await island(page, (I) => { I.jump(); return I.player.fy; });
     await sim(page, 1.2);
     return (await island(page, (I) => I.player.peak)) - fy0;
@@ -69,7 +69,7 @@ await test('the modes: Sporty is faster and jumps higher and slides a little aft
   // Sporty: let go of the stick and the run carries you a little further (a slide), Normal stops at once
   const slide = async (mode) => {
     await island(page, (I, S, G, m) => { S.odd.mode = m; }, mode);
-    await standAt(page, 14, 10, [1, 0]);
+    await standAt(page, 21.5, 23.5, [1, 0]);
     await hold(page, 'KeyD', 0.5);
     const x1 = await island(page, (I) => I.player.x);
     await sim(page, 0.5);
