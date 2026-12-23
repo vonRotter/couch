@@ -865,9 +865,9 @@ export class IslandMap {
     this.live(guests.live, GH.x, GH.z, 0, gy);
     this.guesthouse = guests.live;
     guests.live.userData.sign();
-    this.boxObs(GH.x, GH.z - GH.d / 2 - 0.02, GH.w / 2 + 0.2, 0.34); // the back wall and the doors' frames
-    for (const s of [-1, 1]) this.boxObs(GH.x + s * (GH.w / 2 + 0.05), GH.z - 0.1, 0.2, GH.d / 2 + 0.2);
-    this.boxObs(GH.x - GH.w / 2 + 0.62, GH.z + 1.1, 0.36, 0.85); // the bags
+    this.boxObs(GH.x, GH.z - GH.d / 2 + 0.01, GH.w / 2, 0.31); // the back wall and the doors' frames
+    for (const s of [-1, 1]) this.boxObs(GH.x + s * (GH.w / 2 + 0.05), GH.z - 0.1, 0.16, GH.d / 2 + 0.2);
+    this.boxObs(GH.x - GH.w / 2 + 0.61, GH.z + 1.08, 0.22, 0.77); // the bags
     this.boxObs(GH.x + GH.w / 2 - 0.7, GH.z + 1.0, 0.43, 1.08); // the desk
     for (const s of [-1, 1]) this.circObs(GH.x + s * (GH.w / 2 - 1.2), GH.z + GH.d / 2 + 0.75, 0.4);
     // Pip's launch pad
