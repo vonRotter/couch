@@ -476,8 +476,14 @@ on match length (1:30, 2:30 or 4:00), Party Mix on rounds (3, 5 or 7) and Bean G
 grumbles, then pop the bubbles for fruit. Jump on empty bubbles to bounce higher. Popping
 trapped bubbles near each other sets off a chain. If a grumble touches you, you float in
 a bubble for a moment. Mash buttons to escape, or a friend can touch you to free you.
-The gap in the floor wraps you to the top. 3 waves; if a wave drags on, the last grumbles
-fall asleep.
+The gaps in the floor wrap you to the top. Free play is the **Bubble Tower** (`src/scenes/bubble/tower.js`): eight floors in
+four rooms (the Candy Kitchen, the Treehouse, the slippery Ice Cellar, and the Starry Roof). New grumbles come along the way: hoppers
+crouch before they leap, flyers bounce off the walls, chargers shake before they rush, and pot heads need two bubbles. Magic bubbles
+(bolt, flood, starburst) drift in, and popping several grumbles at once drops a treat (long bubbles, quick bubbles, fast shoes) that
+lasts until you are hit. The team shares hearts: a friend who frees you before your bubble bursts saves the heart. Dawdle, and
+the grumbles get angry and a storm cloud hunts you. On the roof you fill the Grumble King with bubbles and pop him three times. After a
+loss you can start from the last room you reached. The story stage keeps its 3 plain waves, where slow waves fall asleep. Tests:
+`tests/games/bubbletower.test.mjs`.
 
 **Sky Hop** (co-op platformer, 6 levels). Sunny Meadow, Candy Clouds, Autumn Woods,
 Sunset Castle, Starlight Cliffs, and Thunder Run, picked from a level select (finish one to unlock the next). Double jump,

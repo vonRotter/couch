@@ -8,6 +8,7 @@ import { addLights, skyTexture, makeCloud, seeded } from '../core/world.js';
 import { makeGrumble } from '../core/critters.js';
 import { moveBody, platformerControl, solidAt, boxesTouch, approach } from '../core/physics2d.js';
 import { blinkOn, invulnBlink } from '../core/assist.js';
+import { Tower, ROOMS } from './bubble/tower.js';
 
 // Arena: x in [-13, 13], y in [0, 15]. A gap in the floor wraps you to the top.
 const LEFT = -13, RIGHT = 13, TOP = 15;
@@ -87,7 +88,10 @@ export class BubbleScene extends MiniGame {
     addLights(this.scene, { size: 20, target: new THREE.Vector3(0, 7, 0), dir: new THREE.Vector3(-0.4, 0.8, 1) });
 
     this.solids = [];
-    this.buildArena();
+    this.phys = PHYS;
+    if (this.campaign) this.buildArena();
+    else this.setupTower(PHYS); // free play: the Bubble Tower (bubble/tower.js)
+    this.buildClouds();
 
     this.bubbles = [];
     this.enemies = [];
@@ -117,11 +121,13 @@ export class BubbleScene extends MiniGame {
 
     this.frame();
     game.audio.playMusic('bubble');
-    this.intro(t('game.bubble'), t('bubble.intro')).then(() => {});
+    if (this.tower) this.towerStart(() => this.intro(t('game.bubble'), t('bub.intro')));
+    else this.intro(t('game.bubble'), t('bubble.intro'));
   }
 
   onStart() {
-    this.nextWave();
+    if (this.tower) this.startFloorWave();
+    else this.nextWave();
   }
 
   frame() {
@@ -195,10 +201,14 @@ export class BubbleScene extends MiniGame {
       arrow.rotation.z = Math.PI;
       s.add(arrow);
     }
+  }
+
+  buildClouds() {
+    const rand = seeded(18);
     for (let i = 0; i < 5; i++) {
       const c = makeCloud(rand, 1.5 + rand());
       c.position.set(-28 + i * 14, 16 + rand() * 5, -8);
-      s.add(c);
+      this.scene.add(c);
     }
   }
 
@@ -220,9 +230,10 @@ export class BubbleScene extends MiniGame {
       mesh,
       body: { x, y: WRAP_Y, w: 0.8, h: 0.85, vx: 0, vy: 0, grounded: false },
       dir: Math.random() < 0.5 ? -1 : 1,
-      speed: 2.1 + this.wave * 0.35,
+      speed: this.tower ? 2.2 + this.floor * 0.16 : 2.1 + this.wave * 0.35,
       state: 'walk', jumpT: 1.5 + Math.random() * 2, edgeCd: 0, angry: false, grace: 0.6, sleepy: false,
     };
+    if (this.tower) this.dressFoe(e, this.spawnList.shift() || 'w');
     this.puffs.burst(new THREE.Vector3(x, WRAP_Y + 0.4, 0.5), 0xffffff, { count: 10, size: 0.45 });
     this.enemies.push(e);
   }
@@ -238,7 +249,7 @@ export class BubbleScene extends MiniGame {
     this.scene.add(mesh);
     this.bubbles.push({
       mesh, owner: ent, x: b.x + ent.facing * 0.5, y: b.y + 0.6,
-      vx: ent.facing * 15, vy: 0, t: 0, state: 'shoot', trapped: null, seed: Math.random() * 6, squish: 0,
+      vx: ent.facing * 15, vy: 0, t: 0, state: 'shoot', trapped: null, seed: Math.random() * 6, squish: 0, reach: ent.far ? 0.56 : 0.3,
     });
     this.game.audio.play('bubble');
   }
@@ -258,12 +269,16 @@ export class BubbleScene extends MiniGame {
       this.spawnFruit(bub.x, bub.y);
       if (popper) this.addScore(popper, 50 + chain * 50);
       // Chain reaction: nearby trapped bubbles pop too.
+      if (chain === 0) this.chainN = 0;
+      this.chainN++;
       for (const other of this.bubbles) {
         if (!other.dead && other.trapped && Math.hypot(other.x - bub.x, other.y - bub.y) < 2.4) {
           this.popBubble(other, popper, chain + 1);
         }
       }
-      if (chain === 1) this.game.ui.toast(t('bubble.chain'));
+      if (this.tower) { if (chain === 0) this.chainDone(this.chainN, bub.x, bub.y, popper); } else if (chain === 1) this.game.ui.toast(t('bubble.chain'));
+    } else if (bub.magic) {
+      if (popper) this.releaseMagic(bub, popper);
     } else if (popper) {
       this.addScore(popper, 10);
     }
@@ -289,6 +304,7 @@ export class BubbleScene extends MiniGame {
     ent.bubbledT = 2.6;
     ent.body.vy = 0;
     ent.bubble.visible = true;
+    if (this.tower) this.dropPowers(ent);
     this.game.audio.play('dizzy');
   }
 
@@ -322,7 +338,9 @@ export class BubbleScene extends MiniGame {
       ent.invuln = Math.max(0, ent.invuln - dt);
       ent.shootCd -= dt;
 
-      if (ent.state === 'bubbled') {
+      if (ent.state === 'ride') { // on the way up to the next room (bubble/tower.js)
+        ent.bubble.position.set(b.x, b.y + 0.55, 0);
+      } else if (ent.state === 'bubbled') {
         ent.bubbledT -= dt;
         if (inp.aPressed || inp.bPressed) ent.bubbledT -= 0.3;
         b.vx = approach(b.vx, inp.x * 2.5, 10 * dt);
@@ -330,16 +348,16 @@ export class BubbleScene extends MiniGame {
         b.x += b.vx * dt;
         b.y = Math.min(b.y + b.vy * dt, WRAP_Y - 0.5);
         this.wrap(b);
-        if (ent.bubbledT <= 0) this.freePlayer(ent);
+        if (ent.bubbledT <= 0) { this.freePlayer(ent); this.loseHeart(); } // (a friend who frees you first saves the heart)
         ent.bubble.position.set(b.x, b.y + 0.55, 0);
         ent.bubble.scale.setScalar(1 + Math.sin(this.time * 7) * 0.05);
         ent.ch.spin += dt * 3;
       } else {
         ent.ch.spin = 0;
         if (this.state === 'play') {
-          const j = platformerControl(b, inp, dt, PHYS);
+          const j = platformerControl(b, inp, dt, ent.shoes ? { ...this.phys, speed: PHYS.speed * 1.3 } : this.phys);
           if (j) { ent.ch.squash(1.3); this.game.audio.play(j === 2 ? 'doubleJump' : 'jump'); }
-          if (inp.bPressed && ent.shootCd <= 0) { this.shoot(ent); ent.shootCd = 0.32; ent.ch.squash(0.8); }
+          if (inp.bPressed && ent.shootCd <= 0) { this.shoot(ent); ent.shootCd = ent.quick ? 0.18 : 0.32; ent.ch.squash(0.8); }
         } else {
           platformerControl(b, { x: 0, y: 0, a: false, aPressed: false }, dt, PHYS);
         }
@@ -352,7 +370,7 @@ export class BubbleScene extends MiniGame {
       ent.ch.faceSide(ent.facing);
       ent.ch.group.position.set(b.x, b.y, 0);
       ent.ch.group.visible = invulnBlink(ent.ch, ent.invuln > 0, this.time, 7);
-      ent.ch.update(dt, { moving: Math.min(1, Math.abs(b.vx) / PHYS.speed), grounded: b.grounded || ent.state === 'bubbled', vy: b.vy });
+      ent.ch.update(dt, { moving: Math.min(1, Math.abs(b.vx) / PHYS.speed), grounded: b.grounded || ent.state !== 'play', vy: b.vy });
     }
 
     // Rescue: touch a bubbled friend.
@@ -371,14 +389,18 @@ export class BubbleScene extends MiniGame {
       bub.t += dt;
       if (bub.state === 'shoot') {
         bub.x += bub.vx * dt;
-        if (bub.t > 0.3 || bub.x < LEFT + BUBBLE_R || bub.x > RIGHT - BUBBLE_R) {
+        if (bub.t > (bub.reach || 0.3) || bub.x < LEFT + BUBBLE_R || bub.x > RIGHT - BUBBLE_R) {
           bub.state = 'float';
           bub.vx *= 0.1;
         }
+        if (this.king && this.touchesKing(bub.x, bub.y, BUBBLE_R * 0.8)) { this.pumpKing(1); this.popBubble(bub, null); continue; }
         for (const e of this.enemies) {
           if (e.state !== 'walk' || e.grace > 0) continue;
           if (Math.abs(e.body.x - bub.x) < 0.85 && Math.abs(e.body.y + 0.45 - bub.y) < 0.85) {
+            if (this.tower && this.knockPot(e, bub)) break;
             e.state = 'trapped';
+            e.charge = null;
+            e.mesh.scale.y = 1;
             bub.trapped = e;
             bub.state = 'float';
             bub.t = 0;
@@ -393,10 +415,12 @@ export class BubbleScene extends MiniGame {
         bub.x += bub.vx * dt;
         bub.y += bub.vy * dt;
       }
+      if (bub.dead) continue;
+      if (this.tower && bub.state === 'float' && bub.y > TOP - 2.5) bub.x += Math.sign(ROOMS[this.room].drift - bub.x) * Math.min(1, Math.abs(ROOMS[this.room].drift - bub.x)) * 0.9 * dt; // a draught gathers them under the roof
       bub.x = THREE.MathUtils.clamp(bub.x, LEFT + BUBBLE_R, RIGHT - BUBBLE_R);
       bub.y = Math.min(bub.y, TOP - BUBBLE_R - 0.1);
 
-      const life = bub.trapped ? 7 : 8;
+      const life = bub.life || (bub.trapped ? 7 : 8);
       if (bub.t > life) {
         if (bub.trapped) {
           const e = bub.trapped;
@@ -429,7 +453,7 @@ export class BubbleScene extends MiniGame {
           bub.squish = 1;
           this.game.audio.play('boing');
         }
-        if (bub.trapped || (!above && bub.state === 'float')) {
+        if (bub.trapped || bub.magic || (!above && bub.state === 'float')) {
           this.popBubble(bub, ent);
           break;
         }
@@ -477,7 +501,7 @@ export class BubbleScene extends MiniGame {
       }
     }
     if (this.state === 'play') this.waveTime += dt;
-    if (this.waveTime > 45 && this.spawnQueue === 0 && !this.sleepyWave) {
+    if (!this.tower && this.waveTime > 45 && this.spawnQueue === 0 && !this.sleepyWave) {
       this.sleepyWave = true;
       this.game.ui.toast(t('bubble.sleepy'));
     }
@@ -487,27 +511,31 @@ export class BubbleScene extends MiniGame {
       e.grace -= dt;
       e.edgeCd -= dt;
       if (this.sleepyWave && this.spawnQueue === 0) e.sleepy = true;
-      b.vx = e.sleepy ? 0 : e.dir * e.speed;
-      b.vy = Math.max(-16, b.vy - 34 * dt);
-      moveBody(b, dt, this.solids);
-      if (b.wallHit) e.dir = -b.wallHit;
-      this.wrap(b);
-      if (b.grounded) {
-        if (e.edgeCd <= 0 && !solidAt(this.solids, b.x + e.dir * 0.55, b.y - 0.1)) {
-          if (Math.random() < 0.55) e.dir = -e.dir;
-          e.edgeCd = 0.6;
-        }
-        e.jumpT -= dt;
-        if (e.jumpT <= 0 && !e.sleepy) {
-          b.vy = 14;
-          e.jumpT = 2 + Math.random() * 3;
+      const own = this.tower && this.state === 'play' && this.moveFoe(e, dt); // hoppers, flyers and chargers
+      if (!own) {
+        b.vx = e.sleepy ? 0 : e.dir * e.speed;
+        b.vy = Math.max(-16, b.vy - 34 * dt);
+        moveBody(b, dt, this.solids);
+        if (b.wallHit) e.dir = -b.wallHit;
+        this.wrap(b);
+        if (b.grounded) {
+          if (e.edgeCd <= 0 && !solidAt(this.solids, b.x + e.dir * 0.55, b.y - 0.1)) {
+            if (Math.random() < 0.55) e.dir = -e.dir;
+            e.edgeCd = 0.6;
+          }
+          e.jumpT -= dt;
+          if (e.jumpT <= 0 && !e.sleepy) {
+            b.vy = 14;
+            e.jumpT = 2 + Math.random() * 3;
+          }
         }
       }
       e.mesh.position.set(b.x, b.y, 0);
       e.mesh.rotation.y = e.dir * 0.8;
       e.mesh.rotation.z = 0;
       e.mesh.userData.body.position.y = 0.45 + Math.abs(Math.sin(this.time * (e.sleepy ? 2 : 10) + b.x)) * 0.08;
-      if (e.sleepy) e.mesh.rotation.z = Math.sin(this.time * 1.5) * 0.25;
+      if (e.sleepy || e.charge === 'dizzy') e.mesh.rotation.z = Math.sin(this.time * (e.sleepy ? 1.5 : 9)) * 0.25;
+      if (e.charge === 'wind') { e.mesh.position.x += Math.sin(this.time * 60) * 0.08; e.mesh.rotation.x = 0.35; } else e.mesh.rotation.x = e.charge === 'run' ? 0.5 : 0;
 
       if (e.grace > 0 || e.sleepy || this.state !== 'play') continue;
       for (const ent of this.ents) {
@@ -517,10 +545,11 @@ export class BubbleScene extends MiniGame {
     }
     this.enemies = this.enemies.filter((e) => e.state !== 'gone');
 
-    if (this.state === 'play' && !this.waveDone && this.spawnQueue === 0 && this.enemies.length === 0) {
+    if (this.state === 'play' && !this.waveDone && this.spawnQueue === 0 && this.enemies.length === 0 && !this.king && !this.ride) {
       this.waveDone = true;
       this.game.audio.play('star');
-      if (this.wave >= WAVES) {
+      if (this.tower) this.floorDone();
+      else if (this.wave >= WAVES) {
         this.game.ui.banner(t('bubble.allClear'), t('bubble.grab'), 1800);
         this.later(3.2, () => this.end());
       } else {
@@ -565,26 +594,31 @@ export class BubbleScene extends MiniGame {
 
   end() {
     const ranked = [...this.ents].sort((a, b) => b.score - a.score);
+    const tower = this.tower ? this.towerResult() : null;
     this.finish({
-      title: t('bubble.title'),
-      subtitle: t('bubble.sub', { n: this.teamScore }),
+      title: tower ? tower.title : t('bubble.title'),
+      subtitle: tower ? tower.subtitle : t('bubble.sub', { n: this.teamScore }),
       rows: ranked.map((e, i) => ({
         css: e.p.css, name: e.p.name, value: e.score,
         detail: t('bubble.detail', { f: e.fruits, r: e.rescues }), crown: i === 0 && e.score > 0,
       })),
-      stars: 3,
+      stars: tower ? tower.stars : 3,
     });
   }
 
   update(dt) {
     this.updatePlayers(dt);
+    if (this.state === 'vote') { this.picker?.update(); return; }
     if (this.updateResults(dt)) return;
+    if (this.tower) this.updateTower(dt);
     this.updateBubbles(dt);
     this.updateEnemies(dt);
     this.updateFruits(dt);
     if (this.state !== 'intro') {
-      this.game.ui.setTop(`<div class="pill hud-title">${t('bubble.hudWave', { n: Math.max(1, this.wave), m: WAVES })}</div><div class="pill">${t('team')} <b>${this.teamScore}</b></div>`);
+      this.game.ui.setTop(this.tower ? this.towerHud() : `<div class="pill hud-title">${t('bubble.hudWave', { n: Math.max(1, this.wave), m: WAVES })}</div><div class="pill">${t('team')} <b>${this.teamScore}</b></div>`);
     }
     this.game.ui.bar(this.players, (p) => this.ents.find((e) => e.p === p)?.score ?? 0);
   }
 }
+
+Object.assign(BubbleScene.prototype, Tower);
