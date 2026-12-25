@@ -26,7 +26,7 @@ addStrings({
   },
 });
 
-export const SKILLS = { ball: [0.08, 0.38, 0.68], hockey: [0.15, 0.5, 0.85] };
+export const SKILLS = { ball: [0, 0.34, 0.62], hockey: [0.15, 0.5, 0.85] };
 const MATE_SKILL = 0.6;
 const EVENTS = { ball: ['mushrooms', 'moon', 'wind', 'stars'], hockey: ['mushrooms', 'wind', 'stars'] };
 const EVENT_EVERY = 28, EVENT_TIME = 14, STAR_EVERY = 13;
@@ -67,7 +67,7 @@ export const Cup = {
     }
     const mine = 1 - this.foeTeam, n = people[mine];
     const add = (team, role, slot, skill) => this.ents.push(make(team, role, slot, skill));
-    if (n < 3) add(mine, 'keeper', 0, 0.45);
+    if (n < 3) add(mine, 'keeper', 0, 0.6);
     if (n === 1) add(mine, 'striker', 0, MATE_SKILL);
     add(this.foeTeam, 'keeper', 0, SKILLS[this.field.kind][0]);
     const late = this.field.kind === 'ball' ? 1 : 0; // football: the Sleepyheads are one runner short

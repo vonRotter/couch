@@ -56,12 +56,13 @@ for (const key of ['football', 'hockey']) {
     await start(key);
     const r = await page.evaluate(() => {
       const k = window.game.current;
+      if (k.cupLate) { k.ents.push(k.cupLate()); k.cupLate = null; } // the final's full team
       for (const e of k.ents) if (e.bot) e.skill = e.team ? 0.9 : 0;
-      k.timeLeft = 999;
-      window.run(100, () => k.score[1] >= 2);
+      k.resetPlay();
+      window.run(240, () => { k.timeLeft = 999; return k.score[1] >= 4; });
       return { score: k.score };
     });
-    assert(r.score[1] >= 2 && r.score[1] > r.score[0], JSON.stringify(r));
+    assert(r.score[1] >= 4 && r.score[1] > r.score[0], JSON.stringify(r));
   });
 
   await test(`${key}: a star makes the next shot a super shot, once`, async () => {

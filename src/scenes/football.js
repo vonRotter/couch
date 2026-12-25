@@ -13,7 +13,7 @@ import { Cup } from './ball/cup.js';
 
 // Mega Ball: beans and a giant ball, two teams, Rocket League spirit.
 const HX = 18, HZ = 11; // pitch half size
-const GOAL_W = 3.6, GOAL_H = 3.6, GOAL_D = 3;
+const GOAL_W = 4.8, GOAL_H = 3.6, GOAL_D = 3;
 const R = 1.3; // ball radius
 const PR = 0.45;
 const SPEED = 7.5;
@@ -290,6 +290,15 @@ export class FootballScene extends MiniGame {
       let kx = dx / (d || 1) + e.dirX * 0.8, kz = dz / (d || 1) + e.dirZ * 0.8;
       const kl = Math.hypot(kx, kz) || 1;
       kx /= kl; kz /= kl;
+      // A shot that is already on its way to the goal gets a little help to find it (grumbles: as much as their skill).
+      const gx = (e.team ? -HX : HX) - b.x;
+      if (kx * gx > 0 && e.role !== 'keeper') {
+        const hit = b.z + (kz / kx) * gx, open = GOAL_W - R - 0.2;
+        if (Math.abs(gx) < 22 && Math.abs(hit) < GOAL_W * 1.7 && Math.abs(hit) > open) {
+          const dz = Math.sign(hit) * open - b.z, l = Math.hypot(gx, dz) || 1, k = 0.8 * (e.bot ? e.skill : 1);
+          kx += (gx / l - kx) * k; kz += (dz / l - kz) * k;
+        }
+      }
       const sup = this.useSuper(e);
       const power = (e.role === 'keeper' ? 14 : e.bot ? 14 + e.skill * 6 : 21) * (sup ? 1.6 : 1);
       b.vx = kx * power + e.vx * 0.3;
@@ -371,7 +380,7 @@ export class FootballScene extends MiniGame {
     const tx = threat ? THREE.MathUtils.clamp(b.x, side > 0 ? HX - 3.5 : -HX + 1.2, side > 0 ? HX - 1.2 : -HX + 3.5) : homeX;
     const quick = 0.02 + e.skill * 0.05;
     e.trackZ = (e.trackZ ?? 0) * (1 - quick) + b.z * quick;
-    const tz = THREE.MathUtils.clamp(e.trackZ, -GOAL_W * 0.7, GOAL_W * 0.7);
+    const tz = THREE.MathUtils.clamp(e.trackZ, -2.5, 2.5);
     const dx = tx - e.x, dz = tz - e.z;
     const d = Math.hypot(dx, dz);
     const near = Math.hypot(b.x - e.x, b.z - e.z) < R + 1.5;
