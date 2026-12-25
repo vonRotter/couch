@@ -615,6 +615,11 @@ card at the start shows each dish and its steps as pictures: raw, chopping board
 A picks up, puts down and serves; hold B at a board to chop. You start with the easiest dish and
 the others unlock during the match. Pots and pans never burn, and an expired order just walks
 away. Order speed and dish difficulty grow with the number of players.
+Free play (`src/scenes/cook/tour.js`) votes on one kitchen or the **Food Tour**: the garden kitchen, a ship at sea, where big waves push
+everyone sideways and a gull steals food left lying on a counter (walk up to it to chase it off), and a space station, where the floor along the
+walls moves and now and then turns around. One star is needed to travel on; three stops with eight stars or more give five. C throws food to a
+board, a pan, a pot, a plate, or a friend in the direction you face, golden guests pay double but wait a shorter time, and serving without letting
+anyone leave builds a streak. The story's kitchen has none of these. `tests/games/cooktour.test.mjs` lets a robot cook (`cookbot.mjs`) win every stop.
 
 **Bean Golf** (mini golf: 3 easy holes, the Candy Course, the Adventure Course, or all 12, by vote). Everyone putts on the same hole at once: the stick
 aims, hold B for fine aim, hold A to charge and let go to putt. Six candy holes: warm-up, bumper

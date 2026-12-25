@@ -9,6 +9,7 @@ import { COLORS, toon, basic, sharedGeo, symHtml } from '../core/palette.js';
 import { addLights, skyTexture, makeTree, makeBush, makeFlower, seeded } from '../core/world.js';
 import { ING, DISHES, pickMenu } from './cook/data.js';
 import { makeKitchen } from './cook/layout.js';
+import { Tour, STOPS } from './cook/tour.js';
 import { H, sph, cyl, rbox, dome, mesh, wholeMesh, choppedMesh, partMesh, plateMesh, boardProp, knifeProp, panProp, potProp, iconImg } from './cook/models.js';
 
 // Cook-Off: a forgiving co-op kitchen with a new menu and a new kitchen every match.
@@ -16,6 +17,7 @@ import { H, sph, cyl, rbox, dome, mesh, wholeMesh, choppedMesh, partMesh, plateM
 // chopped on boards, fried in pans or boiled into soup in pots, plated and served at the
 // hatch. Nothing burns, expired orders just leave, and the team shares one coin score.
 // Dishes unlock one by one from easiest to hardest, so there is something to learn.
+// The Food Tour (three restaurants), throwing, golden guests, and streaks are in cook/tour.js.
 
 addStrings({
   en: {
@@ -112,11 +114,27 @@ const coin = '<span style="display:inline-block;width:1em;height:1em;border-radi
 const arrow = '<span style="opacity:.45;font-size:.8em;margin:0 1px">▸</span>';
 
 export class CookScene extends MiniGame {
+  static ING = ING; // (for the cooking robot in the tests)
+
   constructor(game, opts = {}) {
     super(game, opts);
     this.holdButtons = ['b']; // hold to toggle ("Help me play", input.js): chopping
     this.camera.fov = 38;
     this.scene.background = skyTexture('#bfe8ff', '#fff1d6');
+    game.audio.playMusic('party');
+    if (this.campaign || opts.tour || opts.quick || opts.seed !== undefined) this.open(opts);
+    else this.voteKitchen(opts);
+  }
+
+  /** Builds the kitchen: one match, or a stop on the tour (opts.tour: { i, coins, served, stars }). */
+  open(opts) {
+    this.tour = opts.tour || null;
+    this.stop = this.tour ? STOPS[this.tour.i] : null;
+    this.extras = !this.campaign; // throwing, golden guests, and the streak
+    this.flying = [];
+    this.streak = 0;
+    this.roundTime = this.stop?.time || ROUND_TIME;
+    if (this.stop?.sky) { this.scene.background.dispose(); this.scene.background = skyTexture(...this.stop.sky); }
     const n = Math.max(1, this.players.length);
     this.n = n;
     this.solo = n === 1;
@@ -132,8 +150,8 @@ export class CookScene extends MiniGame {
     this.W = this.kitchen.W;
     this.D = this.kitchen.D;
     this.side = this.kitchen.hatchSide; // +1: hatch in the right wall, -1: left
-    this.theme = this.kitchen.theme;
-    addLights(this.scene, { size: this.W * CELL * 0.7, dir: new THREE.Vector3(-0.35, 1, 0.55) });
+    this.theme = this.stop?.theme || this.kitchen.theme;
+    this.lights = addLights(this.scene, { size: this.W * CELL * 0.7, dir: new THREE.Vector3(-0.35, 1, 0.55) });
 
     // Tuning: solo play is a bit faster and calmer, bigger teams get more orders at once,
     // see new dishes sooner and need more coins for the stars.
@@ -147,9 +165,9 @@ export class CookScene extends MiniGame {
     this.unlockServe = n <= 3 ? 2 : 3;
     const scale = [1, 1.4, 1.7, 2, 2.2, 2.4][n - 1] || 2.4;
     const avg = menu.reduce((s, d) => s + d.coins, 0) / menu.length + 4; // a typical order with tip
-    this.thresholds = [1.1, 3, 5.8].map((v) => Math.max(5, Math.round((v * avg * scale) / 5) * 5));
+    this.thresholds = (this.extras ? [1.8, 5.2, 9.5] : [1.1, 3, 5.8]).map((v) => Math.max(5, Math.round((v * avg * scale * (this.roundTime / ROUND_TIME)) / 5) * 5));
 
-    this.timeLeft = ROUND_TIME;
+    this.timeLeft = this.roundTime;
     this.coins = 0;
     this.servedCount = 0;
     this.orders = [];
@@ -166,13 +184,12 @@ export class CookScene extends MiniGame {
     this.spawnPlayers();
 
     this.frame();
-    game.audio.playMusic('party');
     this.showMenu();
   }
 
   /** Same game again from the pause menu: a new menu and kitchen. */
   retryOptions() {
-    return { key: this.key };
+    return { key: this.key, ...(this.tour ? { tour: this.tour } : this.campaign ? {} : { quick: true }) };
   }
 
   // ---------- menu card ----------
@@ -226,11 +243,17 @@ export class CookScene extends MiniGame {
       `${this.icon('plate:', 1.6, 'background:radial-gradient(circle,#e6dcf7 0 62%,transparent 64%)')} ${esc(t('cook.l.serve'))}`,
     ].filter(Boolean).map((s) => `<span style="white-space:nowrap;margin:0 8px">${s}</span>`).join('');
     this.menuStatic = `
-      <div class="results-title">${esc(t('cook.menu'))}</div>
+      <div class="results-title">${esc(this.stop ? t(`cook.stop.${this.tour.i}`) : t('cook.menu'))}</div>
+      ${this.stop ? `<div class="results-sub" style="max-width:42em;margin:0 auto">${esc(t('cook.stopOf', { n: this.tour.i + 1 }))} · ${esc(t('cook.need', { n: this.thresholds[0] }))}<br><b>${esc(t(`cook.twist.${this.tour.i}`))}</b></div>` : ''}
       <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:8px 0 10px;font-size:clamp(13px,1.35vw,20px)">${cards}</div>
       <div style="font-size:clamp(13px,1.3vw,19px);font-weight:600"><span style="opacity:.6">${esc(t('cook.crates'))}:</span> ${crates}</div>
       <div style="font-size:clamp(12px,1.15vw,17px);font-weight:600;margin-top:6px;opacity:.85">${legend}</div>`;
     this.renderMenu();
+  }
+
+  onLanguage() {
+    this.picker?.render();
+    if (this.state === 'travel') this.renderTravel();
   }
 
   renderMenu() {
@@ -271,6 +294,7 @@ export class CookScene extends MiniGame {
   }
 
   frame() {
+    if (!this.W) return; // (still voting)
     const tilt = THREE.MathUtils.degToRad(57);
     const w = this.W * CELL + 4.5, d = this.D * CELL + 1.5;
     const dist = this.fitDistance(w, d * Math.sin(tilt) + 2.6 * Math.cos(tilt) + 2.6);
@@ -497,6 +521,7 @@ export class CookScene extends MiniGame {
 
   buildSurroundings() {
     const s = this.scene;
+    if (this.stop && this.dressStop(this.W * CELL, this.D * CELL)) return;
     const ground = new THREE.Mesh(new THREE.CircleGeometry(70, 40), toon(COLORS.grass));
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = -0.4;
@@ -813,7 +838,8 @@ export class CookScene extends MiniGame {
     if (!matches.length) return this.hint(e, 'cook.hint.order');
     const o = matches[0];
     const tip = Math.round(8 * clamp(o.time / o.total, 0, 1));
-    const gain = DISHES[dish].coins + tip;
+    this.streak++;
+    const gain = DISHES[dish].coins * (o.gold ? 2 : 1) + tip + (this.extras ? Math.min(5, this.streak - 1) : 0);
     this.coins += gain;
     this.servedCount++;
     e.served++;
@@ -825,7 +851,7 @@ export class CookScene extends MiniGame {
     if (tip >= 6) this.later(0.12, () => audio.play('star'));
     const pos = new THREE.Vector3(st.x, H + 0.6, st.z);
     this.confetti.burst(pos, 0, { count: 26, speed: 6, up: 5, colors: [COLORS.gold, 0xff5d73, 0x4cc9f0, 0x3ddc97], life: 1.1, size: 0.14 });
-    this.floatText(`+${gain}`, pos);
+    this.floatText(`+${gain}${this.extras && this.streak > 1 ? `<br><small>${t('cook.streak', { n: this.streak })}</small>` : ''}`, pos);
     const cu = this.customers.find((c) => c.order === o);
     if (cu) { cu.state = 'happy'; cu.t = 0; }
     if (!this.orders.length) this.spawnT = Math.min(this.spawnT, 1.2);
@@ -839,7 +865,7 @@ export class CookScene extends MiniGame {
 
   // ---------- orders ----------
   maxOrders() {
-    const el = ROUND_TIME - this.timeLeft;
+    const el = this.roundTime - this.timeLeft;
     const want = el < 25 && this.servedCount < 1 ? 1 : el < 75 ? 2 : el < 120 ? 3 : 4;
     return Math.min(this.orderCap, want);
   }
@@ -847,7 +873,7 @@ export class CookScene extends MiniGame {
   /** Unlock the next (harder) dish after a while or after enough serves. */
   checkUnlock() {
     if (this.unlocked >= this.menu.length) return;
-    const el = ROUND_TIME - this.timeLeft;
+    const el = this.roundTime - this.timeLeft;
     if (el >= this.unlocked * this.unlockTime || this.servedCount >= this.unlocked * this.unlockServe) {
       const d = this.menu[this.unlocked++];
       this.introduce = d.id;
@@ -870,16 +896,19 @@ export class CookScene extends MiniGame {
       dish = pool[pool.length - 1].id;
       for (let i = 0; i < pool.length; i++) { r -= w[i]; if (r <= 0) { dish = pool[i].id; break; } }
     }
-    const total = DISHES[dish].time * this.orderTimeScale;
+    // A golden guest now and then: pays double, waits little more than half as long.
+    const gold = this.extras && this.orderId >= 3 && this.orderId - (this.lastGold ?? 0) >= 4 && Math.random() < 0.5;
+    if (gold) { this.lastGold = this.orderId; this.game.ui.toast(t('cook.gold'), 1600); this.game.audio.play('star'); }
+    const total = DISHES[dish].time * this.orderTimeScale * (gold ? 0.62 : 1);
     const used = new Set(this.orders.map((o) => o.colorIndex));
     let colorIndex = this.orderId % CUSTOMER_COLORS.length;
     while (used.has(colorIndex) && used.size < CUSTOMER_COLORS.length) colorIndex = (colorIndex + 1) % CUSTOMER_COLORS.length;
-    const o = { id: this.orderId++, dish, time: total, total, colorIndex };
+    const o = { id: this.orderId++, dish, time: total, total, colorIndex, gold };
     this.orders.push(o);
     this.game.audio.play('join');
 
     // A customer walks up to the hatch window.
-    const g = makeGrumble(CUSTOMER_COLORS[colorIndex]);
+    const g = makeGrumble(gold ? COLORS.gold : CUSTOMER_COLORS[colorIndex]);
     g.scale.setScalar(1.3);
     const x0 = this.hatches[0].x + 3 * this.side;
     g.position.set(x0, 0, this.hatchZ + 4.5);
@@ -893,6 +922,7 @@ export class CookScene extends MiniGame {
     const expired = this.orders.filter((o) => o.time <= 0);
     if (expired.length) {
       this.orders = this.orders.filter((o) => o.time > 0);
+      this.streak = 0;
       for (const o of expired) {
         this.game.audio.play('leave');
         this.game.ui.toast(t('cook.left', { r: t(`cook.d.${o.dish}`) }));
@@ -998,13 +1028,13 @@ export class CookScene extends MiniGame {
         e.fx /= fl; e.fz /= fl;
       } else if (st && inp.aPressed) {
         this.interact(e, st);
-      }
+      } else if (this.extras && inp.cPressed && e.held) this.throwItem(e);
 
       // Movement with a little acceleration, then slide along counters.
       const acc = 40 * dt;
       e.vx += clamp(ix * SPEED - e.vx, -acc, acc);
       e.vz += clamp(iz * SPEED - e.vz, -acc, acc);
-      e.x += e.vx * dt;
+      e.x += (e.vx + (playing ? this.floorPush(e) : 0)) * dt;
       e.z += e.vz * dt;
       this.collide(e);
     }
@@ -1020,6 +1050,7 @@ export class CookScene extends MiniGame {
       e.knife.visible = e.chopping;
       if (e.chopping) e.knife.rotation.x = -0.3 + Math.abs(Math.sin(this.time * 14)) * 0.9;
       if (e.held) e.carry.position.y = 1.62 + Math.sin(this.time * 5 + e.p.color) * 0.03;
+      this.updateAimMark(e);
       const st = e.target;
       e.hl.visible = !!st && this.state === 'play';
       if (st) e.hl.position.set(st.x, (st.type === 'bin' ? H + 0.06 : st.surf) + 0.02, st.z);
@@ -1163,14 +1194,14 @@ export class CookScene extends MiniGame {
       const k = clamp(o.time / o.total, 0, 1);
       const pct = Math.round(k * 25) * 4;
       const col = k > 0.5 ? '#3ddc97' : k > 0.25 ? '#ffc93c' : '#ff5d73';
-      return `<div class="pill" style="flex-direction:column;align-items:stretch;gap:2px;padding:4px 12px 7px;border:3px solid ${CUSTOMER_CSS[o.colorIndex]};border-radius:22px">
+      return `<div class="pill" style="flex-direction:column;align-items:stretch;gap:2px;padding:4px 12px 7px;border:3px solid ${o.gold ? '#ffb800' : CUSTOMER_CSS[o.colorIndex]};border-radius:22px${o.gold ? ';background:#fff3c4' : ''}">
         <div style="display:flex;gap:6px;align-items:center;justify-content:center">${this.dishIcon(d, 2)}<b style="white-space:nowrap">${esc(t(`cook.d.${o.dish}`))}</b></div>
         <div style="text-align:center;line-height:1">${this.recipeSteps(d, em)}</div>
         <div style="height:.5em;border-radius:.3em;background:#ece6f5;overflow:hidden"><div style="width:${pct}%;height:100%;background:${col}"></div></div></div>`;
     }).join('');
     const n = this.stars();
     const stars = [0, 1, 2].map((i) => `<span style="color:${i < n ? '#ffc93c' : '#d8d2e6'}">★</span>`).join('');
-    return `<div class="pill"><b>${clock}</b></div>${cards}<div class="pill">${coin}<b>${this.coins}</b><span style="letter-spacing:-2px">${stars}</span></div>`;
+    return `<div class="pill"><b>${clock}</b></div>${cards}<div class="pill">${coin}<b>${this.coins}</b><span style="letter-spacing:-2px">${stars}</span></div>${this.extras && this.streak > 1 ? `<div class="pill">${t('cook.streak', { n: this.streak })}</div>` : ''}`;
   }
 
   /** Story campaign: orders the team served. */
@@ -1187,18 +1218,24 @@ export class CookScene extends MiniGame {
     const top = ranked.length ? work(ranked[0]) : 0;
     const [a, b, c] = this.thresholds;
     this.confettiOrigin = new THREE.Vector3(0, 3, 0);
+    const rows = ranked.map((e) => ({
+      css: e.p.css, name: e.p.name, value: t('cook.served', { n: e.served }),
+      detail: t('cook.detail', { c: e.chopped, k: e.cooked }), crown: top > 0 && work(e) === top,
+    }));
+    if (this.tour) { this.endStop(rows); return; }
     this.finish({
       title: t(`cook.t${n}`),
       subtitle: t('cook.sub', { coins: this.coins, n: this.servedCount, a, b, c }),
-      rows: ranked.map((e) => ({
-        css: e.p.css, name: e.p.name, value: t('cook.served', { n: e.served }),
-        detail: t('cook.detail', { c: e.chopped, k: e.cooked }), crown: top > 0 && work(e) === top,
-      })),
+      rows,
       stars: Math.max(1, n),
     });
   }
 
   update(dt) {
+    if (this.state === 'vote') { this.picker?.update(dt); return; }
+    if (this.stop && this.state !== 'results') this.updateStop(dt);
+    if (this.state === 'travel') { this.updateTravel(dt); return; }
+    this.updateThrows(dt);
     if (this.state === 'menu') { this.updateMenu(dt); this.updatePlayers(dt); return; }
     this.updatePlayers(dt);
     this.updateCustomers(dt);
@@ -1233,3 +1270,5 @@ export class CookScene extends MiniGame {
     });
   }
 }
+
+Object.assign(CookScene.prototype, Tour);
