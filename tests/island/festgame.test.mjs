@@ -1,6 +1,6 @@
 // The festival games (src/scenes/solo/festgame.js): the host asks, things come down (or rise) by the rings, you and three
 // villagers catch them, the seasons' twists, the prize once a day, and nobody is left behind.
-import { open, close, startIsland, island, sim, at, test, assert, done } from '../lively/helper.mjs';
+import { open, close, startIsland, island, sim, at, setTime, press, test, assert, done } from '../lively/helper.mjs';
 
 const page = await open();
 const errors = [];
@@ -57,11 +57,12 @@ await test('the twists: wind carries things off, a beach ball bounces once more,
 
 await test('the villagers really play, and are quicker after your wins; a whole game ends by itself with nothing left over', async () => {
   const r = await page.evaluate(() => {
-    const { P, F, S, begin, go } = T, all = (w) => { let s = 0; for (let i = 0; i < 6; i++) { const q = begin('fair', w); P.x = 12; P.z = 6; go(60, (k) => { k.gust = 9; s = s; T.last = k.rivals.reduce((a, v) => a + v.pts, 0); }); s += T.last; } return s / 6; };
-    const slow = all(0), quick = all(6); return { slow, quick, run: !!F.run, wins: S.fest.game.wins, scene: T.I.scene.children.filter((o) => o.geometry?.type === 'RingGeometry' && o.material.color.getHex() !== undefined && o.parent === T.I.scene && Math.abs(o.position.x - 12) < 8 && o.position.y < 0.5 && o.material.opacity === 0.9).length };
+    const { P, F, S, I, begin, go } = T, kids = I.scene.children.length, all = (w) => { const q = begin('fair', w), v = q.rivals[0]; P.x = 12; P.z = 6; let pts = 0; go(60, (k) => { pts = k.rivals.reduce((a, b) => a + b.pts, 0); }); return { pts, speed: v.speed, lag: v.lag }; };
+    const slow = all(0), quick = all(6); return { slow, quick, run: !!F.run, wins: S.fest.game.wins, left: I.scene.children.length - kids };
   });
   console.log('   ', JSON.stringify(r));
-  assert(r.slow > 8 && r.quick > r.slow && !r.run && r.scene === 0, JSON.stringify(r));
+  // (nobody else to take them: the three get most of what comes down at any level; the level shows in how fast they are)
+  assert(r.slow.pts > 20 && r.quick.pts > 20 && r.quick.speed > r.slow.speed + 2 && r.quick.speed < 6.2 && r.quick.lag < r.slow.lag / 2 && !r.run && r.left <= 0, JSON.stringify(r));
 });
 
 await test('a win counts and brings the prize once a day; walking far away stops the game; the menu pauses it', async () => {
@@ -71,6 +72,26 @@ await test('a win counts and brings the prize once a day; walking far away stops
     const q = begin('plant'); I.mode = 'menu'; const t0 = q.t; F.update(1); const paused = q.t === t0; I.mode = 'walk'; P.x = 45; P.z = 20; F.update(1 / 60); return { a, b, wins, best, paused, run: !!F.run };
   });
   assert(r.a === 80 && r.b <= 30 && r.wins === 1 && r.best === 30 && r.paused && !r.run, JSON.stringify(r));
+});
+
+await test('for real: on Lantern Night you talk to Bram, say yes, and the game starts; its clock runs', async () => {
+  const ms = await page.evaluate(async () => { const C = await import('/src/scenes/solo/calendar.js'); let d = C.dayIndex(new Date(2026, 6, 2, 12).getTime()); while (C.festivalOn(C.dayMs(d)) !== 'lanterns') d++; return C.dayMs(d) + 7 * 3600e3; });
+  await setTime(page, ms);
+  await sim(page, 4, 0.05);
+  await clear();
+  const near = await island(page, (I) => { const n = I.npc('bram'), P = I.player; P.x = n.x; P.z = n.z + 1.2; P.fx = 0; P.fz = -1; I.groundCheck(P, I.walkState); for (const o of I.npcs) if (o !== n && Math.hypot(o.x - n.x, o.z - n.z) < 5) o.x += 12; return { fest: I.seasons.festival, x: n.x, z: n.z }; });
+  await sim(page, 0.1);
+  const keys = [];
+  for (let i = 0; i < 24; i++) {
+    const q = await island(page, (I) => ({ mode: I.mode, run: !!I.festGame.run, key: I.dlg?.lines?.[I.dlg.i]?.key || null }));
+    keys.push(q.key);
+    if (q.run) break;
+    await press(page, 'KeyE');
+    await sim(page, 0.5, 0.05);
+  }
+  await sim(page, 6, 0.05);
+  const r = await island(page, (I) => ({ f: I.festGame.run?.f, t: I.festGame.run?.t, mode: I.mode, pill: I.festGame.el.textContent, shown: I.festGame.el.style.display !== 'none' }));
+  assert(near.fest === 'lanterns' && r.f === 'lanterns' && r.t < 44 && r.shown && /Bram/.test(r.pill), JSON.stringify({ near, keys, r }));
 });
 
 await test('no errors', async () => { assert(!errors.length, errors.join(' | ')); });
