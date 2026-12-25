@@ -7,6 +7,8 @@ import { addLights, skyTexture, makeCloud, seeded } from '../core/world.js';
 import { t, addStrings, getLang, buttonText } from '../core/i18n.js';
 import { buttonLabel } from '../core/input.js';
 import { esc } from '../core/ui.js';
+import { VotePicker } from '../core/vote.js';
+import { ISLES, ISLE_KEYS, Extras } from './splash/islands.js';
 import { TeamPicker, TEAM_COLORS, TEAM_CSS, helpersNeeded, TEAM_SYMBOLS } from '../core/teams.js';
 
 const STRINGS = {
@@ -97,6 +99,7 @@ function tFor(game, p, key, vars) {
 // craters out of the cookie and knock beans around. Points: +1 per opponent splashed, +2 when
 // an opponent gets soaked (wet meter full) and +2 when someone drops in the sea. Beans that fall
 // in float straight back to the island in a bubble, so nobody ever sits out.
+// The three islands, soda barrels, and presents are in splash/islands.js.
 
 // Terrain grid in world units (side view: x right, y up, the island stands in the z = 0 plane).
 const X0 = -24, X1 = 24, Y0 = -3, Y1 = 15;
@@ -129,11 +132,16 @@ const BEAN_CY = 0.52, BEAN_R = 0.42; // collision circle center above the feet, 
 const HIT_R = 0.62; // projectile vs bean center
 const GIRDER_L = 3.2, GIRDER_T = 0.4, GIRDER_D = 2.5;
 
-const TOOLS = ['balloon', 'bouncy', 'girder', 'bubble'];
+const TOOLS = ['balloon', 'bouncy', 'girder', 'bubble', 'mega', 'shower']; // (the last two only from presents)
+const THROWN = ['balloon', 'bouncy', 'mega', 'shower'];
 const TOOL = {
   balloon: { radius: 1.55, knock: 8, soggy: 34, wind: 1 },
   bouncy: { radius: 1.3, knock: 7.2, soggy: 30, wind: 0.5, bounces: 3, fuse: 3 },
   bubble: { wind: 0.3, speed: 6.5, life: 1.0 },
+  mega: { radius: 2.5, knock: 11.5, soggy: 55, wind: 0.7 },
+  shower: { radius: 0.9, knock: 6, soggy: 20, wind: 1 },
+  mini: { radius: 0.85, knock: 6, soggy: 18, wind: 0.6 },
+  soda: { radius: 1.8, knock: 10.5, soggy: 34 },
 };
 
 const FROST = { light: [255, 240, 248], base: [255, 159, 208], dark: [224, 103, 159] };
@@ -154,6 +162,8 @@ const ICONS = {
   balloon: '<svg viewBox="0 0 24 24" width="1.6em" height="1.6em"><path d="M12 2c4.4 0 7 3.4 7 7.2 0 4.3-3.6 8-7 8.3-3.4-.3-7-4-7-8.3C5 5.4 7.6 2 12 2z" fill="#4cc9f0" stroke="#2b2340" stroke-width="1.2"/><path d="M10.5 17.4h3L12 19.6z" fill="#4cc9f0" stroke="#2b2340" stroke-width="1"/><ellipse cx="9" cy="7" rx="1.5" ry="2.1" fill="#fff" opacity=".85"/></svg>',
   bouncy: '<svg viewBox="0 0 24 24" width="1.6em" height="1.6em"><circle cx="12" cy="12" r="8.5" fill="#ff9fd0" stroke="#2b2340" stroke-width="1.2"/><path d="M3.8 10.6c5 2.6 11.4 2.6 16.4 0" stroke="#fff" stroke-width="2.6" fill="none"/><circle cx="8.6" cy="7.4" r="1.5" fill="#fff"/></svg>',
   girder: '<svg viewBox="0 0 24 24" width="1.6em" height="1.6em"><g transform="rotate(-25 12 12)"><rect x="2" y="9" width="20" height="6" rx="3" fill="#fff8f0" stroke="#2b2340" stroke-width="1.2"/><path d="M7 9.6l-2.4 4.8M11.5 9.6l-2.4 4.8M16 9.6l-2.4 4.8M20.5 9.6l-2.4 4.8" stroke="#ff5d73" stroke-width="2"/></g></svg>',
+  mega: '<svg viewBox="0 0 24 24" width="1.6em" height="1.6em"><circle cx="12" cy="11.5" r="9.5" fill="#1a7fd6" stroke="#2b2340" stroke-width="1.2"/><path d="M12 6l1.6 3.4 3.7.4-2.8 2.5.8 3.7-3.3-1.9-3.3 1.9.8-3.7L6.7 9.8l3.7-.4z" fill="#ffe47a"/></svg>',
+  shower: '<svg viewBox="0 0 24 24" width="1.6em" height="1.6em"><circle cx="12" cy="8" r="5" fill="#9b5de5" stroke="#2b2340" stroke-width="1.2"/><g fill="#4cc9f0" stroke="#2b2340" stroke-width=".8"><circle cx="5" cy="16" r="2.2"/><circle cx="12" cy="19.5" r="2.2"/><circle cx="19" cy="16" r="2.2"/></g></svg>',
   bubble: '<svg viewBox="0 0 24 24" width="1.6em" height="1.6em"><circle cx="12" cy="12" r="9" fill="#bfe9ff" fill-opacity=".6" stroke="#4cc9f0" stroke-width="1.6"/><path d="M7 9.5a6 6 0 0 1 4-3.6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
 };
 
@@ -164,8 +174,9 @@ const ICONS = {
  * shape (rolling hills + two floating candy ledges); craters and planks update both.
  */
 class Terrain {
-  constructor(seed) {
+  constructor(seed, isle = {}) {
     const r = seeded(seed);
+    this.look = isle;
     const ph = [r() * 6.28, r() * 6.28, r() * 6.28, r() * 6.28, r() * 6.28];
     const a1 = 1.1 + r() * 0.8, a2 = 0.5 + r() * 0.6;
     this.surf = (x) => {
@@ -185,6 +196,8 @@ class Terrain {
       return { x, y: top + 3.1 + r() * 0.6, rx: 2.3, ry: 0.55 };
     });
 
+    this.holes = [];
+    if (isle.shape) Object.assign(this, isle.shape(r));
     this.cells = new Uint8Array(GW * GH);
     for (let cy = 0; cy < GH; cy++) {
       const y = Y0 + (cy + 0.5) * CELL;
@@ -205,6 +218,7 @@ class Terrain {
 
   /** Depth below the original shape's top at (x, y), or -1 for air. Platforms report negative-or-positive by kind. */
   shapeDepth(x, y) {
+    for (const q of this.holes) if (Math.hypot(x - q.x, y - q.y) < q.r) return -1;
     const h = this.surf(x);
     if (y < h && y > Y0) return h - y;
     for (const p of this.plats) {
@@ -222,7 +236,8 @@ class Terrain {
 
   /** Paint frosting, layer-cake cookie, chocolate chips and sprinkles from the smooth shape. */
   paint(r) {
-    const { ctx } = this;
+    const { ctx } = this, L = this.look, BASE = L.cookie || COOKIE, DEEP = L.deep || COOKIE_DEEP, RIM = L.edge || COOKIE_EDGE, LAYER = L.cream || CREAM, CL = L.crumbL || CRUMB_L, CD = L.crumbD || CRUMB_D;
+    this.rim = `rgb(${RIM})`; this.crust = `rgb(${CD})`;
     const img = ctx.createImageData(TW, TH);
     const D = img.data;
     const OUT = 2.2 / PXU; // outline thickness
@@ -233,21 +248,21 @@ class Terrain {
         const d = this.shapeDepth(x, y);
         if (d < 0) continue;
         const plat = this.shapeDepth(x, y) >= 0 && y > this.surf(x) + 0.01;
-        const fr = plat ? FROST_PLAT : FROST;
+        const fr = plat ? L.plat || FROST_PLAT : L.frost || FROST;
         const edge = this.shapeDepth(x - OUT, y) < 0 || this.shapeDepth(x + OUT, y) < 0 || this.shapeDepth(x, y + OUT) < 0 || this.shapeDepth(x, y - OUT) < 0;
         const ft = plat ? 0.32 : this.drip(x);
         let c;
-        if (edge) c = d < ft ? fr.dark : COOKIE_EDGE;
+        if (edge) c = d < ft ? fr.dark : RIM;
         else if (d < 0.09) c = fr.light;
         else if (d < ft - 0.06) c = fr.base;
         else if (d < ft) c = fr.dark;
         else {
           const band = ((y + 20.6) % 2.3 + 2.3) % 2.3;
-          if (!plat && band < 0.3) c = CREAM;
+          if (!plat && band < 0.3) c = LAYER;
           else if (!plat && band < 0.38) c = fr.base;
           else {
             const n = Math.abs(Math.sin(px * 12.9898 + py * 78.233) * 43758.5453) % 1;
-            c = n > 0.965 ? CRUMB_L : n < 0.025 ? CRUMB_D : y < SEA_Y + 0.6 ? COOKIE_DEEP : COOKIE;
+            c = n > 0.965 ? CL : n < 0.025 ? CD : y < SEA_Y + 0.6 ? DEEP : BASE;
           }
         }
         const i = (py * TW + px) * 4;
@@ -343,8 +358,8 @@ class Terrain {
     const circle = (rr) => { ctx.beginPath(); ctx.arc(px, py, rr * PXU, 0, Math.PI * 2); ctx.fill(); };
     ctx.save();
     ctx.globalCompositeOperation = 'source-atop';
-    ctx.fillStyle = '#c98a52'; circle(rad + 0.34);
-    ctx.fillStyle = '#7a4a2c'; circle(rad + 0.1);
+    ctx.fillStyle = this.look.cookie ? this.crust : '#c98a52'; circle(rad + 0.34);
+    ctx.fillStyle = this.look.cookie ? this.rim : '#7a4a2c'; circle(rad + 0.1);
     ctx.globalCompositeOperation = 'destination-out';
     circle(rad);
     ctx.restore();
@@ -447,10 +462,12 @@ export class SplashScene extends MiniGame {
     this.camera.fov = 40;
     this.camera.far = 500;
     this.camera.updateProjectionMatrix();
-    this.scene.background = skyTexture('#86d8ff', '#fff1f6');
+    this.isle = ISLES[opts.island] ? opts.island : 'cookie';
+    this.extras = !this.campaign && !opts.coop; // soda barrels, presents, and double points at the end
+    this.scene.background = skyTexture(...ISLES[this.isle].sky);
     addLights(this.scene, { size: 30, target: new THREE.Vector3(0, 4, 0), dir: new THREE.Vector3(-0.4, 1, 0.8) });
 
-    this.terrain = new Terrain((Math.random() * 1e9) | 0);
+    this.terrain = new Terrain((Math.random() * 1e9) | 0, ISLES[this.isle]);
     this.score = [0, 0];
     this.projectiles = [];
     this.floaters = [];
@@ -464,18 +481,21 @@ export class SplashScene extends MiniGame {
     this.cam = { x: 0, y: 5.5, w: 42 };
     this.camGoal = { x: 0, y: 5.5, w: 42 };
     this.buildWorld();
+    this.dressIsle(ISLES[this.isle]);
 
     // One controller per player; 1-2 players get two beans each so it feels like Worms.
     const per = this.players.length <= 2 ? 2 : 1;
     this.ctrls = this.players.map((p, i) => this.makeCtrl(p, i % 2));
     for (const c of this.ctrls) for (let k = 0; k < per; k++) this.makeUnit(c);
     this.placeUnits();
+    this.barrels = []; this.gifts = []; this.fuses = 0;
     this.frame();
     game.audio.playMusic('party');
 
     const begin = () => {
       this.addBots();
       this.placeUnits();
+      this.setupExtras();
       this.intro(t('game.splash'), t('splash.intro'));
     };
     if (opts.coop) {
@@ -484,14 +504,24 @@ export class SplashScene extends MiniGame {
       begin();
     } else {
       this.state = 'teams';
-      this.picker = new TeamPicker(this, {
+      const teams = () => { this.picker = new TeamPicker(this, {
         title: () => t('game.splash'),
         ents: this.ctrls,
         setTeam: (c, team) => this.setTeam(c, team),
         onChange: () => this.placeUnits(),
         onDone: () => { this.picker = null; begin(); },
+      }); };
+      if (opts.island) teams();
+      else this.picker = new VotePicker(this, {
+        title: () => t('game.splash'),
+        vote: { question: () => t('splash.which'), def: 'cookie', options: ISLE_KEYS.map((k) => ({ value: k, label: () => t(`splash.isle.${k}`) })) },
+        onDone: (v) => { this.picker = null; if (v === this.isle) teams(); else game.startGame(this.key, { ...opts, island: v }); },
       });
     }
+  }
+
+  retryOptions() {
+    return { key: this.key, ...(this.extras ? { island: ISLE_KEYS[(ISLE_KEYS.indexOf(this.isle) + 1) % ISLE_KEYS.length] } : {}) }; // another island next time
   }
 
   onLanguage() {
@@ -521,6 +551,7 @@ export class SplashScene extends MiniGame {
     far.rotation.x = -Math.PI / 2;
     far.position.set(0, -0.2, -80);
     this.scene.add(far);
+    this.farSea = far;
     const seaGeo = new THREE.PlaneGeometry(160, 12, 160, 1);
     this.sea = new THREE.Mesh(seaGeo, new THREE.MeshBasicMaterial({ color: COLORS.water, transparent: true, opacity: 0.8, depthWrite: false }));
     this.sea.position.set(0, -6, 0.9);
@@ -654,7 +685,7 @@ export class SplashScene extends MiniGame {
 
   makeCtrl(p, team, botNo = 0) {
     return {
-      p, bot: !p, team, units: [], unitIdx: 0, tool: 0,
+      p, bot: !p, team, units: [], unitIdx: 0, tool: 0, bag: {}, // (bag: tools from presents)
       color: p ? p.color : TEAM_COLORS[team],
       get css() { return p ? p.css : TEAM_CSS[this.team]; },
       get name() { return p ? p.name : t('splash.bot', { n: botNo }); },
@@ -771,6 +802,7 @@ export class SplashScene extends MiniGame {
     this.plankUsed = false;
     // Wind changes every turn (in quarter steps so the arrows read clearly).
     this.wind = Math.round((Math.random() * 2 - 1) * 4) / 4 * MAX_WIND * (this.turnNo === 1 ? 0.5 : 1);
+    this.turnExtras();
     this.phase = 'overview';
     this.phaseT = OVERVIEW_T;
     this.turnLeft = TURN_TIME;
@@ -827,7 +859,7 @@ export class SplashScene extends MiniGame {
 
   /** Everything has stopped moving: no throws in the air, no bubbles, every bean on the ground. */
   calm() {
-    return !this.projectiles.length && this.units.every((u) => !u.rescue && !u.float && u.grounded);
+    return !this.projectiles.length && !this.fuses && this.units.every((u) => !u.rescue && !u.float && u.grounded);
   }
 
   // ---------- controls ----------
@@ -837,7 +869,7 @@ export class SplashScene extends MiniGame {
     const tool = TOOLS[u.ctrl.tool];
     if (d.cPressed && !u.charging) {
       // [C] cycles tools.
-      u.ctrl.tool = (u.ctrl.tool + 1) % TOOLS.length;
+      do u.ctrl.tool = (u.ctrl.tool + 1) % TOOLS.length; while (!this.hasTool(u.ctrl, TOOLS[u.ctrl.tool]));
       this.game.audio.play('select');
       return;
     }
@@ -862,7 +894,7 @@ export class SplashScene extends MiniGame {
     }
     if (Math.abs(d.y) > 0.3) u.aim = clamp(u.aim + Math.sign(d.y) * AIM_SPEED * dt * Math.min(1, Math.abs(d.y) * 1.3), AIM_MIN, AIM_MAX);
 
-    if (tool === 'balloon' || tool === 'bouncy') {
+    if (THROWN.includes(tool)) {
       if (!u.charging && d.bPressed && u.grounded) { u.charging = true; u.power = 0; u.fullT = 0; }
       if (u.charging) {
         u.power = Math.min(1, u.power + dt / CHARGE_T);
@@ -979,8 +1011,13 @@ export class SplashScene extends MiniGame {
     return { x: u.x + dir * Math.cos(aim) * 0.55, y: u.y + 0.78 + Math.sin(aim) * 0.55 };
   }
 
+  hasTool(c, tool) {
+    return TOOLS.indexOf(tool) < 4 || c.bag[tool] > 0;
+  }
+
   fire(u) {
     const tool = TOOLS[u.ctrl.tool];
+    if (u.ctrl.bag[tool]) { u.ctrl.bag[tool]--; u.ctrl.tool = 0; }
     const h = this.hand(u);
     const dirX = u.facing * Math.cos(u.aim), dirY = Math.sin(u.aim);
     const sp = tool === 'bubble' ? TOOL.bubble.speed : speedOf(u.power);
@@ -1002,7 +1039,11 @@ export class SplashScene extends MiniGame {
 
   projMesh(kind, color) {
     const g = new THREE.Group();
-    if (kind === 'balloon') {
+    if (kind === 'mega' || kind === 'shower') {
+      const b = this.projMesh('balloon', kind === 'mega' ? 0x1a7fd6 : 0x9b5de5);
+      b.scale.setScalar(kind === 'mega' ? 2 : 1.35);
+      g.add(b);
+    } else if (kind === 'balloon') {
       const b = new THREE.Mesh(sharedGeo('spBalloon', () => new THREE.SphereGeometry(0.24, 14, 10)), toon(color));
       b.scale.set(1, 1.15, 1);
       const knot = new THREE.Mesh(sharedGeo('spKnot', () => new THREE.ConeGeometry(0.07, 0.12, 6)), toon(color));
@@ -1101,7 +1142,8 @@ export class SplashScene extends MiniGame {
       u.ctrl.tool = TOOLS.indexOf('bubble');
       return;
     }
-    const tool = Math.random() < 0.22 ? 'bouncy' : 'balloon';
+    const gift = ['mega', 'shower'].find((k) => u.ctrl.bag[k] > 0);
+    const tool = gift || (Math.random() < 0.22 ? 'bouncy' : 'balloon');
     let best = null;
     for (const f of foes.slice(0, 3)) {
       const s = this.solve(u, f, tool);
@@ -1173,7 +1215,7 @@ export class SplashScene extends MiniGame {
   stepLive(p) {
     const ev = stepProj(this.terrain, p, PH, this.wind);
     if (ev === 'bounce') { this.game.audio.play('boing'); return; }
-    if (ev === 'pop') { this.removeProj(p); this.splash(p.x, p.y, p.kind, p.owner); return; }
+    if (ev === 'pop') { this.removeProj(p); this.splash(p.x, p.y, p.kind, p.owner); if (p.kind === 'shower') this.shower(p); return; }
     if (ev === 'sea') {
       this.removeProj(p);
       const at = new THREE.Vector3(p.x, SEA_Y, 0.5);
@@ -1186,11 +1228,11 @@ export class SplashScene extends MiniGame {
     // Touching a bean pops the throw right there (the thrower is safe for a moment).
     for (const u of this.units) {
       if (u.rescue || u.float) continue;
-      if (u === p.owner && p.t < 0.3) continue;
+      if (u === p.owner && p.t < 0.3 || p.kind === 'mini' && p.t < 0.35) continue;
       if (Math.hypot(p.x - u.x, p.y - u.y - BEAN_CY) > HIT_R + (p.kind === 'bubble' ? 0.25 : 0)) continue;
       this.removeProj(p);
       if (p.kind === 'bubble') this.bubbleUp(u, p);
-      else this.splash(p.x, p.y, p.kind, p.owner);
+      else { this.splash(p.x, p.y, p.kind, p.owner); if (p.kind === 'shower') this.shower(p); }
       return;
     }
   }
@@ -1225,12 +1267,14 @@ export class SplashScene extends MiniGame {
       } else if (!this.terrain.solid(d.x, d.y - 0.05)) d.falling = true;
     }
 
+    this.splashExtras(x, y, info.radius, owner);
     const reach = info.radius + 1.1;
     for (const u of this.units) {
       if (u.rescue) continue;
       const dx = u.x - x, dy = u.y + BEAN_CY - y;
       const d = Math.hypot(dx, dy);
       if (d > reach) continue;
+      if (this.sheltered(u)) continue;
       const f = 1 - d / reach;
       // Push away from the splash, always with a bit of lift so beans hop rather than slide.
       let nx = d > 0.05 ? dx / d : (u.x >= x ? 1 : -1) * 0.5, ny = d > 0.05 ? dy / d : 0.5;
@@ -1277,6 +1321,7 @@ export class SplashScene extends MiniGame {
   }
 
   award(ctrl, n, x, y, text = '') {
+    if (this.double) n *= 2;
     this.score[ctrl.team] += n;
     ctrl.points += n;
     this.floatText(x, y, `${text ? esc(text) + ' ' : ''}+${n}`, TEAM_CSS[ctrl.team]);
@@ -1332,8 +1377,8 @@ export class SplashScene extends MiniGame {
         u.bubble.scale.setScalar(1 + Math.sin(this.time * 6) * 0.04);
       }
       const tool = TOOLS[u.ctrl.tool];
-      u.hold.visible = active && (tool === 'balloon' || tool === 'bouncy');
-      if (u.hold.visible) u.hold.material = toon(tool === 'balloon' ? u.ctrl.color : 0xff9fd0);
+      u.hold.visible = active && THROWN.includes(tool);
+      if (u.hold.visible) { u.hold.material = toon({ bouncy: 0xff9fd0, mega: 0x1a7fd6, shower: 0x9b5de5 }[tool] || u.ctrl.color); u.hold.scale.setScalar(tool === 'mega' ? 1.8 : 1); }
     }
   }
 
@@ -1418,8 +1463,9 @@ export class SplashScene extends MiniGame {
     const other = 1 - u.team;
     const hitter = u.lastHitBy && u.lastHitBy.team === other ? u.lastHitBy : null;
     if (hitter) { hitter.dunks++; this.award(hitter, 2, u.x, SEA_Y + 2); } else {
-      this.score[other] += 2;
-      this.floatText(u.x, SEA_Y + 2, '+2', TEAM_CSS[other]);
+      const n = this.double ? 4 : 2;
+      this.score[other] += n;
+      this.floatText(u.x, SEA_Y + 2, `+${n}`, TEAM_CSS[other]);
     }
     this.puffs.burst(new THREE.Vector3(u.x, SEA_Y, 0.6), 0xffffff, { count: 14, size: 0.7, life: 0.8, speed: 3 });
     this.confetti.burst(new THREE.Vector3(u.x, SEA_Y, 0.6), 0, { count: 24, speed: 5, up: 6, colors: [0x56c6f0, 0xbfe9ff, 0xffffff], life: 1, size: 0.16 });
@@ -1559,7 +1605,7 @@ export class SplashScene extends MiniGame {
     }
     const tool = u ? TOOLS[u.ctrl.tool] : null;
     // Dotted preview for the first part of the throw (gravity only, the wind is up to you).
-    const arc = show && (tool === 'balloon' || tool === 'bouncy' || tool === 'bubble');
+    const arc = show && tool !== 'girder';
     if (arc) {
       const h = this.hand(u);
       const sp = tool === 'bubble' ? TOOL.bubble.speed : speedOf(u.charging ? u.power : 0.55);
@@ -1613,11 +1659,11 @@ export class SplashScene extends MiniGame {
   updateHud() {
     if (this.state === 'teams' || this.state === 'intro') return;
     const sc = `<div class="pill ball-score"><span style="color:${TEAM_CSS[0]}">${TEAM_SYMBOLS[0]} ${t('ball.team.0')}</span><span class="big-num">${this.score[0]} - ${this.score[1]}</span><span style="color:${TEAM_CSS[1]}">${TEAM_SYMBOLS[1]} ${t('ball.team.1')}</span></div>`;
-    let html = sc + `<div class="pill">${t('splash.turnOf', { n: Math.max(1, this.turnNo), m: this.totalTurns })}</div>` + this.windHtml();
+    let html = sc + `<div class="pill">${t('splash.turnOf', { n: Math.max(1, this.turnNo), m: this.totalTurns })}</div>` + (this.double ? `<div class="pill"><b style="color:#ff5d73">${t('splash.x2')}</b></div>` : '') + this.windHtml();
     const u = this.active;
     if (u) {
       const tool = TOOLS[u.ctrl.tool];
-      const icons = TOOLS.map((k) => `<span style="display:inline-flex;padding:3px;border-radius:50%;background:${k === tool ? '#ffe47a' : 'transparent'};opacity:${k === tool ? 1 : 0.55}">${ICONS[k]}</span>`).join('');
+      const icons = TOOLS.filter((k) => this.hasTool(u.ctrl, k)).map((k) => `<span style="display:inline-flex;padding:3px;border-radius:50%;background:${k === tool ? '#ffe47a' : 'transparent'};opacity:${k === tool ? 1 : 0.55}">${ICONS[k]}</span>`).join('');
       const secs = Math.max(0, Math.ceil(this.turnLeft));
       html += '<div style="flex-basis:100%;height:0"></div>'
         + `<div class="pill" style="border:4px solid ${u.ctrl.css}"><b style="color:${u.ctrl.css}">${esc(t('splash.turnPill', { name: u.ctrl.name }))}</b><span class="big-num" style="font-size:1.5em;color:${secs <= 5 ? '#ff5d73' : '#2b2340'}">${secs}</span></div>`;
@@ -1645,6 +1691,7 @@ export class SplashScene extends MiniGame {
     if (this.state === 'play') this.updateTurn(dt);
     this.updateProjectiles(dt);
     this.updateUnits(dt);
+    this.updateExtras(dt);
     this.updateAimLook();
     this.updateCamera(dt);
     this.updateLabels();
@@ -1673,3 +1720,5 @@ export class SplashScene extends MiniGame {
     });
   }
 }
+
+Object.assign(SplashScene.prototype, Extras);

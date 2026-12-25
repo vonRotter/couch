@@ -722,6 +722,10 @@ plank (build a bridge or a wall) and big bubble (floats a bean gently away). Spl
 out of the island and push beans; the wetter a bean, the further it slides. A bean that falls in
 the sea gives the other team 2 points and floats straight back home in a bubble, and walking never
 takes you into the water. Grumble bots even out the teams; solo is you against two bots. Walking climbs small steps on its own and hops onto low walls; jump goes forward when you hold a direction. The active bean glows and the top bar shows that player's keys.
+Three islands by vote (`src/scenes/splash/islands.js`): Cookie Hills, Cake Towers (steps, a bridge, and two tunnels), and Flying Donuts (little
+ground, much sea). Soda barrels burst when a splash reaches them and set each other off. Presents come down under parachutes: a mega balloon, a
+shower balloon that bursts into five, a towel that dries you, and an umbrella that takes the next splash. The last two turns count double.
+`tests/games/splashisles.test.mjs`.
 
 **Crystal Caves** (co-op cave run, Spelunky style: three depths, camps between them, and a climb out). Every run is a new cave stitched
 from hand-made rooms, and each one is checked to be passable without ropes or bombs before you see it.

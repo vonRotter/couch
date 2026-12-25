@@ -288,6 +288,7 @@ export const Siege = {
 
   /** A snowball meets a grumble. A door stops what comes from the front until it breaks. */
   hitFoe(f, b, dmg) {
+    if (f.gone) return; // (two snowballs in the same moment)
     const at = new THREE.Vector3(b.x, b.y, b.z), l = Math.hypot(b.vx, b.vz) || 1, front = -(b.vx * f.dirX + b.vz * f.dirZ) / l;
     if (f.door && front > 0.35 && dmg < 4) {
       f.doorHp--;
