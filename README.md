@@ -1673,7 +1673,12 @@ pace) and its parts (`modes.js`, `magicball.js`, ...). Tests: `tests/lba2/`.
   fog where you are for an hour (on a clear day it just sparkles). **Daily limits**, so spells never break the
   calendar's weather or seasons: each spell once a real day; the rain cloud is local (the day's weather stays what the
   calendar says); the sun spell only lifts the look for an hour (`rainyOn()`, rain watering and the fog's ghost ship
-  stay); no spells indoors or on Shell Isle. Her chats: one a day, none again within four weeks (then she just waves).
+  stay); no spells indoors or on Shell Isle. Her chats: one a day, none again within
+  four weeks. After lesson one every talk ends in a game: **Echo Runes** (`echoes.js`). She draws a rune one arrow at a
+  time and you draw it back from memory, one arrow longer and a little quicker each round; at six, eight, and every even
+  length after that it is a **mirror rune**, drawn from the last arrow to the first. One slip shows the rune again, the
+  second ends the game. Seven arrows teach the **star spell** (ten stars fall around you once a day: run and catch them for
+  coins). A rune cast quickly and without a slip is **perfect**: a bigger rain cloud, or fourteen stars.
 - **Tinka the inventor** (`inventor.js`), whose quests come one step at a time (each step is an arrival: a letter and a
   Today line, about a week apart): she mails the magic ball, moves into a **workshop** on the east shore (a shed with a
   big turning gear; she is there 8 to 20:30, so an evening child meets her too; her chats, like Wendeline's, come once a day and never again within four weeks), builds three

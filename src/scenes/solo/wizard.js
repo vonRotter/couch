@@ -10,6 +10,7 @@ import { ITEMS, addIcons } from './items.js';
 import { mesh, sph } from './models.js';
 import { Guest, arrived } from './odd.js';
 import { makeWizardTower, makeGuestHat } from './models11.js';
+import { Echoes } from './echoes.js';
 
 // The little wizard school (the odd-adventure round, part 2): a round stone tower on the meadow between the hollow
 // tree and the river, and Wizard Wendeline, who teaches weather spells as short lessons (each one: trace the spell's
@@ -22,11 +23,13 @@ import { makeWizardTower, makeGuestHat } from './models11.js';
 // Daily limits, so spells never break the calendar's weather or seasons: each spell once a real day; the rain spell
 // is a little local cloud (the day's weather stays what the calendar says); the sun spell only lifts the rain, snow or
 // fog look for an hour (rainyOn() and the fog's ghost ship stay); no spells on Shell Isle or indoors.
+// A rune drawn quickly and without a slip makes the rain and the star spell stronger. The third spell (stars) is won in Echo Runes (echoes.js).
 // Cast with the wand (Wendeline gives it at the first lesson; a hotbar thing, [B] picks a spell you know).
 // Save: S.odd.wiz = { lessons: { rain, sun }, cast: { rain: day, sun: day }, sunUntil, cloud }.
 
 export const SCHOOL = { x: -20.5, z: 26, door: { x: -18.6, z: 26.2 }, teacher: { x: -18.4, z: 28.0 } };
-const RUNES = { rain: ['up', 'down', 'down', 'right'], sun: ['up', 'right', 'down', 'left'] };
+const RUNES = { rain: ['up', 'down', 'down', 'right'], sun: ['up', 'right', 'down', 'left'], star: ['up', 'left', 'down', 'right', 'up'] };
+const SPELLS = ['rain', 'sun', 'star'], PERFECT = 2.2; // (a rune drawn without a slip in this many seconds: a stronger spell)
 const ARROW = { up: '⬆', down: '⬇', left: '⬅', right: '➡' };
 const CLOUD_T = 14; // seconds the rain cloud rains
 const SUN_MS = 60 * 60 * 1000; // the sun spell clears the weather this long
@@ -128,6 +131,7 @@ export class Wizard {
     host.map.addKeepOut(SCHOOL.x + 1, SCHOOL.z + 1, 4, 'wizard school');
     this.teacher = new Guest(host, { id: 'wendeline', color: 0xb8a8ff, hat: makeGuestHat('wizard'), css: '#4a3fc0', nameKey: 'od.npc.wendeline' });
     this.rune = null;
+    this.echoes = new Echoes(this); // Echo Runes, and the star spell it teaches (echoes.js)
     this.cloud = null;
     this.t = 0;
   }
@@ -181,7 +185,10 @@ export class Wizard {
     }
     // one chat a day, never one heard in the last four weeks; else she just waves (no line said twice)
     const k = W.said.some((x) => x.di === di) ? null : freshLine('wz.chat', 10, W.said, di, 3.1);
-    if (k) { W.said = [...W.said.filter((x) => di - x.di < 60), { k, di }]; host.say([g.line(k)]); } else waveHello(host, g);
+    if (k) W.said = [...W.said.filter((x) => di - x.di < 60), { k, di }];
+    if (W.lessons.rain) host.say([...(k ? [g.line(k)] : []), this.echoes.askLine()]);
+    else if (k) host.say([g.line(k)]);
+    else waveHello(host, g);
     host.markDirty();
   }
 
@@ -205,6 +212,7 @@ export class Wizard {
   /** In 'spell' mode: the stick draws the rune (stepX / stepY), [C] stops. */
   updateRune(inp, dt) {
     const R = this.rune, host = this.host;
+    if (this.echoes.run) { this.echoes.update(inp, dt); return; }
     if (!R) { host.mode = 'walk'; return; }
     R.t += dt;
     R.wob = Math.max(0, R.wob - dt);
@@ -213,11 +221,12 @@ export class Wizard {
     if (!dir || R.t < 0.25) return;
     const seq = RUNES[R.spell];
     if (dir === seq[R.i]) {
+      if (!R.i) R.from = R.t;
       R.i++;
       const A = host.game.audio;
       if (A.ctx && !A.muted) A.tone(440 * Math.pow(2, R.i / 6), 0.25, { type: 'sine', vol: 0.12 });
       if (R.i >= seq.length) { this.finishRune(); return; }
-    } else { R.wob = 0.15; host.game.audio.play('bump'); }
+    } else { R.wob = 0.15; R.slip = true; host.game.audio.play('bump'); }
     this.renderRune();
   }
 
@@ -236,7 +245,9 @@ export class Wizard {
       host.markDirty();
       return;
     }
-    this.cast(R.spell);
+    const perfect = R.spell !== 'sun' && !R.slip && R.t - R.from < PERFECT;
+    if (perfect) host.game.ui.toast(t('ec.perfect'), 2000);
+    this.cast(R.spell, perfect);
   }
 
   // ---------- casting ----------
@@ -244,7 +255,7 @@ export class Wizard {
   /** [B] with the wand: pick a spell you know (a question), then draw its rune. */
   action(id, nm) {
     if (id !== 'wand') return null;
-    const known = ['rain', 'sun'].filter((s) => this.W.lessons[s]);
+    const known = SPELLS.filter((s) => this.W.lessons[s]);
     if (!known.length) return null;
     return { text: nm('wz.h.cast'), ok: true, fn: () => {
       const host = this.host;
@@ -260,7 +271,7 @@ export class Wizard {
     this.startRune(spell, false);
   }
 
-  cast(spell) {
+  cast(spell, perfect = false) {
     const host = this.host, W = this.W, P = host.player, day = dayKey();
     W.cast[spell] = day;
     W.tried[spell] = true;
@@ -268,11 +279,12 @@ export class Wizard {
       // over the field when you are near it (then all of it), else over you
       const fc = tileCenter((FIELD.cols - 1) / 2, (FIELD.rows - 1) / 2, 0);
       const atField = Math.hypot(P.x - fc.x, P.z - fc.z) < 12;
-      const at = atField ? { x: fc.x, z: fc.z, r: 7 } : { x: P.x, z: P.z, r: 4 };
+      const at = atField ? { x: fc.x, z: fc.z, r: 7 } : { x: P.x, z: P.z, r: perfect ? 6 : 4 };
       W.cloud = { ...at, until: now() + CLOUD_T * 1000 };
       this.waterUnder(at);
       host.game.ui.toast(t(seasonOf() === 'winter' ? 'wz.t.snow' : 'wz.t.rain'), 2600);
-    } else {
+    } else if (spell === 'star') this.echoes.rain(perfect ? 14 : 10);
+    else {
       const weather = rainyOn(now()) || rareEventOn(now()) === 'fog';
       if (weather) W.sunUntil = now() + SUN_MS;
       host.game.ui.toast(t(weather ? 'wz.t.sun' : 'wz.t.sunClear'), 2600);
@@ -304,7 +316,7 @@ export class Wizard {
   tasks() {
     const due = this.lessonDue(), W = this.W, out = [];
     if (due) out.push(t(`wz.task.${due}`));
-    for (const s of ['rain', 'sun']) if (W.lessons[s] && !W.tried[s]) out.push(t('wz.task.try', { spell: t(`wz.spell.${s}`) }));
+    for (const s of SPELLS) if (W.lessons[s] && !W.tried[s]) out.push(t('wz.task.try', { spell: t(`wz.spell.${s}`) }));
     return out;
   }
 
@@ -316,6 +328,7 @@ export class Wizard {
   update(dt) {
     this.t += dt;
     this.teacher.update(dt);
+    this.echoes.updateStars(dt);
     const W = this.odd.O.wiz, host = this.host;
     // the rain cloud: a puffy cloud that drifts a little and drops soft rain (or snow)
     const on = W?.cloud && W.cloud.until > now() && !host.isle2?.here();
@@ -332,7 +345,7 @@ export class Wizard {
     }
   }
 
-  dispose() { this.teacher.dispose(); this.cloud?.removeFromParent(); }
+  dispose() { this.teacher.dispose(); this.echoes.dispose(); this.cloud?.removeFromParent(); }
 }
 
 /** A guest with nothing new to say today: a wave and a little hop, no words (lines never repeat for weeks). */
