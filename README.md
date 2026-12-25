@@ -534,14 +534,19 @@ stick, and everyone taps jump when ready. B kicks the ball when you are close (o
 is a dash), A jumps so you can head it. If the teams are uneven, the smaller side gets a helper
 keeper, a friendly one that reacts late and leaves the corners open. The ball is a big striped
 play ball. Match length by vote; a draw goes to "next goal wins".
+When nobody plays on one of the teams (always when you are alone), that team is grumbles and the game is a **cup**
+of three shorter matches against the Sleepyheads, the Speedsters, and the Thunder Grumbles, with a keeper and a buddy on your
+own side. Stars on the pitch make your next shot a super shot, and twice a minute or so there is a surprise: bouncy mushrooms, moon jumps, wind,
+or a rain of stars. One against one, each side has a keeper. Ice Hockey shares all of this (`src/scenes/ball/cup.js`). Tests:
+`tests/games/ballgames.test.mjs`.
 
 **Ice Hockey** (team hockey on a rounded rink). Same team picker as Mega Ball. Skate into
 the puck and it sticks to your stick. Hold B to wind up and let go to shoot; shots aimed
 roughly at the goal get a little help. A dashes, and dashing into the puck carrier steals
 the puck (a fresh carrier is safe for half a second). Without the puck, B pokes it away from
 someone close by. The puck bounces off the boards, and you can skate behind the goals. An
-uneven or solo team gets a Goalie Bot that saves about half the hard shots. Match length by vote,
-with golden-goal overtime.
+uneven team gets a Goalie Bot that saves about half the hard shots. Match length by vote,
+with golden-goal overtime. Against grumbles it is a cup, as in Mega Ball; the story stage is one match against goalies only.
 
 **Snow Slalom** (race, shared camera). Everyone skis down the same steep, rolling hill at once, through red and blue gates: each gate is
 a point, every fifth in a row one more, and a row makes you faster. The course has three parts (`slalom/more.js`): the

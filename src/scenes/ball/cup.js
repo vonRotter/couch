@@ -1,0 +1,281 @@
+import * as THREE from 'three';
+import { COLORS, toon, sharedGeo } from '../../core/palette.js';
+import { addStrings, t } from '../../core/i18n.js';
+import { makeStar } from '../../core/world.js';
+import { markA11y } from '../../core/outline.js';
+
+// What Mega Ball and Ice Hockey share. When nobody plays on one of the teams, that team is grumbles, and the game is
+// a cup of three matches against better and better sides (the Sleepyheads, the Speedsters, the Thunder Grumbles). Both
+// sides have a keeper and players who run, shoot and defend. On the pitch: stars that make your next shot a super
+// shot, and a surprise every half minute (bouncy mushrooms, moon jumps, wind, or a rain of stars).
+//
+// The scene has: field { kind, hx, hz, goalX, goalW, r, pr }, get theBall(), ents, score, resetPlay().
+
+addStrings({
+  en: {
+    'cup.team.0': 'Sleepyheads', 'cup.team.1': 'Speedsters', 'cup.team.2': 'Thunder Grumbles',
+    'cup.match': 'Match {n} of 3', 'cup.against': 'Against the {x}', 'cup.next': 'You beat the {x}!',
+    'cup.win': 'You won the whole cup!', 'cup.lose': 'Out in match {n} of 3', 'cup.sub': '{a} - {b} against the {x}', 'cup.mate': 'Buddy',
+    'cup.super': 'Super shot!', 'cup.ev.mushrooms': 'Bouncy mushrooms!', 'cup.ev.moon': 'Moon jumps!', 'cup.ev.wind': 'The wind is up!', 'cup.ev.stars': 'Star rain!',
+  },
+  no: {
+    'cup.team.0': 'Syvsoverne', 'cup.team.1': 'Lynkjapt', 'cup.team.2': 'Tordengrumlene',
+    'cup.match': 'Kamp {n} av 3', 'cup.against': 'Mot {x}', 'cup.next': 'Dere slo {x}!',
+    'cup.win': 'Dere vant hele cupen!', 'cup.lose': 'Ute i kamp {n} av 3', 'cup.sub': '{a} - {b} mot {x}', 'cup.mate': 'Kompis',
+    'cup.super': 'Superskudd!', 'cup.ev.mushrooms': 'Sprettsopper!', 'cup.ev.moon': 'Månehopp!', 'cup.ev.wind': 'Det blåser opp!', 'cup.ev.stars': 'Stjerneregn!',
+  },
+});
+
+export const SKILLS = { ball: [0.08, 0.38, 0.68], hockey: [0.15, 0.5, 0.85] };
+const MATE_SKILL = 0.6;
+const EVENTS = { ball: ['mushrooms', 'moon', 'wind', 'stars'], hockey: ['mushrooms', 'wind', 'stars'] };
+const EVENT_EVERY = 28, EVENT_TIME = 14, STAR_EVERY = 13;
+const clamp = THREE.MathUtils.clamp;
+
+function makeBumper() {
+  const g = new THREE.Group();
+  const stem = new THREE.Mesh(sharedGeo('cupStem', () => new THREE.CylinderGeometry(0.55, 0.7, 0.8, 16)), toon(0xfff3dc));
+  stem.position.y = 0.4;
+  const cap = new THREE.Mesh(sharedGeo('cupCap', () => new THREE.SphereGeometry(1.1, 22, 12, 0, Math.PI * 2, 0, Math.PI / 2)), toon(0xff5d73));
+  cap.position.y = 0.65;
+  stem.castShadow = cap.castShadow = true;
+  g.add(stem, cap);
+  for (let i = 0; i < 6; i++) {
+    const d = new THREE.Mesh(sharedGeo('cupDot', () => new THREE.SphereGeometry(0.2, 10, 8)), toon(COLORS.white));
+    d.position.setFromSphericalCoords(1.02, i ? 0.95 : 0, i * 1.257);
+    d.position.y += 0.65;
+    g.add(d);
+  }
+  return g;
+}
+
+export const Cup = {
+  // ---------- teams ----------
+
+  /** After the teams are picked: fill them with keepers and players. make(team, role, slot, skill) builds a grumble. */
+  setupCup(make) {
+    this.stars = [];
+    this.bumpers = [];
+    this.starT = 8;
+    this.eventT = EVENT_EVERY * 0.7;
+    this.event = null;
+    const people = [0, 1].map((tm) => this.ents.filter((e) => e.team === tm).length);
+    this.foeTeam = people[0] === 0 ? 0 : people[1] === 0 ? 1 : -1;
+    if (this.foeTeam < 0) {
+      if (people[0] === 1 && people[1] === 1) for (const team of [0, 1]) this.ents.push(make(team, 'keeper', 0, 0.3)); // one against one: a keeper each
+      return false;
+    }
+    const mine = 1 - this.foeTeam, n = people[mine];
+    const add = (team, role, slot, skill) => this.ents.push(make(team, role, slot, skill));
+    if (n < 3) add(mine, 'keeper', 0, 0.45);
+    if (n === 1) add(mine, 'striker', 0, MATE_SKILL);
+    add(this.foeTeam, 'keeper', 0, SKILLS[this.field.kind][0]);
+    const late = this.field.kind === 'ball' ? 1 : 0; // football: the Sleepyheads are one runner short
+    this.cupLate = late ? () => make(this.foeTeam, 'striker', Math.max(2, n - 1) - 1, 0) : null;
+    for (let i = 0; i < Math.max(2, n - 1) - late; i++) add(this.foeTeam, 'striker', i, SKILLS[this.field.kind][0]);
+    this.match = 0;
+    this.cup = true;
+    this.cupLength = Math.round(this.timeLeft / 2);
+    this.timeLeft = this.cupLength;
+    return true;
+  },
+
+  teamName(team) {
+    return this.cup && team === this.foeTeam ? t(`cup.team.${this.match}`) : t(`ball.team.${team}`);
+  },
+
+  cupStart() {
+    if (this.cup) this.game.ui.banner(t('cup.match', { n: this.match + 1 }), t('cup.against', { x: this.teamName(this.foeTeam) }), 1700);
+  },
+
+  cupPill() {
+    return this.cup ? `<div class="pill"><b>${t('cup.match', { n: this.match + 1 })}</b></div>` : '';
+  },
+
+  /** The match is over. True: the game goes on (the next match, or more overtime after a draw). */
+  cupEnd() {
+    if (!this.cup) return false;
+    const mine = this.score[1 - this.foeTeam], theirs = this.score[this.foeTeam];
+    if (mine === theirs) { this.overtime = true; this.timeLeft = 60; return true; }
+    if (mine < theirs) return false;
+    if (this.match === 2) { this.cupWon = true; return false; }
+    this.frozen = 3.4;
+    this.game.audio.play('fanfare');
+    this.game.ui.banner(t('cup.next', { x: this.teamName(this.foeTeam) }), t('cup.match', { n: this.match + 2 }), 2400);
+    this.timeLeft = 1; // (kept above zero until the next match starts)
+    this.later(3, () => {
+      if (this.state !== 'play') return;
+      this.match++;
+      this.score = [0, 0];
+      this.timeLeft = this.cupLength;
+      this.overtime = false;
+      if (this.cupLate) { this.ents.push(this.cupLate()); this.cupLate = null; }
+      for (const e of this.ents) if (e.bot && e.team === this.foeTeam) e.skill = SKILLS[this.field.kind][this.match];
+      this.clearExtras();
+      this.resetPlay();
+      this.cupStart();
+      this.game.audio.play('go');
+    });
+    return true;
+  },
+
+  /** Titles and stars for the results of a cup. */
+  cupResult() {
+    const x = this.teamName(this.foeTeam);
+    return {
+      title: this.cupWon ? t('cup.win') : t('cup.lose', { n: this.match + 1 }),
+      subtitle: t('cup.sub', { a: this.score[1 - this.foeTeam], b: this.score[this.foeTeam], x }),
+      stars: this.cupWon ? 5 : 1 + this.match,
+    };
+  },
+
+  // ---------- players who run ----------
+
+  botSpeed(e, base) {
+    return e.role === 'striker' ? 0.62 + e.skill * 0.33 : base;
+  },
+
+  /** The striker's plan, thought over a few times a second: { x, z } to run to, and whether it is the one on the ball. */
+  strikerPlan(e, dt) {
+    e.think = (e.think ?? 0) - dt;
+    if (e.think > 0 && e.plan) return e.plan;
+    e.think = 0.32 - 0.24 * e.skill;
+    const f = this.field, b = this.theBall, side = e.team ? 1 : -1; // own goal at side * goalX
+    const mates = this.ents.filter((m) => m.team === e.team && m.role !== 'keeper');
+    const dist = (m) => Math.hypot(m.x - b.x, m.z - b.z) + (side * (b.x - m.x) > 0.5 ? 3 : 0); // (behind the ball counts as closer)
+    const mine = mates.filter((m) => m.bot).every((m) => m === e || dist(m) >= dist(e));
+    const person = mates.find((m) => !m.bot && dist(m) < dist(e) + 2);
+    const gx = -side * f.goalX;
+    if (e.aimT !== Math.floor(this.time / 2.5)) { e.aimT = Math.floor(this.time / 2.5); e.aimZ = (Math.random() - 0.5) * 2 * (f.goalW * (0.55 + 0.5 * (1 - e.skill))); }
+    if (mine && !person) e.plan = { on: true, gx, gz: e.aimZ };
+    else { // wait for a pass on the free side, or fall back when the other team has it
+      const back = side * b.x > 0;
+      e.plan = { on: false, gx, gz: e.aimZ, x: clamp(b.x + (back ? side * 4 : -side * 5), -f.hx + 3, f.hx - 3), z: clamp(b.z > 0 ? b.z - 6 : b.z + 6, -f.hz + 2, f.hz - 2) };
+    }
+    return e.plan;
+  },
+
+  // ---------- stars, super shots, and surprises ----------
+
+  addStar(x = null, z = null) {
+    const f = this.field, mesh = makeStar(COLORS.gold);
+    mesh.scale.setScalar(1.35);
+    markA11y(mesh, 'item');
+    this.scene.add(mesh);
+    this.stars.push({ mesh, x: x ?? (Math.random() - 0.5) * f.hx * 1.3, z: z ?? (Math.random() - 0.5) * f.hz * 1.5, t: 12 });
+  },
+
+  /** A shot with the star in it: true once, and the star is used up. */
+  useSuper(e) {
+    if (!e.super) return false;
+    e.super = false;
+    this.superT = 1.1;
+    this.game.audio.play('whoosh');
+    this.game.audio.play('star');
+    this.shake = 0.3;
+    if (!e.bot) this.game.ui.toast(t('cup.super'), 1200);
+    return true;
+  },
+
+  clearExtras() {
+    for (const s of this.stars || []) s.mesh.removeFromParent();
+    for (const m of this.bumpers || []) m.g.removeFromParent();
+    this.stars = [];
+    this.bumpers = [];
+    this.event = null;
+    this.wind = 0;
+    this.moon = false;
+    this.superT = 0;
+    for (const e of this.ents) e.super = false;
+  },
+
+  startEvent(kind) {
+    const f = this.field;
+    this.event = { kind, t: EVENT_TIME };
+    this.game.ui.toast(t(`cup.ev.${kind}`), 2200);
+    this.game.audio.play('go');
+    if (kind === 'stars') for (let i = 0; i < 4; i++) this.addStar();
+    if (kind === 'moon') this.moon = true;
+    if (kind === 'wind') this.wind = Math.random() < 0.5 ? -1 : 1;
+    if (kind === 'mushrooms') {
+      for (const [x, z] of [[-f.hx * 0.38, -f.hz * 0.4], [f.hx * 0.38, f.hz * 0.4], [0, (Math.random() < 0.5 ? -1 : 1) * f.hz * 0.55]]) {
+        const g = makeBumper();
+        g.position.set(x, 0, z);
+        this.scene.add(g);
+        this.bumpers.push({ g, x, z, grow: 0, bonk: 0 });
+        this.puffs.burst(new THREE.Vector3(x, 0.4, z), 0xffffff, { count: 8, size: 0.4 });
+      }
+    }
+  },
+
+  bounceOff(m, o, r) {
+    const dx = o.x - m.x, dz = o.z - m.z, d = Math.hypot(dx, dz) || 1, min = 1.05 + r;
+    if (d >= min) return;
+    const nx = dx / d, nz = dz / d, sp = Math.max(9, Math.hypot(o.vx, o.vz) * 0.95);
+    o.x = m.x + nx * min;
+    o.z = m.z + nz * min;
+    if (o.vx * nx + o.vz * nz > 1) return;
+    o.vx = nx * sp;
+    o.vz = nz * sp;
+    m.bonk = 1;
+    this.game.audio.play('boing');
+  },
+
+  updateExtras(dt) {
+    if (!this.stars) return;
+    const b = this.theBall, playing = this.state === 'play' && this.frozen <= 0;
+    this.superT = Math.max(0, (this.superT || 0) - dt);
+    if (this.superT > 0) this.puffs.burst(new THREE.Vector3(b.x, (b.y ?? 0.2) + 0.1, b.z), [COLORS.gold, 0xff8c42, 0xff5d73][Math.floor(Math.random() * 3)], { count: 2, size: 0.5, life: 0.4, gravity: 0 });
+    if (playing && !this.campaign) {
+      this.starT -= dt;
+      if (this.starT <= 0 && this.stars.length < 2) { this.addStar(); this.starT = STAR_EVERY; }
+      this.eventT -= dt;
+      if (this.eventT <= 0 && !this.event) {
+        const list = EVENTS[this.field.kind].filter((k) => k !== this.lastEvent);
+        this.lastEvent = list[Math.floor(Math.random() * list.length)];
+        this.startEvent(this.lastEvent);
+        this.eventT = EVENT_EVERY;
+      }
+    }
+    if (this.event && playing && (this.event.t -= dt) <= 0) {
+      for (const m of this.bumpers) { this.puffs.burst(new THREE.Vector3(m.x, 0.5, m.z), 0xffffff, { count: 8, size: 0.4 }); m.g.removeFromParent(); }
+      this.bumpers = [];
+      this.moon = false;
+      this.wind = 0;
+      this.event = null;
+    }
+    if (this.wind && playing) {
+      const loose = !b.carrier;
+      if (loose) b.vz += this.wind * 6 * dt;
+      if (Math.random() < 0.5) this.puffs.burst(new THREE.Vector3((Math.random() - 0.5) * this.field.hx * 2, 0.6 + Math.random(), -this.wind * this.field.hz * Math.random()), 0xffffff, { count: 1, size: 0.3, speed: 1, life: 0.6, gravity: 0 });
+    }
+    for (const m of this.bumpers) {
+      m.grow = Math.min(1, m.grow + dt * 3);
+      m.bonk = Math.max(0, m.bonk - dt * 3);
+      m.g.scale.set(m.grow * (1 + m.bonk * 0.25), m.grow * (1 - m.bonk * 0.35), m.grow * (1 + m.bonk * 0.25));
+      if (m.grow < 0.6) continue;
+      if (!b.carrier && (b.y ?? 0) - (b.y ? this.field.r : 0) < 1.5) this.bounceOff(m, b, this.field.r);
+      for (const e of this.ents) if ((e.y || 0) < 1.4) this.bounceOff(m, e, this.field.pr);
+    }
+    this.stars = this.stars.filter((s) => {
+      s.t -= dt;
+      s.mesh.position.set(s.x, 0.95 + Math.sin(this.time * 3 + s.x) * 0.12, s.z);
+      s.mesh.rotation.y += dt * 2.4;
+      s.mesh.visible = s.t > 2.5 || Math.sin(s.t * 14) > -0.3;
+      const e = playing && this.ents.find((o) => o.role !== 'keeper' && !o.super && Math.hypot(o.x - s.x, o.z - s.z) < 1.15 && (o.y || 0) < 1.6);
+      if (e) {
+        e.super = true;
+        this.game.audio.play('star');
+        this.confetti.burst(new THREE.Vector3(s.x, 1, s.z), 0, { count: 16, speed: 5, colors: [COLORS.gold, COLORS.white] });
+      }
+      if (e || s.t <= 0) { s.mesh.removeFromParent(); return false; }
+      return true;
+    });
+    // whoever has a star in the foot glitters, and the ring under them turns gold
+    for (const e of this.ents) {
+      if (!e.super) continue;
+      e.ring.scale.setScalar(1.25 + Math.sin(this.time * 9) * 0.15);
+      if (Math.random() < 0.25) this.puffs.burst(new THREE.Vector3(e.x, 0.8 + (e.y || 0), e.z), COLORS.gold, { count: 1, size: 0.25, life: 0.5, gravity: -3 });
+    }
+  },
+};

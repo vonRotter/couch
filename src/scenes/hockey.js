@@ -9,6 +9,7 @@ import { t } from '../core/i18n.js';
 import { TeamPicker, TEAM_COLORS, TEAM_CSS, helpersNeeded, TEAM_SYMBOLS } from '../core/teams.js';
 import { voteLength } from '../core/vote.js';
 import { shakeScale } from '../core/assist.js';
+import { Cup } from './ball/cup.js';
 
 // Ice Hockey: slidey skating, a puck that sticks to your stick, two teams.
 const HX = 14, HZ = 8; // rink half size
@@ -113,7 +114,7 @@ export class HockeyScene extends MiniGame {
       onChange: () => this.faceoff(),
       onDone: () => {
         this.picker = null;
-        helpersNeeded(this.ents).forEach((need, team) => {
+        if (!this.setupCup((team, role, slot, skill) => this.makeSkater(null, team, slot, role, skill))) helpersNeeded(this.ents).forEach((need, team) => {
           for (let i = 0; i < need; i++) this.ents.push(this.makeSkater(null, team, i));
         });
         this.faceoff();
@@ -137,7 +138,12 @@ export class HockeyScene extends MiniGame {
     return { key: this.key, length: this.matchTime };
   }
 
-  makeSkater(p, team, slot = 0) {
+  get field() { return { kind: 'hockey', hx: HX, hz: HZ, goalX: GX, goalW: GW, r: PUCK_R, pr: PR }; }
+  get theBall() { return this.puck; }
+  resetPlay() { this.faceoff(); }
+  onStart() { this.cupStart(); }
+
+  makeSkater(p, team, slot = 0, role = 'keeper', skill = 0.3) {
     const ch = p ? new Character(p.color, { hat: p.hat }) : { group: new THREE.Group(), update() {}, face() {}, squash() {}, yaw: 0 };
     if (!p) {
       const critter = makeGrumble(TEAM_COLORS[team]);
@@ -162,11 +168,11 @@ export class HockeyScene extends MiniGame {
     ring.rotation.x = -Math.PI / 2;
     this.scene.add(ring);
     return {
-      p, bot: !p, ch, ring, stick, blade, team, slot,
+      p, bot: !p, ch, ring, stick, blade, team, slot, role: p ? null : role, skill, super: false,
       x: 0, z: 0, vx: 0, vz: 0, dirX: team ? -1 : 1, dirZ: 0,
       charge: -1, dashT: 0, dashCd: 0, grabCd: 0, wobble: 0, hold: 0, safeT: 0,
       goals: 0, shots: 0, steals: 0, seenShot: -1, willSave: true,
-      get name() { return p ? p.name : t('hockey.goalie'); },
+      get name() { return p ? p.name : role === 'keeper' ? t('hockey.goalie') : t('cup.mate'); },
       css: p ? p.css : TEAM_CSS[team],
     };
   }
@@ -355,6 +361,7 @@ export class HockeyScene extends MiniGame {
         e.z = n === 1 ? 0 : -4.5 + (k * 9) / (n - 1);
       });
       this.ents.filter((e) => e.team === team && e.bot).forEach((e) => {
+        if (e.role === 'striker') { e.x = side * 5; e.z = e.slot ? 4 : -4; return; }
         e.x = side * (GX - 1.2 - e.slot * 2.6);
         e.z = e.slot ? 2 : 0;
       });
@@ -411,7 +418,9 @@ export class HockeyScene extends MiniGame {
       const l = Math.hypot(ax, az);
       ax /= l; az /= l;
     }
-    const speed = (e.bot ? 13 : 12) + power * 16;
+    const sup = this.useSuper(e);
+    if (sup) this.superShot = this.shotId + 1;
+    const speed = ((e.bot ? 13 : 12) + power * 16) * (sup ? 1.5 : 1);
     pk.carrier = null;
     pk.vx = ax * speed + e.vx * 0.3;
     pk.vz = az * speed + e.vz * 0.3;
@@ -464,7 +473,7 @@ export class HockeyScene extends MiniGame {
           const d = Math.min(Math.hypot(pk.x - b.x, pk.z - b.z), Math.hypot(pk.x - e.x, pk.z - e.z) - 0.1);
           let reach = e.bot ? 1.0 : 0.85;
           if (e.bot && sp > 9) {
-            if (e.seenShot !== this.shotId) { e.seenShot = this.shotId; e.willSave = Math.random() < 0.5; }
+            if (e.seenShot !== this.shotId) { e.seenShot = this.shotId; e.willSave = this.superShot !== this.shotId && Math.random() < (e.role === 'striker' ? 0.25 : this.cup ? 0.62 + e.skill * 0.28 : 0.5); }
             if (!e.willSave) continue;
             reach = 1.25;
           }
@@ -493,7 +502,7 @@ export class HockeyScene extends MiniGame {
     const pk = this.puck;
     let ix = 0, iz = 0, aPressed = false, bDown = false;
     if (e.bot) {
-      ({ ix, iz, aPressed, bDown } = this.goalieBrain(e, dt));
+      ({ ix, iz, aPressed, bDown } = e.role === 'striker' ? this.strikerBrain(e, dt) : this.goalieBrain(e, dt));
     } else {
       const d = this.input(e.p) || { x: 0, y: 0 };
       ix = d.x; iz = -d.y; aPressed = d.aPressed; bDown = d.b;
@@ -513,7 +522,7 @@ export class HockeyScene extends MiniGame {
     if (e.dashT > 0) {
       e.dashT -= dt;
     } else {
-      const sp = (e.bot ? 0.6 : 1) * MAX_SPEED * (pk.carrier === e ? 0.9 : 1) * (e.charge >= 0 ? 0.6 : 1);
+      const sp = (e.bot ? this.botSpeed(e, 0.6) : 1) * MAX_SPEED * (pk.carrier === e ? 0.9 : 1) * (e.charge >= 0 ? 0.6 : 1);
       e.vx += ix * ACCEL * dt;
       e.vz += iz * ACCEL * dt;
       const drag = il > 0.2 ? 1.2 : 2.2;
@@ -593,7 +602,7 @@ export class HockeyScene extends MiniGame {
     const out = { ix: 0, iz: 0, aPressed: false, bDown: false };
     if (pk.carrier === e) {
       e.hold += dt;
-      const mates = this.ents.filter((m) => m.team === e.team && m !== e && !m.bot);
+      const mates = this.ents.filter((m) => m.team === e.team && m !== e && m.role !== 'keeper');
       const mate = mates.sort((a, b) => Math.hypot(a.x - e.x, a.z - e.z) - Math.hypot(b.x - e.x, b.z - e.z))[0];
       const tx = mate ? mate.x - e.x : -side, tz = mate ? mate.z - e.z : (e.z > 0 ? -0.5 : 0.5);
       const l = Math.hypot(tx, tz) || 1;
@@ -615,6 +624,41 @@ export class HockeyScene extends MiniGame {
     return out;
   }
 
+  /** A grumble who skates: goes for the puck, carries it past people, and shoots when it sees the goal. */
+  strikerBrain(e, dt) {
+    const p = this.strikerPlan(e, dt), pk = this.puck, side = e.team ? 1 : -1, out = { ix: 0, iz: 0, aPressed: false, bDown: false };
+    const go = (x, z, turn = 9) => {
+      const dx = x - e.x, dz = z - e.z, d = Math.hypot(dx, dz) || 1;
+      if (d > 0.3) { out.ix = dx / Math.max(d, 1); out.iz = dz / Math.max(d, 1); }
+      const k = Math.min(1, dt * turn);
+      e.dirX += (dx / d - e.dirX) * k;
+      e.dirZ += (dz / d - e.dirZ) * k;
+      const l = Math.hypot(e.dirX, e.dirZ) || 1;
+      e.dirX /= l; e.dirZ /= l;
+    };
+    if (pk.carrier === e) {
+      e.hold += dt;
+      const gx = p.gx - e.x, gd = Math.hypot(gx, p.gz - e.z);
+      const inWay = this.ents.find((o) => o.team !== e.team && o.role !== 'keeper' && (o.x - e.x) * Math.sign(gx) > 0 && Math.hypot(o.x - e.x, o.z - e.z) < 3);
+      if ((gd < 9 && Math.sign(gx) === -side) || e.charge >= 0) { // turn to the goal, wind up, shoot
+        e.wind ??= 0.25 + Math.random() * 0.35 + (1 - e.skill) * 0.4;
+        go(p.gx, p.gz, 12);
+        out.ix *= 0.5; out.iz *= 0.5;
+        out.bDown = e.charge < e.wind;
+        if (!out.bDown) e.wind = undefined;
+      } else go(p.gx + side * 3, inWay ? clamp(e.z + (inWay.z > e.z ? -4 : 4), -HZ + 1.5, HZ - 1.5) : p.gz * 2);
+      return out;
+    }
+    e.wind = undefined;
+    if (pk.carrier && pk.carrier.team === e.team) { go(clamp(pk.x - side * 5, -GX + 2, GX - 2), pk.z > 0 ? -4 : 4); return out; }
+    if (!p.on) { go(p.x, p.z); return out; }
+    const lead = pk.carrier ? 0.15 + 0.2 * e.skill : 0.3 * e.skill;
+    go(pk.x + pk.vx * lead, pk.z + pk.vz * lead, 6 + 8 * e.skill);
+    const d = Math.hypot(pk.x - e.x, pk.z - e.z);
+    if (pk.carrier && pk.carrier.safeT <= 0 && d < 3.2 && Math.random() < dt * (0.4 + 2.6 * e.skill)) out.aPressed = true;
+    return out;
+  }
+
   goal(team) {
     this.score[team]++;
     const lt = this.puck.lastTouch;
@@ -625,7 +669,7 @@ export class HockeyScene extends MiniGame {
     this.frozen = 2.6;
     this.game.audio.play('fanfare');
     this.confetti.burst(new THREE.Vector3(this.puck.x, 2, this.puck.z), 0, { count: 70, speed: 10, up: 6, colors: [TEAM_COLORS[team], COLORS.white, COLORS.gold], life: 1.6 });
-    this.game.ui.banner(t('ball.goal'), scorer ? t('ball.scored', { name: scorer.name, team: t(`ball.team.${team}`) }) : t(`ball.team.${team}`), 2200);
+    this.game.ui.banner(t('ball.goal'), scorer ? t('ball.scored', { name: scorer.name, team: this.teamName(team) }) : this.teamName(team), 2200);
     this.shake = 0.4;
     this.later(2.6, () => {
       if (this.state !== 'play') return;
@@ -641,18 +685,20 @@ export class HockeyScene extends MiniGame {
   }
 
   end() {
-    if (this.state === 'results') return;
+    if (this.state === 'results' || this.cupEnd()) return;
+    this.clearExtras();
+    const cup = this.cup ? this.cupResult() : null;
     const [a, b] = this.score;
     const winner = a === b ? -1 : a > b ? 0 : 1;
     const ranked = this.ents.filter((e) => !e.bot).sort((x, y) => (y.team === winner) - (x.team === winner) || y.goals - x.goals || y.shots - x.shots);
     this.finish({
-      title: winner < 0 ? t('ball.draw') : t('ball.winTitle', { team: t(`ball.team.${winner}`) }),
-      subtitle: `${t('ball.team.0')} ${t('ball.sub', { a, b })} ${t('ball.team.1')}`,
+      title: cup ? cup.title : winner < 0 ? t('ball.draw') : t('ball.winTitle', { team: t(`ball.team.${winner}`) }),
+      subtitle: cup ? cup.subtitle : `${t('ball.team.0')} ${t('ball.sub', { a, b })} ${t('ball.team.1')}`,
       rows: ranked.map((e) => ({
         css: e.css, name: e.name, value: t('ball.goals', { n: e.goals }),
         detail: `${t(`ball.team.${e.team}`)} · ${t('hockey.shots', { n: e.shots })} · ${t('hockey.steals', { n: e.steals })}`, crown: e.team === winner,
       })),
-      stars: 2,
+      stars: cup ? cup.stars : 2,
     });
   }
 
@@ -709,6 +755,7 @@ export class HockeyScene extends MiniGame {
     this.camera.lookAt(this.camera.position.x - this.camBase.x, 0, 1);
 
     if (this.updateResults(dt)) return;
+    this.updateExtras(dt);
     if (this.frozen > 0) this.frozen -= dt;
     if (this.state === 'play' && this.frozen <= 0) {
       this.timeLeft -= dt;
@@ -727,7 +774,7 @@ export class HockeyScene extends MiniGame {
     if (this.state !== 'intro' && this.state !== 'results') {
       const secs = Math.max(0, Math.ceil(this.timeLeft));
       const clock = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
-      this.game.ui.setTop(`<div class="pill ball-score"><span style="color:${TEAM_CSS[0]}">${TEAM_SYMBOLS[0]} ${t('ball.team.0')}</span><span class="big-num">${this.score[0]} - ${this.score[1]}</span><span style="color:${TEAM_CSS[1]}">${TEAM_SYMBOLS[1]} ${t('ball.team.1')}</span></div><div class="pill"><b>${clock}</b>${this.overtime ? ' +' : ''}</div>`);
+      this.game.ui.setTop(`${this.cupPill()}<div class="pill ball-score"><span style="color:${TEAM_CSS[0]}">${TEAM_SYMBOLS[0]} ${this.teamName(0)}</span><span class="big-num">${this.score[0]} - ${this.score[1]}</span><span style="color:${TEAM_CSS[1]}">${TEAM_SYMBOLS[1]} ${this.teamName(1)}</span></div><div class="pill"><b>${clock}</b>${this.overtime ? ' +' : ''}</div>`);
     }
     this.game.ui.bar(this.players, (p) => {
       const e = this.ents.find((x) => x.p === p);
@@ -735,3 +782,5 @@ export class HockeyScene extends MiniGame {
     });
   }
 }
+
+Object.assign(HockeyScene.prototype, Cup);

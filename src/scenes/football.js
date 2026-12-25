@@ -9,6 +9,7 @@ import { t } from '../core/i18n.js';
 import { TeamPicker, TEAM_COLORS, TEAM_CSS, helpersNeeded, TEAM_SYMBOLS } from '../core/teams.js';
 import { voteLength } from '../core/vote.js';
 import { shakeScale } from '../core/assist.js';
+import { Cup } from './ball/cup.js';
 
 // Mega Ball: beans and a giant ball, two teams, Rocket League spirit.
 const HX = 18, HZ = 11; // pitch half size
@@ -71,7 +72,12 @@ export class FootballScene extends MiniGame {
     return { key: this.key, length: this.matchTime };
   }
 
-  makePlayer(p, team) {
+  get field() { return { kind: 'ball', hx: HX, hz: HZ, goalX: HX, goalW: GOAL_W, r: R, pr: PR }; }
+  get theBall() { return this.ball; }
+  resetPlay() { this.kickoffPositions(); }
+  onStart() { this.cupStart(); }
+
+  makePlayer(p, team, role = 'keeper', skill = 0.3) {
     const ch = p ? new Character(p.color, { hat: p.hat }) : { group: makeGrumble(TEAM_COLORS[team]), update() {}, face() {}, squash() {}, yaw: 0 };
     if (!p) ch.group.scale.setScalar(1.35);
     this.scene.add(ch.group);
@@ -79,10 +85,10 @@ export class FootballScene extends MiniGame {
     ring.rotation.x = -Math.PI / 2;
     this.scene.add(ring);
     return {
-      p, bot: !p, ch, ring, team,
+      p, bot: !p, ch, ring, team, role: p ? null : role, skill, super: false,
       x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, dirX: team ? -1 : 1, dirZ: 0,
       grounded: true, kickCd: 0, dashT: 0, dashCd: 0, goals: 0, kicks: 0,
-      get name() { return p ? p.name : t('ball.keeper'); },
+      get name() { return p ? p.name : role === 'keeper' ? t('ball.keeper') : t('cup.mate'); },
       css: p ? p.css : TEAM_CSS[team],
     };
   }
@@ -102,7 +108,7 @@ export class FootballScene extends MiniGame {
       onChange: () => this.kickoffPositions(),
       onDone: () => {
         this.picker = null;
-        this.addKeepers();
+        this.setupCup((team, role, slot, skill) => this.makePlayer(null, team, role, skill)) || this.addKeepers();
         this.kickoffPositions();
         this.intro(t('game.football'), t('ball.intro'));
       },
@@ -248,7 +254,10 @@ export class FootballScene extends MiniGame {
       const members = this.ents.filter((e) => e.team === team);
       const side = team ? 1 : -1;
       members.forEach((e, i) => {
-        if (e.bot) {
+        if (e.bot && e.role === 'striker') {
+          e.x = side * 8;
+          e.z = members.filter((m) => m.role === 'striker').indexOf(e) ? 5 : -5;
+        } else if (e.bot) {
           e.x = side * (HX - 2);
           e.z = 0;
         } else {
@@ -281,10 +290,11 @@ export class FootballScene extends MiniGame {
       let kx = dx / (d || 1) + e.dirX * 0.8, kz = dz / (d || 1) + e.dirZ * 0.8;
       const kl = Math.hypot(kx, kz) || 1;
       kx /= kl; kz /= kl;
-      const power = e.bot ? 14 : 21;
+      const sup = this.useSuper(e);
+      const power = (e.role === 'keeper' ? 14 : e.bot ? 14 + e.skill * 6 : 21) * (sup ? 1.6 : 1);
       b.vx = kx * power + e.vx * 0.3;
       b.vz = kz * power + e.vz * 0.3;
-      b.vy = e.grounded ? 6 : 8;
+      b.vy = sup ? 3 : e.grounded ? 6 : 8; // (a super shot stays low)
       e.kicks++;
       this.lastTouch = e;
       e.ch.squash(1.3);
@@ -299,7 +309,7 @@ export class FootballScene extends MiniGame {
     const playing = this.state === 'play' && this.frozen <= 0;
     let ix = 0, iz = 0, aPressed = false, bPressed = false;
     if (e.bot) {
-      ({ ix, iz, aPressed, bPressed } = this.keeperBrain(e));
+      ({ ix, iz, aPressed, bPressed } = e.role === 'striker' ? this.strikerBrain(e, dt) : this.keeperBrain(e));
     } else {
       const d = this.input(e.p) || { x: 0, y: 0 };
       ix = d.x; iz = -d.y; aPressed = d.aPressed; bPressed = d.bPressed;
@@ -314,7 +324,7 @@ export class FootballScene extends MiniGame {
       e.dashT -= dt;
     } else {
       const acc = (e.grounded ? 45 : 22) * dt;
-      const sp = e.bot ? SPEED * 0.65 : SPEED;
+      const sp = e.bot ? SPEED * this.botSpeed(e, 0.65) : SPEED;
       e.vx += THREE.MathUtils.clamp(ix * sp - e.vx, -acc, acc);
       e.vz += THREE.MathUtils.clamp(iz * sp - e.vz, -acc, acc);
     }
@@ -334,7 +344,7 @@ export class FootballScene extends MiniGame {
     }
     e.x += e.vx * dt;
     e.z += e.vz * dt;
-    e.vy -= 28 * dt;
+    e.vy -= (this.moon ? 11 : 28) * dt;
     e.y += e.vy * dt;
     if (e.y <= 0) {
       if (!e.grounded && e.vy < -4) e.ch.squash(0.75);
@@ -359,7 +369,8 @@ export class FootballScene extends MiniGame {
     // and rarely leaves its line, so corner shots go in.
     const threat = Math.sign(b.x) === side && Math.abs(b.x) > HX - 6;
     const tx = threat ? THREE.MathUtils.clamp(b.x, side > 0 ? HX - 3.5 : -HX + 1.2, side > 0 ? HX - 1.2 : -HX + 3.5) : homeX;
-    e.trackZ = (e.trackZ ?? 0) * 0.97 + b.z * 0.03;
+    const quick = 0.02 + e.skill * 0.05;
+    e.trackZ = (e.trackZ ?? 0) * (1 - quick) + b.z * quick;
     const tz = THREE.MathUtils.clamp(e.trackZ, -GOAL_W * 0.7, GOAL_W * 0.7);
     const dx = tx - e.x, dz = tz - e.z;
     const d = Math.hypot(dx, dz);
@@ -373,12 +384,34 @@ export class FootballScene extends MiniGame {
     };
   }
 
+  /** A grumble who runs: gets behind the ball, seen from the goal it wants to hit, and kicks when it is lined up. */
+  strikerBrain(e, dt) {
+    const p = this.strikerPlan(e, dt), b = this.ball, out = { ix: 0, iz: 0, aPressed: false, bPressed: false };
+    let tx = p.x, tz = p.z;
+    if (p.on) {
+      const lead = 0.12 + 0.2 * e.skill, bx = b.x + b.vx * lead, bz = b.z + b.vz * lead;
+      const gx = p.gx - bx, gz = p.gz - bz, gl = Math.hypot(gx, gz) || 1, ux = gx / gl, uz = gz / gl;
+      const rx = b.x - e.x, rz = b.z - e.z, d = Math.hypot(rx, rz) || 1, line = (rx * ux + rz * uz) / d;
+      if (line > 0.5) { tx = bx; tz = bz; } else { // around it, not through it
+        const s = Math.sign(ux * -rz + uz * rx) || 1;
+        tx = bx - ux * (R + 1.2) - uz * s * (line < -0.2 ? R + 1 : 0);
+        tz = bz - uz * (R + 1.2) + ux * s * (line < -0.2 ? R + 1 : 0);
+      }
+      if (d < R + 1.3 && line > 0.72 - e.skill * 0.1 && e.kickCd <= 0 && Math.random() < dt * (2.5 + 12 * e.skill)) { out.ix = ux; out.iz = uz; e.dirX = ux; e.dirZ = uz; out.bPressed = true; return out; }
+      if (d < 3 && b.y > 2.6 + e.y && b.vy < 0 && Math.random() < dt * (1 + 5 * e.skill)) out.aPressed = true;
+      if (d > 5 && line > 0.6 && Math.random() < dt * e.skill * 1.2) out.bPressed = true; // a sprint
+    }
+    const dx = tx - e.x, dz = tz - e.z, d = Math.hypot(dx, dz);
+    if (d > 0.35) { out.ix = dx / Math.max(d, 1); out.iz = dz / Math.max(d, 1); }
+    return out;
+  }
+
   updateBall(dt) {
     const b = this.ball;
     const steps = 3;
     const h = dt / steps;
     for (let s = 0; s < steps; s++) {
-      b.vy -= 20 * h;
+      b.vy -= (this.moon ? 8 : 20) * h;
       b.x += b.vx * h; b.y += b.vy * h; b.z += b.vz * h;
       if (b.y < R) {
         b.y = R;
@@ -457,7 +490,7 @@ export class FootballScene extends MiniGame {
     const pos = new THREE.Vector3(side * -1 * (HX + 1), 2, 0);
     pos.x = this.ball.x;
     this.confetti.burst(pos, 0, { count: 70, speed: 10, up: 6, colors: [TEAM_COLORS[team], COLORS.white, COLORS.gold], life: 1.6 });
-    this.game.ui.banner(t('ball.goal'), scorer ? t('ball.scored', { name: scorer.name, team: t(`ball.team.${team}`) }) : t(`ball.team.${team}`), 2200);
+    this.game.ui.banner(t('ball.goal'), scorer ? t('ball.scored', { name: scorer.name, team: this.teamName(team) }) : this.teamName(team), 2200);
     this.shake = 0.4;
     this.later(2.6, () => {
       if (this.state !== 'play') return;
@@ -468,19 +501,21 @@ export class FootballScene extends MiniGame {
   }
 
   end() {
-    if (this.state === 'results') return;
+    if (this.state === 'results' || this.cupEnd()) return;
+    this.clearExtras();
+    const cup = this.cup ? this.cupResult() : null;
     const [a, b] = this.score;
     const winner = a === b ? -1 : a > b ? 0 : 1;
     const ranked = this.ents.filter((e) => !e.bot).sort((x, y) => (y.team === winner) - (x.team === winner) || y.goals - x.goals || y.kicks - x.kicks);
     this.confettiOrigin = new THREE.Vector3(0, 4, 0);
     this.finish({
-      title: winner < 0 ? t('ball.draw') : t('ball.winTitle', { team: t(`ball.team.${winner}`) }),
-      subtitle: `${t('ball.team.0')} ${t('ball.sub', { a, b })} ${t('ball.team.1')}`,
+      title: cup ? cup.title : winner < 0 ? t('ball.draw') : t('ball.winTitle', { team: t(`ball.team.${winner}`) }),
+      subtitle: cup ? cup.subtitle : `${t('ball.team.0')} ${t('ball.sub', { a, b })} ${t('ball.team.1')}`,
       rows: ranked.map((e) => ({
         css: e.css, name: e.name, value: t('ball.goals', { n: e.goals }),
         detail: `${t(`ball.team.${e.team}`)} · ${t('ball.touches', { n: e.kicks })}`, crown: e.team === winner,
       })),
-      stars: 2,
+      stars: cup ? cup.stars : 2,
     });
   }
 
@@ -519,6 +554,7 @@ export class FootballScene extends MiniGame {
     this.camera.lookAt(this.camera.position.x - this.camBase.x, 0, 1);
 
     if (this.updateResults(dt)) return;
+    this.updateExtras(dt);
     if (this.frozen > 0) this.frozen -= dt;
     if (this.state === 'play' && this.frozen <= 0) {
       this.timeLeft -= dt;
@@ -537,7 +573,7 @@ export class FootballScene extends MiniGame {
     if (this.state !== 'intro' && this.state !== 'results') {
       const secs = Math.max(0, Math.ceil(this.timeLeft));
       const clock = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
-      this.game.ui.setTop(`<div class="pill ball-score"><span style="color:${TEAM_CSS[0]}">${TEAM_SYMBOLS[0]} ${t('ball.team.0')}</span><span class="big-num">${this.score[0]} - ${this.score[1]}</span><span style="color:${TEAM_CSS[1]}">${TEAM_SYMBOLS[1]} ${t('ball.team.1')}</span></div><div class="pill"><b>${clock}</b>${this.overtime ? ' +' : ''}</div>`);
+      this.game.ui.setTop(`${this.cupPill()}<div class="pill ball-score"><span style="color:${TEAM_CSS[0]}">${TEAM_SYMBOLS[0]} ${this.teamName(0)}</span><span class="big-num">${this.score[0]} - ${this.score[1]}</span><span style="color:${TEAM_CSS[1]}">${TEAM_SYMBOLS[1]} ${this.teamName(1)}</span></div><div class="pill"><b>${clock}</b>${this.overtime ? ' +' : ''}</div>`);
     }
     this.game.ui.bar(this.players, (p) => {
       const e = this.ents.find((x) => x.p === p);
@@ -545,3 +581,5 @@ export class FootballScene extends MiniGame {
     });
   }
 }
+
+Object.assign(FootballScene.prototype, Cup);
