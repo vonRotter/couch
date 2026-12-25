@@ -644,6 +644,11 @@ and slippery lanes). Tap B to throw (auto-aim as wide as each player's aim help)
 and C uses a gift: giant snowball, triple throw, speed boots, instant fort or freeze bomb. A hit
 makes a player slip for a moment and drop a flag they carry; nobody is knocked out. Helper bots
 even out the teams and play each objective.
+The fourth mode, **Hold the Fort** (`src/scenes/snowball/siege.js`), is for everyone together: guard ten cups of cocoa against six waves while the
+evening falls, with a pause between the waves to scoop and build. Walkers chew on walls, sledges crash through them, throwers throw back,
+door carriers must be hit from the side, diggers go under the walls, and last comes the Snow Giant. A wave that is held brings back a cup.
+Eight cups left give five stars; whoever loses in the second half may start again from wave four, for three stars.
+`tests/games/siege.test.mjs`.
 
 **Hide & Seek** (one seeker per round, a new place each round). While the seeker looks away from the screen for
 9 seconds, everyone else turns into a prop next to identical decoys. Then the seeker has 45 seconds to check props with A;

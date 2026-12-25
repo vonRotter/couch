@@ -14,16 +14,18 @@ import './snowball/strings.js';
 import { HX, HZ, STEP, MAPS, MAP_KEYS, Terrain, COVER_HP, COVER_REGROW } from './snowball/maps.js';
 import { BALL_R, ballGeo, roundedRect, makePine, makeFort, makePile, makeTarget, makeCtfFlag, powerIcon } from './snowball/props.js';
 import { botBrain } from './snowball/bots.js';
+import { Siege } from './snowball/siege.js';
 
 // Snowball Fort: two teams throw snowballs on a snowy map. Three modes (voted before the match):
 //   Snow Targets      (simplest) stay in your half and pop the other team's targets.
 //   King of the Hill  stand in the ring to score; snowballs push you out.
 //   Capture the Flag  carry their flag to yours; a snowball makes the carrier drop it.
+//   Hold the Fort     everyone together: waves of grumbles want the cocoa (snowball/siege.js).
 // Three maps (voted): Fort Meadow, Frosty Creek, Glacier Peaks (see snowball/maps.js).
 // A snowball hit on a player is never a knock-out: you slip for a moment, drop a snowball and drop
 // the flag if you carry it. Gifts (power-ups) appear at contested spots; [C] uses them.
 
-const MODES = ['targets', 'koth', 'ctf'];
+const MODES = ['targets', 'koth', 'ctf', 'siege'];
 const PR = 0.45; // player radius
 const SPEED = 5.6;
 const BOT_SPEED = 3.9;
@@ -97,7 +99,7 @@ export class SnowballScene extends MiniGame {
     this.aimDefault = 1; // aim help "a little" unless the player picked a level (Help me play)
     this.camera.fov = 40;
     this.scene.background = skyTexture('#a6d6ff', '#f4fbff');
-    addLights(this.scene, { size: 26, dir: new THREE.Vector3(-0.3, 1, 0.45) });
+    this.lights = addLights(this.scene, { size: 26, dir: new THREE.Vector3(-0.3, 1, 0.45) });
 
     this.score = [0, 0];
     this.matchTime = MATCH_TIME;
@@ -110,6 +112,8 @@ export class SnowballScene extends MiniGame {
     this.flags = [];
     this.spots = [];
     this.freezes = [];
+    this.from = opts.from || 0;
+    this.foes = []; // the grumbles in Hold the Fort
     this.shake = 0;
     this.coop = !!opts.coop;
     // Our own (not shared) materials for see-through and color-changing things.
@@ -142,13 +146,13 @@ export class SnowballScene extends MiniGame {
       for (const e of this.ents) this.setTeam(e, 0);
       this.startMatch();
     };
-    const afterVotes = () => { this.setup(); (this.coop ? coop : teams)(); };
+    const afterVotes = () => { this.setup(); (this.coop || this.mode === 'siege' ? coop : teams)(); };
     const pickMap = () => this.vote(this.mapKey, 'snowball.voteMap', 'meadow',
       MAP_KEYS.map((k) => ({ value: k, label: () => t(`snowball.map.${k}`) })),
-      (v) => { this.mapKey = v; voteLength(this, opts, title, afterVotes); });
+      (v) => { this.mapKey = v; if (this.mode === 'siege') afterVotes(); else voteLength(this, opts, title, afterVotes); });
     // Modes are listed simplest first; stars hint at how much there is to learn.
     this.vote(this.mode, 'snowball.voteMode', 'targets',
-      MODES.map((m, i) => ({ value: m, label: () => `${t(`snowball.mode.${m}`)} ${'★'.repeat(i + 1)}` })),
+      MODES.map((m, i) => ({ value: m, label: () => m === 'siege' ? t('sg.together') : `${t(`snowball.mode.${m}`)} ${'★'.repeat(i + 1)}` })),
       (v) => { this.mode = v; pickMap(); });
     this.placeEnts();
   }
@@ -164,7 +168,8 @@ export class SnowballScene extends MiniGame {
   }
 
   retryOptions() {
-    return { key: this.key, length: this.matchTime, mode: this.mode, map: this.mapKey };
+    // (Hold the Fort: lost in the second half, the next try starts in the middle)
+    return { key: this.key, length: this.matchTime, mode: this.mode, map: this.mapKey, ...(this.mode === 'siege' && !this.won && this.wave >= 3 ? { from: 3 } : {}) };
   }
 
   onLanguage() {
@@ -173,7 +178,7 @@ export class SnowballScene extends MiniGame {
 
   /** Helper bots even out the teams, then the intro card. */
   startMatch() {
-    helpersNeeded(this.ents).forEach((need, team) => {
+    if (this.mode !== 'siege') helpersNeeded(this.ents).forEach((need, team) => {
       for (let i = 0; i < need; i++) this.ents.push(this.makeEnt(null, team, i));
     });
     // Capture the Flag roles: the first bot of a team attacks, the second defends.
@@ -195,6 +200,7 @@ export class SnowballScene extends MiniGame {
   }
 
   onStart() {
+    if (this.mode === 'siege') { this.startSiege(); return; }
     // A few tips during the first minute and a half: they add depth as the match goes on.
     const tips = [];
     if (this.mode === 'ctf') tips.push('snowball.tip.ctf');
@@ -473,6 +479,8 @@ export class SnowballScene extends MiniGame {
         this.scene.add(pole, top);
       }
       this.goldT = GOLD_EVERY * 0.7;
+    } else if (this.mode === 'siege') {
+      this.buildSiege();
     } else if (this.mode === 'ctf') {
       this.buildFlags();
     } else {
@@ -948,7 +956,7 @@ export class SnowballScene extends MiniGame {
     const w = { team, x, z, y, cos: Math.cos(angle), sin: Math.sin(angle), group: g, rows, pennant, hp: WALL_HP, grow: 0, decay: WALL_DECAY, wobble: 0, owner };
     this.walls.push(w);
     const mine = this.walls.filter((m) => m.team === team);
-    if (mine.length > MAX_WALLS) this.crumble(mine[0]);
+    if (mine.length > (this.mode === 'siege' ? 5 + 2 * this.players.length : MAX_WALLS)) this.crumble(mine[0]);
     this.refreshWall(w);
     return w;
   }
@@ -986,6 +994,7 @@ export class SnowballScene extends MiniGame {
     if (Math.abs(T.groundY(x + ex, z + ez) - T.groundY(x - ex, z - ez)) > 0.5) return false;
     if (this.mode === 'targets' && x * sideOf(team) < 0.9) return false;
     for (const f of this.flags) if (Math.hypot(x - f.home.x, z - f.home.z) < 2.2) return false;
+    if (this.pot && (Math.hypot(x - this.pot.x, z - this.pot.z) < 2 || x > HX - 3)) return false;
     return true;
   }
 
@@ -1092,6 +1101,7 @@ export class SnowballScene extends MiniGame {
       const d = Math.hypot(o.x - e.x, o.z - e.z);
       if (d < range) consider(o.x, o.y + 0.7, o.z, d, o, null);
     }
+    for (const f of this.foes) if (!f.under) { const d = Math.hypot(f.x - e.x, f.z - e.z); if (d < range + 1.5) consider(f.x, f.y + 0.6 * f.size, f.z, d, f, null); }
     for (const tg of this.targets) {
       if (tg.team === e.team || !tg.alive) continue;
       consider(tg.hx, tg.hy, tg.hz, Math.hypot(tg.hx - e.x, tg.hz - e.z), null, tg);
@@ -1166,6 +1176,8 @@ export class SnowballScene extends MiniGame {
           }
         }
         if (b.dead) break;
+        if (b.team === 0) for (const f of this.foes) if (!f.under && Math.hypot(b.x - f.x, b.z - f.z) < 0.5 * f.size + b.r && b.y > f.y - 0.1 && b.y < f.y + 1.3 * f.size + b.r) { this.impact(b, { foe: f }); break; }
+        if (b.dead) break;
         for (const tg of this.targets) {
           if (tg.team === b.team || !tg.alive) continue;
           if (Math.hypot(b.x - tg.hx, b.y - tg.hy, b.z - tg.hz) < TARGET_R + b.r - BALL_R) { this.impact(b, { target: tg }); break; }
@@ -1189,7 +1201,7 @@ export class SnowballScene extends MiniGame {
   /** Aim help offers: a player's snowball that splats on the ground counts as a miss, one that hits clears them. */
   aimResult(b, hit) {
     if (b.owner.bot || b.kind !== 'normal' || !b.owner.p) return;
-    const hitSomething = hit && (hit.ent || hit.target || hit.wall || hit.cover); // (a cover in the way is not a miss)
+    const hitSomething = hit && (hit.ent || hit.foe || hit.target || hit.wall || hit.cover); // (a cover in the way is not a miss)
     if (hitSomething) overcame(this, `aim.${b.owner.p.deviceId}`);
     else struggle(this, b.owner.p, 'aim', `aim.${b.owner.p.deviceId}`);
   }
@@ -1203,6 +1215,7 @@ export class SnowballScene extends MiniGame {
       this.game.audio.play('splat');
       this.shake = Math.max(this.shake, 0.25);
       this.puffs.burst(at, 0xffffff, { count: 24, size: 0.6, life: 0.7, speed: 4 });
+      if (b.team === 0) for (const f of [...this.foes]) if (!f.under && Math.hypot(f.x - b.x, f.z - b.z) < GIANT_SPLASH + 0.6 * f.size) this.hitFoe(f, b, 4);
       for (const o of this.ents) {
         if (o.team !== b.team && Math.hypot(o.x - b.x, o.z - b.z) < GIANT_SPLASH && Math.abs(o.y + 0.6 - b.y) < 1.6) this.hitPlayer(o, b);
       }
@@ -1211,12 +1224,14 @@ export class SnowballScene extends MiniGame {
       for (const tg of this.targets) if (tg.team !== b.team && tg.alive && Math.hypot(tg.hx - b.x, tg.hz - b.z) < 1.3) this.hitTarget(tg, b);
       return;
     }
+    if (hit.foe && b.kind === 'normal') { this.hitFoe(hit.foe, b, 1); return; }
     if (b.kind === 'freeze') {
       const gx = clamp(b.x, -HX + 1, HX - 1), gz = clamp(b.z, -HZ + 1, HZ - 1);
       this.addFreeze(gx, gz);
       this.game.audio.play('pop');
       this.puffs.burst(at, 0x9fdcff, { count: 20, size: 0.5, life: 0.6, speed: 3 });
       for (const o of this.ents) if (o.team !== b.team && Math.hypot(o.x - gx, o.z - gz) < FREEZE_R) this.hitPlayer(o, b);
+      if (b.team === 0) for (const f of this.foes) if (!f.under && Math.hypot(f.x - gx, f.z - gz) < FREEZE_R + 0.6) f.frozen = f.kind === 'boss' ? 1.5 : 4;
       return;
     }
     if (hit.ent) this.hitPlayer(hit.ent, b);
@@ -1483,6 +1498,7 @@ export class SnowballScene extends MiniGame {
       for (const dot of e.dots || []) dot.visible = false;
       e.ch.group.visible = true;
     }
+    if (this.mode === 'siege') { this.endSiege(); return; }
     const [a, b] = this.score;
     const winner = a === b ? -1 : a > b ? 0 : 1;
     const ranked = this.ents.filter((e) => !e.bot).sort((x, y) => (y.team === winner) - (x.team === winner) || this.stat(y).n - this.stat(x).n || y.splats - x.splats);
@@ -1503,6 +1519,7 @@ export class SnowballScene extends MiniGame {
   }
 
   hud() {
+    if (this.mode === 'siege') return this.siegeHud();
     const secs = Math.max(0, Math.ceil(this.timeLeft));
     const clock = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
     let html = `<div class="pill ball-score"><span style="color:${TEAM_CSS[0]}">${TEAM_SYMBOLS[0]} ${t('ball.team.0')}</span><span class="big-num">${this.score[0]} - ${this.score[1]}</span><span style="color:${TEAM_CSS[1]}">${TEAM_SYMBOLS[1]} ${t('ball.team.1')}</span></div><div class="pill"><b>${clock}</b></div>`;
@@ -1560,6 +1577,7 @@ export class SnowballScene extends MiniGame {
     this.updateSpots(dt);
     if (this.mode === 'ctf') this.updateFlags(dt);
     if (this.mode === 'koth') this.updateZone(dt);
+    if (this.mode === 'siege') this.updateSiege(dt);
     this.updateFloaters(dt);
     this.updateAimAndLabels();
 
@@ -1572,7 +1590,7 @@ export class SnowballScene extends MiniGame {
     this.camera.lookAt(this.camera.position.x, 0, 1);
 
     if (this.updateResults(dt)) return;
-    if (this.state === 'play' && !this.ending) {
+    if (this.state === 'play' && !this.ending && this.mode !== 'siege') {
       this.timeLeft -= dt;
       if (this.timeLeft <= 0) {
         this.timeLeft = 0;
@@ -1589,3 +1607,5 @@ export class SnowballScene extends MiniGame {
     });
   }
 }
+
+Object.assign(SnowballScene.prototype, Siege);
