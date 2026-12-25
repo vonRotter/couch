@@ -4,9 +4,11 @@ import { MiniGame } from '../core/minigame.js';
 import { tipsOn } from '../core/tutorial.js';
 import { t } from '../core/i18n.js';
 import { Character } from '../core/character.js';
-import { COLORS, PLAYER_COLORS, toon, basic, sharedGeo } from '../core/palette.js';
+import { COLORS, toon, basic, sharedGeo } from '../core/palette.js';
 import { addLights, skyTexture, makeCloud, seeded } from '../core/world.js';
-import { moveBody, solidAt, approach } from '../core/physics2d.js';
+import { moveBody, approach } from '../core/physics2d.js';
+import { RooftopCup, THEMES } from './runner/cup.js';
+import { rivalInput } from './runner/rival.js';
 
 // Rooftop Rush: a side-scrolling speedrun race over the rooftops, shared camera.
 // Moves: run, jump (A, also off walls), slide (stick down), dash (B),
@@ -23,102 +25,58 @@ const MAX_TIME = 150; // nobody is stuck forever
 const VIEW_W = 30, VIEW_H = 17;
 const ord = (i) => t(`ord.${i}`);
 
-/** The course, in tiles. Each piece teaches one move, then mixes them. */
-function buildCourse() {
-  const solids = [], deco = [];
-  const roof = (x0, x1, top, color) => { solids.push({ x: x0, y: -10, w: x1 - x0, h: top + 10, kind: 'roof', color }); };
-  const block = (x0, x1, y0, y1, kind = 'block') => { solids.push({ x: x0, y: y0, w: x1 - x0, h: y1 - y0, kind }); };
-  const hooks = [], pads = [], springs = [], signs = [];
-  // Warm-up run with a speed pad, then a small gap and a step.
-  roof(-6, 30, 2, 0);
-  pads.push({ x: 14, y: 2 });
-  signs.push({ x: 6, y: 2, key: 'runner.sign.run' });
-  roof(34, 52, 2, 1);
-  block(44, 52, 2, 4, 'crate');
-  // Slide under the billboard.
-  roof(52, 68, 4, 2);
-  block(56, 64, 5, 8, 'billboard'); // 1 tile of headroom: slide under
-  signs.push({ x: 53.5, y: 4, key: 'runner.sign.slide' });
-  // Wall-jump chimney: run under the left wall into the shaft, kick up between the walls.
-  roof(68, 82, 2, 3);
-  block(71, 72, 4.2, 13.5, 'brick');
-  block(74, 75, 2, 13, 'brick');
-  signs.push({ x: 69, y: 2, key: 'runner.sign.wall' });
-  roof(75, 86, 13, 4);
-  // Drop down, then a wide gap with hook balloons.
-  roof(86, 98, 3, 5);
-  signs.push({ x: 95.5, y: 3, key: 'runner.sign.hook' });
-  hooks.push({ x: 103, y: 9.5 }, { x: 110, y: 9.5 });
-  roof(116, 132, 3, 0);
-  pads.push({ x: 125, y: 3 });
-  // Air-dash gap.
-  signs.push({ x: 130, y: 3, key: 'runner.sign.dash' });
-  roof(143, 162, 3, 1);
-  // Two routes: a spring to the high road, or slide through the low one.
-  springs.push({ x: 160, y: 3 });
-  roof(162, 192, 3, 2);
-  block(166, 184, 9, 9.6, 'ledge');
-  block(170, 180, 4, 7.5, 'billboard');
-  pads.push({ x: 176, y: 9.6 });
-  // Hop the gaps, one more hook, then a chimney and the final sprint.
-  roof(195, 203, 4, 3);
-  roof(206, 214, 5, 4);
-  hooks.push({ x: 220, y: 10.5 });
-  roof(226, 237, 4, 5);
-  block(233, 234, 6.2, 13.5, 'brick');
-  block(236, 237, 4, 12.5, 'brick');
-  roof(237, 270, 12.5, 0);
-  pads.push({ x: 246, y: 12.5 });
-  const flag = { x: 262, y: 12.5 };
-  return { solids, hooks, pads, springs, signs, flag, width: 272, deco };
-}
-
-const ROOF_COLORS = [0xff9fd0, 0x8fd8ff, 0xffe47a, 0x9ff0c8, 0xc9a8ff, 0xffb38a];
-
 export class RunnerScene extends MiniGame {
   constructor(game, opts) {
     super(game, opts);
     this.holdButtons = ['c']; // hold to toggle ("Help me play", input.js): the balloon swing
-    this.scene.background = skyTexture('#ffb7d5', '#ffe9c2');
     this.sun = addLights(this.scene, { size: 26 }).sun;
-    this.course = buildCourse();
-    this.solids = this.course.solids;
-    this.buildCity();
-    this.finishOrder = [];
-    this.finishTimer = null;
-    this.raceTime = 0;
-    this.camX = 8;
-    this.checkpoint = { x: 2, y: 2 }; // furthest safe ground anyone has reached
-    this.camY = 7;
+    this.cup = !this.campaign; // free play: a vote, rivals, and up to three courses (runner/cup.js)
+    this.loadCourse(0);
     this.ents = this.players.map((p, i) => this.makeRunner(p, i));
+    if (this.cup) this.addRivals();
     this.updateCamera(1);
     game.audio.playMusic('platformer');
-    this.intro(t('game.runner'), t('runner.intro'));
+    const go = () => { this.updateCamera(1); this.intro(t('game.runner'), t('runner.intro')); };
+    if (!this.cup) go();
+    else if (opts.course !== undefined) { this.setCup(opts.course); go(); } else this.voteCourse(go);
+  }
+
+  retryOptions() {
+    return { ...super.retryOptions(), ...(this.choice !== undefined ? { course: this.choice } : {}) };
   }
 
   // ---------- world ----------
 
   buildCity() {
-    const s = this.scene;
-    const c = this.course;
-    const rand = seeded(23);
+    const c = this.course, T = THEMES[c.theme];
+    const s = this.world = new THREE.Group();
+    this.scene.add(s);
+    this.scene.background?.dispose?.();
+    this.scene.background = skyTexture(...T.sky);
+    const rand = seeded(23 + this.courseNo);
     for (const sd of this.solids) {
-      let mesh;
-      if (sd.kind === 'roof') {
-        const color = ROOF_COLORS[sd.color % ROOF_COLORS.length];
+      let mesh = this.dressSolid(sd); // lifts and awnings
+      if (mesh) {
+        mesh.position.set(sd.x + sd.w / 2, sd.y + sd.h / 2, -0.2);
+        mesh.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+        sd.mesh = mesh;
+      } else if (sd.kind === 'roof' || sd.kind === 'wagon') {
+        const wagon = sd.kind === 'wagon';
+        const oz = (this.solids.indexOf(sd) % 5) * 0.03; // overlapping houses must not flicker
+        const color = wagon ? 0x8a3f5c : T.roofs[sd.color % T.roofs.length];
         mesh = new THREE.Group();
-        const body = new THREE.Mesh(new THREE.BoxGeometry(sd.w, sd.h, 3), toon(color));
-        body.position.set(sd.x + sd.w / 2, sd.y + sd.h / 2, -0.6);
+        const body = new THREE.Mesh(new THREE.BoxGeometry(sd.w, wagon ? 5.6 : sd.h, 3), toon(color));
+        body.position.set(sd.x + sd.w / 2, wagon ? sd.y + sd.h - 2.8 : sd.y + sd.h / 2, -0.6 + oz);
         body.receiveShadow = true;
-        const rim = new THREE.Mesh(new RoundedBoxGeometry(sd.w + 0.3, 0.35, 3.4, 2, 0.1), toon(COLORS.white));
+        const rim = new THREE.Mesh(new RoundedBoxGeometry(sd.w + 0.3, 0.35, 3.4, 2, 0.1), toon(T.rim));
         rim.position.set(sd.x + sd.w / 2, sd.y + sd.h - 0.12, -0.6);
         rim.receiveShadow = true;
         mesh.add(body, rim);
         // Windows on the front.
         for (let wx = sd.x + 1; wx < sd.x + sd.w - 0.8; wx += 2) {
-          for (let wy = sd.y + sd.h - 2; wy > -4; wy -= 2.2) {
-            const win = new THREE.Mesh(sharedGeo('rWin', () => new THREE.PlaneGeometry(0.9, 1.2)), toon(rand() < 0.3 ? 0xfff3b0 : 0x6b8fd6));
-            win.position.set(wx + 0.5, wy, 0.91);
+          for (let wy = sd.y + sd.h - 2; wy > (wagon ? sd.y + sd.h - 3 : -4); wy -= 2.2) {
+            const win = new THREE.Mesh(sharedGeo('rWin', () => new THREE.PlaneGeometry(0.9, 1.2)), toon(rand() < T.lit ? 0xfff3b0 : T.dark));
+            win.position.set(wx + 0.5, wy, 0.91 + oz);
             mesh.add(win);
           }
         }
@@ -191,7 +149,7 @@ export class RunnerScene extends MiniGame {
     // Skyline far behind, and clouds.
     for (let i = 0; i < 70; i++) {
       const w = 3 + rand() * 5, h = 6 + rand() * 16;
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 2), toon([0xf6c6dc, 0xd7c4f2, 0xc6e3f6, 0xf6e0c6][Math.floor(rand() * 4)]));
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 2), toon(T.line[Math.floor(rand() * 4)]));
       m.position.set(-10 + i * 4.2 + rand() * 2, h / 2 - 6, -14 - rand() * 6);
       s.add(m);
     }
@@ -200,10 +158,10 @@ export class RunnerScene extends MiniGame {
       cl.position.set(-10 + i * 16 + rand() * 6, 16 + rand() * 6, -22);
       s.add(cl);
     }
+    this.dressTheme(s, T);
   }
 
-  makeRunner(p, i) {
-    const ch = new Character(p.color, { hat: p.hat });
+  makeRunner(p, i, ch = new Character(p.color, { hat: p.hat })) {
     this.scene.add(ch.group);
     const bubble = new THREE.Mesh(sharedGeo('pbubble2', () => new THREE.SphereGeometry(0.85, 22, 16)), toon(p.color, { transparent: true, opacity: 0.35 }));
     bubble.visible = false;
@@ -217,7 +175,7 @@ export class RunnerScene extends MiniGame {
       body: { x, y: 2, w: BODY_W, h: STAND_H, vx: 0, vy: 0, grounded: true },
       facing: 1, state: 'play', t: 0, coyote: 0, buffer: 0, wallDir: 0, wallLock: 0,
       slideT: 0, dashT: 0, canDash: true, hook: null, ropeLen: 0, lastSafe: { x, y: 2 },
-      finishTime: 0, place: i, trail: 0,
+      finishTime: 0, place: i, trail: 0, dashCd: 0, tumble: 0, safeT: 0, speedK: 1, points: 0, feathers: 0, times: [],
     };
   }
 
@@ -225,11 +183,17 @@ export class RunnerScene extends MiniGame {
 
   touchingWall(b, dir) {
     const x = b.x + dir * (b.w / 2 + 0.06);
-    return !!(solidAt(this.solids, x, b.y + 0.3) || solidAt(this.solids, x, b.y + b.h - 0.2));
+    return !!(this.wallAt(x, b.y + 0.3) || this.wallAt(x, b.y + b.h - 0.2));
   }
 
   ceilingAbove(b) {
-    return !!(solidAt(this.solids, b.x - 0.3, b.y + STAND_H + 0.02) || solidAt(this.solids, b.x + 0.3, b.y + STAND_H + 0.02));
+    return !!(this.wallAt(b.x - 0.3, b.y + STAND_H + 0.02) || this.wallAt(b.x + 0.3, b.y + STAND_H + 0.02));
+  }
+
+  /** The solid at a point; lifts and awnings can only be stood on, so they do not count. */
+  wallAt(x, y) {
+    for (const s of this.solids) if (!s.oneWay && x >= s.x && x <= s.x + s.w && y >= s.y && y <= s.y + s.h) return s;
+    return null;
   }
 
   nearestHook(b) {
@@ -244,6 +208,9 @@ export class RunnerScene extends MiniGame {
   updateRunner(e, dt, inp) {
     const b = e.body;
     const audio = this.game.audio;
+    e.dashCd -= dt;
+    e.safeT -= dt;
+    if (e.tumble > 0) { e.tumble -= dt; inp = { x: 0, y: 0, a: false, b: false, c: false }; }
     e.wallLock -= dt;
     e.buffer = inp.aPressed ? P.buffer : e.buffer - dt;
     if (Math.abs(inp.x) > 0.2 && e.wallLock <= 0 && !e.hook) e.facing = Math.sign(inp.x);
@@ -320,7 +287,7 @@ export class RunnerScene extends MiniGame {
     if (sliding) {
       b.vx = approach(b.vx, e.facing * P.speed, 6 * dt);
     } else if (e.wallLock <= 0) {
-      const target = inp.x * P.speed;
+      const target = inp.x * P.speed * e.speedK;
       const fast = Math.abs(b.vx) > P.speed && Math.sign(b.vx) === Math.sign(inp.x || b.vx);
       if (fast) b.vx = approach(b.vx, Math.sign(b.vx) * top, 6 * dt); // keep pad speed for a while
       else b.vx = approach(b.vx, target, (b.grounded ? P.accel : P.airAccel) * dt);
@@ -362,8 +329,9 @@ export class RunnerScene extends MiniGame {
     }
     // B: dash (once per jump in the air, any time on the ground).
     if (inp.bPressed && !inp.cPressed) {
-      if (e.canDash) {
+      if (e.canDash && (!b.grounded || e.dashCd <= 0)) { // (on the ground it needs a short rest)
         e.canDash = false;
+        e.dashCd = 0.9;
         e.dashT = P.dashTime;
         e.dashUp = inp.y > 0.5;
         const dir = Math.abs(inp.x) > 0.2 ? Math.sign(inp.x) : e.facing;
@@ -402,10 +370,10 @@ export class RunnerScene extends MiniGame {
         }
       }
       if (!this.ceilingAbove(b) || !sliding) {
-        const under = solidAt(this.solids, b.x, b.y - 0.05);
-        if (under?.kind === 'roof' || under?.kind === 'ledge') {
+        const under = this.wallAt(b.x, b.y - 0.05);
+        if (under?.kind === 'roof' || under?.kind === 'ledge' || under?.kind === 'wagon') {
           e.lastSafe = { x: b.x, y: b.y };
-          if (b.x > this.checkpoint.x) this.checkpoint = { x: b.x, y: b.y };
+          if (!e.p.bot && b.x > this.checkpoint.x) this.checkpoint = { x: b.x, y: b.y };
         }
       }
     }
@@ -425,7 +393,7 @@ export class RunnerScene extends MiniGame {
 
   leader() {
     let best = null;
-    for (const e of this.ents) if (e.state === 'play' && (!best || e.body.x > best.body.x)) best = e;
+    for (const e of this.ents) if (!e.p.bot && e.state === 'play' && (!best || e.body.x > best.body.x)) best = e;
     return best;
   }
 
@@ -439,6 +407,7 @@ export class RunnerScene extends MiniGame {
     e.body.vx = e.body.vy = 0;
     e.body.h = STAND_H;
     e.bubble.visible = true;
+    if (e.p.bot) { this.rivalFell(e); return; } // (far away from the camera: no sound)
     this.game.audio.play('bubble');
   }
 
@@ -447,11 +416,11 @@ export class RunnerScene extends MiniGame {
     const lead = this.leader();
     for (const e of this.ents) {
       const b = e.body;
-      const inp = this.input(e.p) || { x: 0, y: 0, a: false, b: false, aPressed: false, bPressed: false };
+      const inp = (e.p.bot ? this.state === 'play' && e.state === 'play' && rivalInput(this, e, dt) : this.input(e.p)) || { x: 0, y: 0, a: false, b: false, aPressed: false, bPressed: false };
       if (e.state === 'bubble') {
         e.t += dt;
-        const anchor = lead && lead !== e ? lead.lastSafe : this.checkpoint;
-        const tx = Math.max(anchor.x - 1.2, Math.min(anchor.x, this.camX - half + 1.5)), ty = anchor.y + 2.2;
+        const anchor = e.p.bot ? e.lastSafe : lead && lead !== e ? lead.lastSafe : this.checkpoint;
+        const tx = e.p.bot ? anchor.x - 0.5 : Math.max(anchor.x - 1.2, Math.min(anchor.x, this.camX - half + 1.5)), ty = anchor.y + 2.2;
         const dx = tx - b.x, dy = ty - b.y, d = Math.hypot(dx, dy);
         const sp = Math.min(d / dt, 8 + d * 2.5);
         if (d > 0.01) { b.x += (dx / d) * sp * dt; b.y += (dy / d) * sp * dt; }
@@ -459,7 +428,7 @@ export class RunnerScene extends MiniGame {
           e.state = 'play';
           e.bubble.visible = false;
           b.vy = 4;
-          b.vx = lead ? Math.max(0, lead.body.vx * 0.5) : 0;
+          b.vx = lead && !e.p.bot ? Math.max(0, lead.body.vx * 0.5) : 0;
           this.puffs.burst(new THREE.Vector3(b.x, b.y + 0.6, 0.4), e.p.color, { count: 10, size: 0.3 });
           this.game.audio.play('pop');
         }
@@ -478,14 +447,14 @@ export class RunnerScene extends MiniGame {
         this.updateRunner(e, dt, ctrl);
         b.x = Math.max(0.4, b.x);
         if (b.y < -4) this.bubbleUp(e);
-        else if (b.x < this.camX - half - 0.6) this.bubbleUp(e);
+        else if (!e.p.bot && b.x < this.camX - half - 0.6) this.bubbleUp(e);
         if (e.state === 'play' && b.x >= this.course.flag.x && this.state === 'play') this.reachFlag(e);
       }
       const sliding = e.state === 'play' && e.slideT > 0;
       e.ch.faceSide(e.facing);
       if (e.state === 'done') e.ch.targetYaw = 0;
       e.ch.group.position.set(b.x, b.y, 0);
-      e.ch.pivot.rotation.z = sliding ? -e.facing * 1.2 : e.dashT > 0 ? -e.facing * 0.4 : 0;
+      e.ch.pivot.rotation.z = e.tumble > 0 ? this.time * 14 : sliding ? -e.facing * 1.2 : e.dashT > 0 ? -e.facing * 0.4 : 0;
       e.ch.pivot.position.x = sliding ? -e.facing * 0.3 : 0;
       e.ch.update(dt, { moving: Math.min(1, Math.abs(b.vx) / P.speed), grounded: b.grounded || e.state === 'bubble', vy: b.vy });
       // Speed lines when going fast.
@@ -505,23 +474,23 @@ export class RunnerScene extends MiniGame {
     this.game.audio.play(this.finishOrder.length === 1 ? 'fanfare' : 'star');
     this.confetti.burst(new THREE.Vector3(e.body.x, e.body.y + 2, 0), 0, { count: 50, speed: 8, colors: [e.p.color, COLORS.gold, COLORS.white] });
     this.game.ui.toast(t('runner.finished', { name: e.p.name, ord: ord(this.finishOrder.length - 1) }));
-    if (this.finishTimer === null) this.finishTimer = FINISH_WAIT;
+    if (this.finishTimer === null && !e.p.bot) this.finishTimer = FINISH_WAIT; // (a rival at the flag hurries nobody)
   }
 
   updateCamera(dt) {
     this.camDist = this.fitDistance(VIEW_W, VIEW_H);
     const half = this.viewHalfSize(this.camDist).w;
     const playing = this.leader();
-    const lead = playing || this.ents.find((e) => e.state === 'done') || this.ents[0];
+    const lead = playing || this.ents.find((e) => e.state === 'done' && !e.p.bot) || this.ents[0];
     // Follow the leader, keeping them a bit right of center so you see what is coming.
     // If everyone is bubbling back, settle on the furthest checkpoint instead.
     const focusX = playing || lead.state === 'done' ? lead.body.x : this.checkpoint.x;
     const want = Math.min(this.course.width - half, Math.max(half - 4, focusX + 4));
     const next = THREE.MathUtils.lerp(this.camX, want, Math.min(1, dt * 3));
     this.camX = playing ? Math.max(this.camX, next) : next;
-    const ys = this.ents.filter((e) => e.state === 'play').map((e) => e.body.y);
+    const ys = this.ents.filter((e) => e.state === 'play' && !e.p.bot).map((e) => e.body.y);
     const avgY = ys.length ? ys.reduce((a, v) => a + v, 0) / ys.length : lead.body.y;
-    const wantY = THREE.MathUtils.clamp(Math.max(avgY, lead.body.y - 2) + 2.5, 5, 13);
+    const wantY = THREE.MathUtils.clamp(Math.max(avgY, lead.body.y - 2) + 2.5, 5, this.courseNo ? 22 : 13);
     this.camY = THREE.MathUtils.lerp(this.camY, wantY, Math.min(1, dt * 2.5));
     this.camera.position.set(this.camX, this.camY + 1.5, this.camDist);
     this.camera.lookAt(this.camX, this.camY, 0);
@@ -545,6 +514,8 @@ export class RunnerScene extends MiniGame {
       return b.body.x - a.body.x;
     });
     for (const sg of this.signLabels) sg.el.style.display = 'none';
+    if (this.legOver(ranked)) return;
+    if (this.cup) { this.finish(this.cupResult()); return; }
     this.finish({
       title: this.ents.length === 1 ? t('runner.solo') : t('kart.winsRace', { name: ranked[0].p.name }),
       subtitle: t('runner.sub'),
@@ -558,8 +529,11 @@ export class RunnerScene extends MiniGame {
   }
 
   update(dt) {
+    if (this.state === 'vote') { this.picker?.update(); return; }
     if (this.state === 'play') this.raceTime += dt;
+    this.updateMoving(dt);
     this.updatePlayers(dt);
+    this.updateTheme();
     this.updateCamera(dt);
     for (const h of this.hooks) {
       h.g.position.y = h.y + Math.sin(this.time * 2 + h.x) * 0.15;
@@ -586,10 +560,10 @@ export class RunnerScene extends MiniGame {
     });
     if (this.state === 'play') {
       if (this.raceTime > MAX_TIME) { this.end(); return; }
-      let top = `<div class="pill"><b>${this.raceTime.toFixed(1)}</b> s</div>`;
+      let top = `${this.cup && this.list.length > 1 ? `<div class="pill"><b>${t('rc.hud', { n: this.leg + 1 })}</b></div>` : ''}${this.cup ? this.raceStrip() : ''}<div class="pill"><b>${this.raceTime.toFixed(1)}</b> s</div>`;
       if (this.finishTimer !== null) {
         this.finishTimer -= dt;
-        const left = this.ents.filter((e) => e.state !== 'done').length;
+        const left = this.ents.filter((e) => e.state !== 'done' && !e.p.bot).length;
         if (left === 0 || this.finishTimer <= 0) { this.end(); return; }
         top += `<div class="pill">${t('kart.closes')} <b>${Math.ceil(this.finishTimer)}</b></div>`;
       }
@@ -597,3 +571,5 @@ export class RunnerScene extends MiniGame {
     }
   }
 }
+
+Object.assign(RunnerScene.prototype, RooftopCup);

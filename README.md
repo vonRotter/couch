@@ -592,7 +592,11 @@ gap, dash gap, then a spring to a high road or a slide through the low road, and
 chimney. Speed pads push you to 18 m/s. The camera follows the leader; anyone who falls or drops
 off the left edge floats forward in a bubble to just behind the leader (it takes at least 1.5 s),
 so nobody gets stuck. After the first finisher, the others have 12 seconds, and the race ends
-after 150 seconds regardless.
+after 150 seconds regardless. In free play you vote on the **Rooftop Cup** (`src/scenes/runner/`): the Rooftops, the Harbour
+(lifts, awnings that give way, drones, a ferry), and the Night Express (a train whose signals come at you, a steam vent, and a chimney in two
+steps), or just one of them. Swift and Dawdle, two grumbles with the same body and moves as the players, run along (Dawdle only when you are alone).
+Points: 5, 3, 2, and 1 by finish, and one for each golden feather on the risky routes. The story stage is the first course without rivals.
+Tests: `tests/games/runnercup.test.mjs`, where the rivals prove that every course can be finished.
 
 **Cook-Off** (co-op kitchen, 3 minutes, Overcooked style but forgiving). Every match picks 3–4 random
 ingredients (from 12) and a menu of 2–4 dishes made from them (from 36), in a random kitchen. A recipe
