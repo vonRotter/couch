@@ -1151,6 +1151,14 @@ night match yours and crops grow while you are away.
   catch sea critters with a bubble net. Air never punishes; running out just pulls you up with your
   haul. Flippers and a big tank open the coral reef and the deep trench; a sea lamp opens a dark
   glow cave, and a scooter swims faster.
+- **What happens down there** (`src/scenes/solo/divefun.js`): collecting is calm, and these ask something of you.
+  **Tilda the turtle** races you through nine rings ([B] next to her; a clean ring gives a push, a missed one costs two
+  seconds); each win makes her faster, up to six. On every other dive an **ink-squirting octopus** comes for your bag:
+  net it on the way in (it dodges the first bubble), or follow it and keep your eyes on the pot it hides in while the
+  pots swap places. Find it and you get everything back and some coins; lose it and it keeps up to three things.
+  In the trench the **gulper** charges at you: get out of the way, and while it is dizzy from the rock wall, tickle it
+  with a bubble net. After three laughs it spits up its treasure and is your friend for the rest of the dive; being
+  swallowed costs six seconds of air and a burp. **Air bubbles** rise from the floor and give seven seconds of air.
 - **Night dives:** the sea follows the island's clock. From 17:00 it gets dim, from 21:00 to 4:36 it is
   dark, and it is light again at 7:30. In the dark you see a circle of light around you: a small free
   headlight, or a big circle with Rosa's sea lamp (the glow cave still needs the lamp). Glowing critters

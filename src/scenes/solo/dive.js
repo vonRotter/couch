@@ -15,6 +15,7 @@ import { ITEMS, setPictures, icon } from './items.js';
 import { FISH, SEA, seaModel, makeFish, makeSeaThing } from './sea.js';
 import { DiveNight, nightJellies } from './divenight.js';
 import { DiveCrabs } from './divecrabs.js';
+import { DiveFun } from './divefun.js';
 import { DiveSea, REACH } from './divesea.js';
 import { Swimmer } from './diveswim.js';
 import { DiveLook } from './divelook.js';
@@ -75,6 +76,8 @@ const CSS = `
 .dv-air .bar { flex: 1; height: 22px; border-radius: 999px; background: rgba(43,35,64,.6); border: 3px solid #fff; overflow: hidden; }
 .dv-air .bar i { display: block; height: 100%; background: linear-gradient(#8ff0ff, #3fb8e8); }
 .dv-air.low .bar i { background: linear-gradient(#ffb0b0, #ff5d73); animation: isl-blink .6s infinite; }
+/* what is going on: the race's ring, the gulper's laughs (divefun.js) */
+.dv-fun { left: 50%; top: calc(1.4vh + 38px); transform: translateX(-50%); font-weight: 700; color: #fff; paint-order: stroke fill; -webkit-text-stroke: .2em #2b2340; font-size: clamp(16px, 1.7vw, 28px); }
 .dv-haul { right: 1.2vw; top: 1.2vh; display: flex; flex-wrap: wrap; gap: 6px; max-width: 34vw; justify-content: flex-end; }
 .dv-haul div { display: flex; align-items: center; gap: 2px; background: rgba(255,255,255,.9); border-radius: 999px; padding: 2px 10px 2px 4px; font-weight: 700; font-size: clamp(13px, 1.2vw, 18px); }
 .dv-haul img, .dv-haul svg { width: 1.9em; height: 1.9em; }
@@ -120,6 +123,7 @@ export class DiveScene extends BaseScene {
     this.spawnThings();
     this.crabs = new DiveCrabs(this, floorY);
     this.buildDiver();
+    this.fun = new DiveFun(this, floorY); // the turtle's race, the ink thief, the gulper, air bubbles (divefun.js)
     this.buildHud();
     this.look = new DiveLook(this); // the graphics looks (divelook.js, core/gfx.js)
     this.camPos = new THREE.Vector3(0, -1, 14);
@@ -314,7 +318,7 @@ export class DiveScene extends BaseScene {
     root.className = 'isl-layer';
     this.game.ui.labels.appendChild(root);
     const div = (cls) => { const e = document.createElement('div'); e.className = cls; root.appendChild(e); return e; };
-    this.hud = { root, air: div('dv-air'), depth: div('isl-top'), haul: div('dv-haul'), keys: div('isl-keys'), prompt: div('isl-prompt'), panel: div('isl-panel') };
+    this.hud = { root, air: div('dv-air'), depth: div('isl-top'), haul: div('dv-haul'), fun: div('dv-fun'), keys: div('isl-keys'), prompt: div('isl-prompt'), panel: div('isl-panel') };
     this.hud.panel.style.display = 'none';
     this.cache = {};
   }
@@ -335,6 +339,7 @@ export class DiveScene extends BaseScene {
     this.set('depth', `<div class="isl-pill">${esc(t('dive.depth', { n: depth }))}<small>${esc(when + t(this.diver.x > CAVE_X ? 'dive.zone4' : `dive.zone${zoneOf(this.diver.y)}`))}</small></div><div class="isl-pill"><span class="i">${icon('coin')}</span>${this.coins}</div>`);
     this.set('haul', [...this.haul.entries()].map(([id, n]) => `<div>${icon(id)}${n}</div>`).join(''));
     this.set('keys', esc(tFor(P, 'dive.keys')));
+    this.set('fun', esc(this.fun.hud()));
   }
 
   // ---------- frame ----------
@@ -372,12 +377,13 @@ export class DiveScene extends BaseScene {
       const len = Math.hypot(mx, my);
       if (len > 1) { mx /= len; my /= len; }
       const acc = Math.min(1, dt * 5);
-      D.vx += (mx * this.speed - D.vx) * acc;
-      D.vy += (my * this.speed - D.vy) * acc + 0.25 * dt; // a little buoyancy
+      const top = this.speed * this.fun.pace();
+      D.vx += (mx * top - D.vx) * acc;
+      D.vy += (my * top - D.vy) * acc + 0.25 * dt; // a little buoyancy
       if (Math.abs(mx) > 0.2) D.dir = Math.sign(mx);
       // the solo island's buttons: [B] is "use" (pick up, open, climb out, or else the bubble net),
       // [A] is a little kick that swims faster for a moment (the island's jump)
-      if (inp.aPressed && len > 0.1) { D.vx += mx * this.speed * 0.9; D.vy += my * this.speed * 0.9; this.game.audio.play('dash'); D.ch.squash(1.14); this.swim.phase += 1.2; }
+      if (inp.aPressed && len > 0.1 && this.fun.canKick()) { D.vx += mx * this.speed * 0.9; D.vy += my * this.speed * 0.9; this.game.audio.play('dash'); D.ch.squash(1.14); this.swim.phase += 1.2; }
       const near = this.nearest();
       if (near) prompt = near.text;
       const surface = D.y > -1.6 && this.time > 1.5;
@@ -424,6 +430,7 @@ export class DiveScene extends BaseScene {
     this.updateBubbles(dt);
     this.updateCritters(dt);
     this.crabs.update(dt);
+    this.fun.update(dt);
     this.animate(dt);
     this.updateCamera(dt);
     this.night.update(dt, this.time, CAVE_X);
@@ -459,6 +466,8 @@ export class DiveScene extends BaseScene {
     const d = (x, y) => Math.hypot(D.x - x, D.y - y);
     const crab = this.crabs.nearest(); // crabs who need a hand first: turn over, untangle, lead home
     if (crab) return crab;
+    const fun = this.fun.nearest(); // the turtle's race, the thief's pots
+    if (fun) return fun;
     for (const c of this.chests) if (!c.open && d(c.x, c.y) < 1.8) return { text: tFor(P, 'dive.open'), fn: () => this.openChest(c) };
     for (const c of this.cavePicks) if (!c.picked && d(c.x, c.y) < 1.6) return { text: tFor(P, 'dive.pick', { item: t(`isl.i.${c.id}`) }), fn: () => this.pickCave(c) };
     for (const c of this.clams) if (!c.picked && d(c.x, c.y) < 1.5) return { text: tFor(P, 'dive.pick', { item: t('isl.i.clam') }), fn: () => this.pickClam(c) };
@@ -525,7 +534,8 @@ export class DiveScene extends BaseScene {
       b.m.position.set(b.x, b.y, 0.3);
       b.m.scale.setScalar(1 + (0.5 - b.life) * 1.6);
       let hit = null;
-      for (const c of this.critters) if (c.state === 'free' && Math.hypot(c.x - b.x, c.y - b.y) < 1.0 + c.model.scale.x * 0.3) { hit = c; break; }
+      if (this.fun.hitBubble(b)) b.life = 0; // (the thief, or the gulper)
+      else for (const c of this.critters) if (c.state === 'free' && Math.hypot(c.x - b.x, c.y - b.y) < 1.0 + c.model.scale.x * 0.3) { hit = c; break; }
       if (hit) {
         hit.state = 'caught';
         hit.t = 0;
@@ -601,12 +611,14 @@ export class DiveScene extends BaseScene {
     const T = this.turtle;
     if (T.position.x > 38) this.turtleDir = -1;
     if (T.position.x < -40) this.turtleDir = 1;
-    T.position.x += dt * 1.2 * this.turtleDir;
-    T.position.y = -5 + Math.sin(tm * 0.4) * 1.2;
+    if (!this.fun.racing) {
+      T.position.x += dt * 1.2 * this.turtleDir;
+      T.position.y += (-5 + Math.sin(tm * 0.4) * 1.2 - T.position.y) * Math.min(1, dt * 2);
+    }
     const want = this.turtleDir > 0 ? -0.4 : Math.PI + 0.4; // (turned a little toward the camera)
     this.turtleYaw += Math.atan2(Math.sin(want - this.turtleYaw), Math.cos(want - this.turtleYaw)) * Math.min(1, dt * 1.5);
     T.rotation.set(0, this.turtleYaw, Math.sin(tm * 0.4 + 1) * 0.08);
-    animateTurtle(T, tm);
+    animateTurtle(T, this.fun.racing ? tm * 2.6 : tm);
     animateSchool(this.school, tm, dt, SCHOOL_AT);
     for (const j of this.jellies) { const beat = animateJelly(j.g, tm + j.ph); j.g.position.y = j.y0 + Math.sin(tm * 0.8 + j.ph) * 0.6 + beat * 0.05; }
     for (const c of this.curtains) {
@@ -665,7 +677,7 @@ export class DiveScene extends BaseScene {
     S.sea.haul = { items, coins: this.coins, why: this.why || 'early' };
     this.game.roster.save();
     const gifts = items.map(([id, n]) => `<div>${icon(id)}${esc(cap((n > 1 ? `${n} ` : '') + t(`isl.i.${id}`)))}</div>`).join('');
-    const coins = (this.coins ? `<div>${icon('coin')}${esc(t('dive.coins', { n: this.coins }))}</div>` : '') + (this.crabsHelped ? `<div>💛 ${esc(t('crab.dive.helped', { n: this.crabsHelped }))}</div>` : '');
+    const coins = (this.coins ? `<div>${icon('coin')}${esc(t('dive.coins', { n: this.coins }))}</div>` : '') + (this.crabsHelped ? `<div>💛 ${esc(t('crab.dive.helped', { n: this.crabsHelped }))}</div>` : '') + this.fun.lines().map((s) => `<div>${esc(s)}</div>`).join('');
     this.hud.panel.style.display = '';
     this.hud.panel.innerHTML = `<h2>${esc(t('dive.haul'))}</h2>${gifts || coins ? `<div class="isl-gifts">${gifts}${coins}</div>` : `<div class="isl-letter">${esc(t('dive.haulNone'))}</div>`}
       <div class="isl-foot">${esc(tFor(this.players[0], 'dive.hint'))}</div>`;
