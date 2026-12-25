@@ -63,7 +63,8 @@ function* steps(s, v, ...args) {
  *   canLose: true, loseAt: 3          Pip loses after that many giggles
  *   smug: 'adv.gran.smug'             prefix of 3 lines for wrong (but real) comebacks
  *   retorts: { duck: key }            the opponent's own answer to a silly comeback
- *   intro, onHit(s, n, need), onMiss(s, n), afterWrong: { duck: lines }   optional scripts
+ *   pool: [...]                      only these comebacks are on offer (scene 3: a new set)
+ *   intro, onHit(s, n, need), onMiss(s, n, id, known), afterWrong: { duck: lines }   optional scripts
  * } Returns true when won. Plain duels always end in a win.
  */
 export function* tickleDuel(s, def) {
@@ -104,7 +105,7 @@ export function* tickleDuel(s, def) {
       s.hint('adv.duel.learned', 2.5);
       s.sfx('star');
     }
-    const known = s.save.comebacks.filter((c) => BOASTS[c]).map((c) => ({ kind: 'right', id: c, line: BOASTS[c].comeback }));
+    const known = s.save.comebacks.filter((c) => BOASTS[c] && (!def.pool || def.pool.includes(c))).map((c) => ({ kind: 'right', id: c, line: BOASTS[c].comeback }));
     const wrong = def.wrong.map((w) => ({ kind: 'wrong', id: w, line: WRONG[w].line }));
     const ok = known.some((k) => k.id === id);
     const options = shuffle([...known, ...wrong]);
@@ -123,7 +124,7 @@ export function* tickleDuel(s, def) {
       if (o.kind === 'wrong' && def.afterWrong?.[o.id]) yield* steps(s, def.afterWrong[o.id]);
       meter.pip++;
       show();
-      yield* steps(s, def.onMiss, meter.pip);
+      yield* steps(s, def.onMiss, meter.pip, id, ok);
       s.triedDuel?.(def.opponent); // a try (Help me play): many offer a skip, and she gives up
       yield s.wait(0.05); // (an offer card freezes the game: this waits for the answer)
       if (s.duelGiveUp) continue;

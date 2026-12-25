@@ -1025,6 +1025,17 @@ export function makeDeco(id, M) {
       if (id !== 'duckTrophy' && id !== 'duckGold') g.userData.spin = top;
       break;
     }
+    case 'bigPudding': { // Pudding Island as it really is, for the trophy shelf (the whole story finished)
+      g.add(mesh(cyl(0.62, 0.68, 0.12, 20), 0xffffff, 0, 0.06, 0), mesh(cyl(0.4, 0.56, 0.85, 24), 0xf7c6a0, 0, 0.54, 0), mesh(cyl(0.41, 0.46, 0.12, 24), 0xc9782a, 0, 1.0, 0));
+      for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; const d = mesh(sph(0.09, 8, 6), 0xc9782a, Math.cos(a) * 0.43, 0.93, Math.sin(a) * 0.43, false); d.scale.y = 1.2 + (i % 3) * 0.5; g.add(d); }
+      for (const s of [-1, 1]) g.add(mesh(sph(0.1, 10, 8), 0xffffff, s * 0.17, 0.68, 0.42, false), mesh(sph(0.045, 8, 6), 0x2b2340, s * 0.16, 0.67, 0.51, false), mesh(sph(0.07, 8, 6), 0xff9fb0, s * 0.3, 0.5, 0.39, false));
+      g.add(mesh(sph(0.08, 8, 6), 0xf7c6a0, 0, 0.54, 0.5, false));
+      const grin = mesh(sharedGeo('isl-pudGrin', () => new THREE.TorusGeometry(0.17, 0.018, 5, 14, Math.PI * 0.7)), 0x8a4a3a, 0, 0.5, 0.5, false);
+      grin.rotation.z = Math.PI * 1.15;
+      g.add(grin);
+      [0xff8fab, 0xffe6a3, 0xa9b8ff].forEach((c, i) => g.add(mesh(cyl(0.07, 0.09, 0.2, 10), c, -0.18 + i * 0.18, 1.15, 0), mesh(sph(0.045, 8, 6), 0xffffff, -0.18 + i * 0.18, 1.27, 0, false)));
+      break;
+    }
     case 'coopPennants': { // party pennants between two poles (playing together on the Party Island)
       for (const x of [-0.9, 0.9]) g.add(mesh(cyl(0.05, 0.05, 2.0, 6), 0xffffff, x, 1.0, 0), mesh(sph(0.09, 8, 6), COLORS.gold, x, 2.05, 0, false));
       g.add(makeBunting({ x: -0.9, y: 1.95, z: 0 }, { x: 0.9, y: 1.95, z: 0 }, 0.3));

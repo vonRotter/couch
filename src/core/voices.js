@@ -105,6 +105,8 @@ export const SPEAKERS = {
   'adv.granny': 'grandma',
   'adv.wob': { type: 'child', pitch: -0.25, rate: 0.05 }, // Wobbles the pudding
   'adv.claw': 'crab', // Clawdia
+  'adv.gig': { type: 'gruff', seed: 'gigglebeard', pitch: 0.15 }, // Captain Gigglebeard
+  'adv.isle': { type: 'gruff', seed: 'bigpudding', pitch: -0.35, rate: -0.15 }, // The Big Pudding
   // Lighthouse Caves (src/scenes/lighthouse*)
   'lh.keeper': { type: 'gruff', seed: 'bram' },
   'lh.olga': 'grandma',

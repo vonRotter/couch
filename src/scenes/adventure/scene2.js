@@ -725,7 +725,7 @@ const deck = {
   },
 };
 
-function wobble(s, wob, tm) {
+export function wobble(s, wob, tm) {
   const b = wob.userData.body;
   const talk = s.isTalking('wob');
   const k = talk ? 0.09 : 0.035;
@@ -734,7 +734,7 @@ function wobble(s, wob, tm) {
   wob.userData.mouth.scale.y = talk ? 0.4 + Math.abs(Math.sin(tm * 14)) * 1.2 : 0.4;
 }
 
-function clawIdle(s, claw, tm) {
+export function clawIdle(s, claw, tm) {
   const u = claw.userData;
   const talk = s.isTalking('claw');
   u.claws.forEach((c, i) => { c.rotation.z = (i ? -1 : 1) * (0.15 + Math.sin(tm * (talk ? 14 : 3) + i) * (talk ? 0.25 : 0.1)); });

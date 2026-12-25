@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { makeSpoon, makeDuck, makeNote, makeSeagull } from './props.js';
 import { makeCoin, makePuddingBowl, makeUnderpants } from './props2.js';
+import { makeBiscuit, makeBigSpoon, makeJar } from './props3.js';
 import { pick } from './dialog.js';
 
 // Inventory items: a name, a 3D toon model (also used for the bar icon), what Pip says when
@@ -77,6 +78,18 @@ export const ITEMS = {
     model: makeUnderpants,
     look: 'adv.item.pants.look',
     pose: { rx: 0, ry: 0.35, rz: 0 },
+  },
+  // ----- scene 3 -----
+  biscuit: {
+    name: 'adv.item.biscuit', model: () => makeBiscuit(), look: 'adv.item.biscuit.look',
+    combine: { spoon: 'adv.item.spoonBiscuit', gull: [['gull', 'adv.dock.gull.mine'], ['pip', 'adv.item.gullBiscuit']] },
+    pose: { rx: -0.2, ry: 0.4, rz: 0.2 },
+  },
+  dryBiscuit: { name: 'adv.item.dryBiscuit', model: () => makeBiscuit(true), look: 'adv.item.dryBiscuit.look', pose: { rx: -0.2, ry: 0.4, rz: 0.2 } },
+  bigSpoon: { name: 'adv.item.bigSpoon', model: makeBigSpoon, look: 'adv.item.bigSpoon.look', combine: { spoon: 'adv.item.spoonBig' }, pose: { rx: 0.2, ry: 0.3, rz: -0.7 } },
+  jar: {
+    name: 'adv.item.jar', model: makeJar, look: 'adv.item.jar.look',
+    combine: { gull: [['gull', 'adv.dock.gull.mine'], ['pip', 'adv.item.gullJar']] }, pose: { rx: 0.2, ry: 0.2, rz: 0 },
   },
 };
 

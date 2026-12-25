@@ -1,6 +1,5 @@
 import { addStrings } from '../../core/i18n.js';
 import { struggle, overcame, markSkipped } from '../../core/assist.js';
-import { isS2 } from './scene2.js';
 
 // Help me play: skip a puzzle in The Secret of Pudding Island.
 //
@@ -26,20 +25,32 @@ addStrings({
   },
 });
 
+const isS1 = (s) => (s.save.scene || 1) === 1;
+const isS2 = (s) => s.save.scene === 2;
+const isS3 = (s) => s.save.scene === 3;
+
 /**
  * The puzzles in story order: the first one that is ready (and not done) is "the" puzzle you are stuck on.
- * room / hs: where it is solved; item: used on the hotspot (else verb); duel: the solution starts a duel.
+ * room / hs: where it is solved; before: flags set first (people who said yes); item: used on the hotspot (else verb); duel: the solution starts a duel.
  */
 export const PUZZLES = [
-  { id: 'barrel', room: 'dock', hs: 'barrel', verb: 'use', ready: (s) => !isS2(s) && !s.flag('barrelOpen') },
-  { id: 'gull', room: 'dock', hs: 'gull', item: 'duck', ready: (s) => !isS2(s) && s.flag('barrelOpen') && !s.flag('gullOnHead') },
-  { id: 'grum', room: 'dock', hs: 'grum', verb: 'talk', duel: true, ready: (s) => !isS2(s) && s.flag('gullOnHead') && !s.flag('duelWon') },
+  { id: 'barrel', room: 'dock', hs: 'barrel', verb: 'use', ready: (s) => isS1(s) && !s.flag('barrelOpen') },
+  { id: 'gull', room: 'dock', hs: 'gull', item: 'duck', ready: (s) => isS1(s) && s.flag('barrelOpen') && !s.flag('gullOnHead') },
+  { id: 'grum', room: 'dock', hs: 'grum', verb: 'talk', duel: true, ready: (s) => isS1(s) && s.flag('gullOnHead') && !s.flag('duelWon') },
   { id: 'pants', room: 'square', hs: 'pants', item: 'gull', ready: (s) => isS2(s) && s.flag('s2.townOpen') && !s.flag('s2.pants') },
   { id: 'sail', room: 'deck', hs: 'mast', item: 'pants', ready: (s) => isS2(s) && s.flag('s2.pants') && !s.flag('s2.sail') },
   { id: 'coin', room: 'square', hs: 'fountain', item: 'spoon', ready: (s) => isS2(s) && s.flag('s2.townOpen') && !s.flag('sq.coin') },
   { id: 'wob', room: 'parlor', hs: 'granny', item: 'coin', ready: (s) => isS2(s) && s.flag('sq.coin') && !s.flag('s2.wob') },
   { id: 'claw', room: 'square', hs: 'claw', item: 'note', ready: (s) => isS2(s) && s.flag('claw.won') && s.flag('claw.wantsHat') && !s.flag('s2.claw') },
   { id: 'hole', room: 'deck', hs: 'hole', item: 'pudding', ready: (s) => isS2(s) && s.has('pudding') && !s.flag('s2.hole') },
+  { id: 'dry', room: 'back', hs: 'nose', item: 'biscuit', ready: (s) => isS3(s) && !s.flag('s3.cured') && !s.has('dryBiscuit') },
+  { id: 'cure', room: 'back', hs: 'gig', item: 'dryBiscuit', ready: (s) => isS3(s) && !s.flag('s3.cured') },
+  // (the whole crew is suddenly ready to pull)
+  { id: 'pull', room: 'back', hs: 'scarf', verb: 'use', before: ['s3.tug', 's3.pullClaw', 's3.pullWob'], ready: (s) => isS3(s) && !s.flag('s3.pulled') },
+  { id: 'knock', room: 'back', hs: 'crack', item: 'bigSpoon', ready: (s) => isS3(s) && !s.flag('s3.open') },
+  { id: 'jar', room: 'mouth', hs: 'jar', item: 'bigSpoon', ready: (s) => isS3(s) && !s.flag('s3.jar') },
+  { id: 'bell', room: 'mouth', hs: 'bell', item: 'gull', ready: (s) => isS3(s) && !s.flag('s3.awake') },
+  { id: 'isle', room: 'back', hs: 'isle', verb: 'talk', duel: true, ready: (s) => isS3(s) && !s.flag('s3.won') },
 ];
 
 /** The puzzle Pip is stuck on (the first ready one), or null. */
@@ -71,6 +82,7 @@ export function skipPuzzle(s, pz) {
   if (pz.duel) s.duelGiveUp = true; // the duel that follows ends with the opponent giving up
   s.run(function* solveItself(e) {
     yield e.say('narr', 'adv.skip.idea');
+    for (const f of pz.before || []) e.setFlag(f);
     if (e.room.id !== pz.room) yield e.goRoom(pz.room, 'start');
     if (pz.item && !e.has(pz.item)) { e.give(pz.item); yield e.say('pip', 'adv.skip.pocket'); }
     const w = e.walkTo(pz.hs);

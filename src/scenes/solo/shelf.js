@@ -19,7 +19,7 @@ export const TROPHIES = [
   'duckTrophy', 'duckGold', 'banner', 'statue',
   'bugPlush', 'mechStatue', 'pillowFort', 'featherTrophy',
   'fishTrophy', 'derbyTrophy', 'coopPennants', 'coopTrophy',
-  'castleTrophy', 'guidesTrophy', 'puzzleTrophy',
+  'castleTrophy', 'guidesTrophy', 'puzzleTrophy', 'bigPudding',
 ];
 const LEGACY = new Set(['castleTrophy', 'guidesTrophy']);
 const TROPHY_SET = new Set(TROPHIES);
@@ -44,6 +44,7 @@ addStrings({
     'shelf.from.lhTrophy': 'Lighthouse Caves, for finishing the whole adventure!',
     'shelf.from.kite': 'Sky Hop, for clearing your first level.',
     'shelf.from.hopTrophy': 'Sky Hop, for clearing every level!',
+    'shelf.from.bigPudding': 'Pudding Island, for finding out the secret.',
     'shelf.from.duckTrophy': 'Laser Ducks, for your first score.',
     'shelf.from.duckGold': 'Laser Ducks, for reaching round 5.',
     'shelf.from.banner': 'Knights & Builders, for winning a castle battle in the campaign.',
@@ -75,6 +76,7 @@ addStrings({
     'shelf.from.lhTrophy': 'Fyrtårnhulene, for å klare hele eventyret!',
     'shelf.from.kite': 'Skyhopp, for å klare ditt første brett.',
     'shelf.from.hopTrophy': 'Skyhopp, for å klare alle brettene!',
+    'shelf.from.bigPudding': 'Puddingøya, for å ha funnet ut av hemmeligheten.',
     'shelf.from.duckTrophy': 'Laserender, for dine første poeng.',
     'shelf.from.duckGold': 'Laserender, for å nå runde 5.',
     'shelf.from.banner': 'Riddere og byggere, for å vinne et slag om borgen i kampanjen.',

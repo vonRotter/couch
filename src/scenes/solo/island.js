@@ -166,6 +166,7 @@ function gameRewards(p) {
   const adv = p.adventure || {};
   if (adv.done) out.push({ id: 'adv1', from: 'adv', items: [['strawberrySeed', 3]], deco: 'flag' });
   if (adv.done2) out.push({ id: 'adv2', from: 'adv', items: [['tomatoSeed', 3]], coins: 100 });
+  if (adv.done3) out.push({ id: 'adv3', from: 'adv', items: [['strawberrySeed', 3]], deco: 'bigPudding' }); // the whole story
   const dh = p.duckhunt || {};
   if (dh.best > 0) out.push({ id: 'duck1', from: 'duck', deco: 'duckTrophy', coins: 20 });
   if (dh.bestRound >= 5) out.push({ id: 'duck2', from: 'duck', deco: 'duckGold' });
@@ -1244,7 +1245,7 @@ export class SoloIslandScene extends BaseScene {
     if (pl.arcade) return this.arcade.info(pl.key); // a classic game's cabinet: your best (solo/arcade.js)
     switch (pl.key) {
       case 'lighthouse': return p.lighthouse?.flags?.finale ? t('isl.best.lhDone') : p.lighthouse ? t('isl.best.lh', { n: p.lighthouse.crystals || 0 }) : t('isl.best.new');
-      case 'adventure': return p.adventure?.done2 ? t('isl.best.adv2') : p.adventure?.done ? t('isl.best.adv1') : p.adventure ? t('isl.best.adv', { n: p.adventure.scene || 1 }) : t('isl.best.new');
+      case 'adventure': return p.adventure?.done3 ? t('isl.best.adv3') : p.adventure?.done2 ? t('isl.best.adv2') : p.adventure?.done ? t('isl.best.adv1') : p.adventure ? t('isl.best.adv', { n: p.adventure.scene || 1 }) : t('isl.best.new');
       case 'duckhunt': return p.duckhunt?.best ? t('isl.best.duck', { n: p.duckhunt.best }) : t('isl.best.new');
       case 'platformer': return p.skyhop ? t('isl.best.hop', { n: p.skyhop, m: SKYHOP_LEVELS.length }) : t('isl.best.new');
       case 'castle': { const w = (p.castleCampaign?.won || []).filter(Boolean).length; return w ? t('isl.best.castle', { n: w }) : t('isl.best.new'); }

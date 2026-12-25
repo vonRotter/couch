@@ -25,7 +25,7 @@ export const GIFT_PTS = { love: 10, like: 6, neutral: 3, dislike: 0 };
  *   the door is locked and a knock gets a sleepy answer). Home spots (<id>Home) are their doorsteps (map.js).
  * quests: { need: [[item, n]] } or { find: item }, reward: { items: [[id, n]], coins, deco, unlock }.
  * events: at hearts; lines = number of dialog lines (isl.<id>.ev<k>.<i>).
- * game(progress) -> 'game0' | 'game1' | 'game2' | null: a line about the npc's own game.
+ * game(progress) -> 'game0' | 'game1' | 'game2' | 'game3' | null: a line about the npc's own game.
  */
 export const NPCS = {
   hazel: {
@@ -80,7 +80,7 @@ export const NPCS = {
     ],
     events: [{ at: 2, lines: 4, reward: { coins: 50 } }, { at: 4, lines: 4, reward: { deco: 'spyglass' } },
       { at: 6, lines: 4, reward: { unlock: 'goldRod' } }, { at: 8, lines: 4, reward: { deco: 'anchor' } }],
-    game: (p) => (p.adventure?.done2 ? 'game2' : p.adventure?.done ? 'game1' : 'game0'),
+    game: (p) => (p.adventure?.done3 ? 'game3' : p.adventure?.done2 ? 'game2' : p.adventure?.done ? 'game1' : 'game0'),
   },
   pip: {
     voice: { css: '#4a3fc0' },

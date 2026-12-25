@@ -358,7 +358,7 @@ export function makeStatue() {
   bowl.scale.set(0.95, 1.3, 0.45);
   spoon.add(bowl);
   fig.add(spoon);
-  g.userData = { drop };
+  g.userData = { drop, spoon };
   return g;
 }
 

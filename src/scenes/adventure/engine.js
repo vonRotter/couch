@@ -610,9 +610,9 @@ export class AdventureEngine {
       case 'end':
         this.mode = 'end';
         this.hideSpeech();
-        this.ui.showTbc(t('adv.tbc'), t(this.save.scene >= 2 ? 'adv.tbcSub2' : 'adv.tbcSub'));
+        this.ui.showTbc(t(this.save.scene >= 3 ? 'adv.theEnd' : 'adv.tbc'), t(this.save.scene >= 2 ? `adv.tbcSub${this.save.scene}` : 'adv.tbcSub'));
         this.game.audio.play('fanfare');
-        speak(t('adv.tbc'), 'narrator');
+        speak(t(this.save.scene >= 3 ? 'adv.theEnd' : 'adv.tbc'), 'narrator');
         break;
       default: cmd.done = true;
     }
@@ -665,7 +665,7 @@ export class AdventureEngine {
     }
     if (actor.sfx) this.sfx(actor.sfx);
     // notes and the narrator in the narrator's voice; everyone else by id (voices.js: 'adv.pip', 'adv.claw', ...)
-    speak(text, actor.narrator || actor.kind === 'note' ? 'narrator' : `adv.${id}`);
+    speak(text, actor.narrator || actor.kind === 'note' ? 'narrator' : `adv.${actor.voice || id}`);
   }
 
   hideSpeech(keepVoice = false) {
@@ -779,7 +779,7 @@ export class AdventureEngine {
   titleSub() {
     if (!this.hasSave) return t('adv.scene1');
     const n = this.nextScene();
-    if (n === 2 && this.save.done2) return t('adv.done2');
+    if (n >= 2 && this.save[`done${n}`]) return t(`adv.done${n}`);
     return t(`adv.scene${n}`);
   }
 
@@ -831,10 +831,11 @@ export class AdventureEngine {
       this.persist();
     } else {
       // Starting over keeps only the memory that each scene's stars were already given.
-      const { starsGiven, starsGiven2 } = this.save;
+      const { starsGiven, starsGiven2, starsGiven3 } = this.save;
       this.save = freshSave(this.startRoom);
       if (starsGiven) this.save.starsGiven = starsGiven;
       if (starsGiven2) this.save.starsGiven2 = starsGiven2;
+      if (starsGiven3) this.save.starsGiven3 = starsGiven3;
       this.mode = 'play';
       this.loadRoom(this.startRoom, 'intro');
       this.persist();

@@ -10,6 +10,7 @@ import { runDialog } from './dialog.js';
 import { tickleDuel } from './duel.js';
 import { putGullOnHead, animateGull, GRUM_CSS, GULL_CSS } from './shared.js';
 import { SCENE2_ROOMS, DOCK2, SELF_ITEMS, isS2 } from './scene2.js';
+import { SCENE3_ROOMS } from './scene3.js';
 
 // The rooms of The Secret of Pudding Island. Each room is data plus little generator scripts:
 //
@@ -27,7 +28,7 @@ import { SCENE2_ROOMS, DOCK2, SELF_ITEMS, isS2 } from './scene2.js';
 // in s.flag()/s.setFlag() so build() can restore it after a reload.
 //
 // Scene 2's rooms live in scene2.js; the dock asks DOCK2 (scene2.js) what to do once scene 2 is on
-// (the gangway leads aboard, the town is open, Grumbleton has new things to say).
+// (the gangway leads aboard, the town is open, Grumbleton has new things to say). Scene 3's are in scene3.js.
 
 export const START_ROOM = 'dock';
 
@@ -674,7 +675,7 @@ const dock = {
   },
 };
 
-export const ROOMS = { dock, ...SCENE2_ROOMS };
+export const ROOMS = { dock, ...SCENE2_ROOMS, ...SCENE3_ROOMS };
 
 /** New game: Pip walks onto the dock and introduces himself. */
 export function* intro(s) {

@@ -401,6 +401,7 @@ export function syncProgress(P, p = {}) {
     if (!(p.skipped?.adventure || []).length) trial(P, 'adv.noskip');
   }
   if (adv?.done2) master(P, 'adventure', 'scene2');
+  if (adv?.done3) master(P, 'adventure', 'scene3');
   const dh = p.duckhunt;
   if (dh?.best > 0) playedOnce(P, 'duckhunt');
   for (const r of [2, 4, 6, 8]) if ((dh?.bestRound || 0) >= r) master(P, 'duckhunt', `round${r}`);
