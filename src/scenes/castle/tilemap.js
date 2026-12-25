@@ -28,8 +28,9 @@ function box(w, h, d, x = 0, y = 0, z = 0) {
 
 export class TileMap {
   /** grid: from parseLevel() — { cols, chars[c][r], back[c][r] } */
-  constructor(scene, grid) {
+  constructor(scene, grid, look = {}) {
     this.scene = scene;
+    this.look = { grass: 0x7ad65a, dirt: TILE_COLOR[DIRT], back: 0x9c6a43, ...look };
     this.cols = grid.cols;
     this.rows = ROWS;
     const N = this.cols * ROWS;
@@ -138,7 +139,7 @@ export class TileMap {
     for (let c = 0; c < this.cols; c++) {
       for (let r = 0; r < ROWS; r++) {
         const b = this.back[c][r];
-        if (b === 1) back.push([c, r, 0x9c6a43]);
+        if (b === 1) back.push([c, r, this.look.back]);
         else if (b === 2) back.push([c, r, 0x9d95b8]);
         else if (b === 3) back.push([c, r, 0x3f7fb0]);
       }
@@ -173,10 +174,10 @@ export class TileMap {
         const x = c + 0.5, y = r + 0.5;
         const shade = this.shade[i] * (1 - 0.45 * this.dmg[i]);
         if (BLOCKY.has(ty)) {
-          put(L.block, x, y, TILE_COLOR[ty], shade);
+          put(L.block, x, y, ty === DIRT ? this.look.dirt : TILE_COLOR[ty], shade);
           if (ty === DIRT) {
             const above = this.at(c, r + 1);
-            if (!(BLOCKY.has(above) || above === PAD || above === WATER) || r + 1 >= ROWS) put(L.grass, x, r + 0.9, 0x7ad65a, shade);
+            if (!(BLOCKY.has(above) || above === PAD || above === WATER) || r + 1 >= ROWS) put(L.grass, x, r + 0.9, this.look.grass, shade);
           }
           if (ty === CASTLE) put(L.brick, x, y, 0xa79fc2, shade);
           if (ty === WOOD) put(L.plank, x, y, this.owner[i] === 0 ? 0xb07a12 : 0x9a6a3a, 1);

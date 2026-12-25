@@ -87,6 +87,7 @@ export class Troopers {
    */
   knock(tr, dir, power = 7, dizzy = 0.6, { big = false, from = null } = {}) {
     if (!this.active(tr) || tr.invuln > 0) return false;
+    if (this.scene.rallyT > 0) { tr.body.vx += dir * 2; tr.invuln = 0.2; return true; } // (the horn: they stand their ground)
     const b = tr.body;
     if (tr.type === 'shield' && tr.windT <= 0 && from !== null && Math.sign(from - b.x) === this.faceOf(tr) && Math.random() < 0.75) {
       b.vx += dir * 3;
@@ -254,7 +255,7 @@ export class Troopers {
       if (g.state !== 'play') continue;
       const fx = (g.body.x - b.x) * dir;
       if (fx > -0.3 && fx < 1.45 && Math.abs(g.body.y - b.y) < 1.2) {
-        this.scene.grumbles.hit(g, tr, { dir, melee: true });
+        this.scene.grumbles.hit(g, tr, { dir, melee: true, big: this.scene.rallyT > 0 });
         if (tr.type === 'shield') g.body.vx = dir * 11;
       }
     }
@@ -298,7 +299,7 @@ export class Troopers {
   }
 
   updateOne(tr, dt, playing) {
-    const b = tr.body;
+    const b = tr.body, rally = this.scene.rallyT > 0;
     const m = this.map;
     tr.invuln = Math.max(0, tr.invuln - dt);
     tr.wobble = Math.max(0, tr.wobble - dt);
@@ -357,6 +358,7 @@ export class Troopers {
         if (tr.hop && b.grounded) tr.hop = false;
       }
     }
+    if (rally && inp.x) inp = { ...inp, x: inp.x * 1.7 };
     platformerControl(b, inp, dt, TPHYS);
     if (tr.state === 'wait' && b.grounded) b.vx = approach(b.vx, 0, 30 * dt);
     if (tr.state === 'dizzy' && b.grounded) b.vx = approach(b.vx, 0, 14 * dt);

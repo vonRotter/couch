@@ -12,6 +12,7 @@ import { ROWS } from './tilemap.js';
 //          L gate lever   c cage (2 x 2)   Q the princess's golden cage (2 x 2)   K pillow catapult
 //          k grumble knight   a grumble archer   b grumble builder
 //          n knight (3+ players)   m knight (5+ players)   v builder (3+ players)   e archer (4+ players)
+//          U the Grumble Duke's wagon: it holds the road up to the next gate (castle/duke.js)
 //          h / l   tutorial ghosts: "build a block here" / "build a ladder here"
 
 const ch = (rows, bottom = 6) => ({ rows, bottom });
@@ -84,6 +85,19 @@ const FORTRESS = ch([
   'G:L::::::::::::::H:D:::::::',
   'G::::b:k::c:v:m::H:D:n:c:::',
   'CCCCCCCCCCCCCCCCCCCCCCCCCCC',
+]);
+
+// The road before the keep: the Duke's arena, closed off by a wall with a gate no lever opens.
+const ARENA = ch([
+  '..........................C.C',
+  '..........................CCC',
+  '..........................CCC',
+  '..........................CCC',
+  '..........................CCC',
+  '..........................G::',
+  '..........................G::',
+  '.............U............G::',
+  '##########################CCC',
 ]);
 
 // The finale keep: break the door, climb to the top room, free the princess and pull the lever.
@@ -228,17 +242,17 @@ export const LEVELS = [
     ],
   },
   {
-    id: 'finale', mech: 'finale', time: 720, par: 420, troopers: 12, cages: [2, 2],
-    goals: ['princess', 'cages', 'home'], finale: true,
+    id: 'finale', mech: 'finale', time: 840, par: 500, troopers: 12, cages: [2, 2],
+    goals: ['duke', 'princess', 'cages', 'home'], finale: true,
     chunks: [
       CAMP, flat(6), pit(5), flat(8, '...t'), TOWER(), flat(8, '..k...n'),
       ch(['.....', '#....', '#~~~~'], 5),
-      GATEHOUSE, flat(4), TOWER('a'), flat(10, '.c..t..v.e'), KEEP, flat(12, '...m....F'),
+      GATEHOUSE, flat(4), TOWER('a'), flat(10, '.c.....v.e'), flat(5, '..t'), ARENA, flat(4), KEEP, flat(12, '...m....F'),
     ],
   },
 ];
 
-const MARKERS = new Set([...'TPtFLcQKkabnmvehl']);
+const MARKERS = new Set([...'TPtFLcQKkabnmvehlU']);
 const SOLIDISH = new Set([...'#SCBwDG']);
 
 /**

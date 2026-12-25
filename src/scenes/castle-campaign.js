@@ -12,6 +12,7 @@ import { LEVELS, parseLevel, troopersNeeded } from './castle/levels.js';
 import { Troopers } from './castle/troopers.js';
 import { Grumbles } from './castle/grumbles.js';
 import { Siege } from './castle/siege.js';
+import { lookOf, dressLevel, makePine } from './castle/looks.js';
 import { makeTent, makeGoalFlag, makeHintGhost, mesh, GOLD } from './castle/props.js';
 import { CampaignMap, loadProgress, saveProgress } from './castle/map.js';
 import './castle/text.js';
@@ -186,11 +187,14 @@ export class CastleCampaignScene extends MiniGame {
   buildLevel() {
     const n = Math.max(1, this.players.length);
     this.diff = makeDiff(this.levelIndex, n);
-    this.scene.background = skyTexture(this.level.finale ? '#ffb8d9' : '#7fcfff', '#fff3d9');
+    const lk = this.look = lookOf(this.level.id);
+    this.scene.background = skyTexture(...lk.sky);
+    this.horn = 0; // filled by bonks; blown with up + [B] (rally: the troopers run, hit hard and stand firm)
+    this.rallyT = 0;
     this.lights = addLights(this.scene, { size: 30, target: new THREE.Vector3(0, 10, 0), dir: new THREE.Vector3(-0.45, 0.85, 1) });
     const grid = parseLevel(this.level);
     this.grid = grid;
-    this.map = new TileMap(this.scene, grid);
+    this.map = new TileMap(this.scene, grid, lk);
     this.cols = grid.cols;
     this.arrows = [];
     this.clouds = [];
@@ -274,32 +278,34 @@ export class CastleCampaignScene extends MiniGame {
 
   buildScenery() {
     const s = this.scene;
+    const lk = this.look;
     const rand = seeded(91 + this.levelIndex * 13);
+    const tree = (size) => (lk.pines ? makePine(rand, size * 1.1, lk.leaves[Math.floor(rand() * lk.leaves.length)], lk.snowy) : makeTree(rand, size, lk.leaves));
     const W = this.cols;
-    s.add(mesh(new THREE.BoxGeometry(W + 60, 8, 3), toon(0x8a5a3a), W / 2, -4, -0.2));
+    s.add(mesh(new THREE.BoxGeometry(W + 60, 8, 3), toon(lk.back), W / 2, -4, -0.2));
     for (const sx of [-1, 1]) {
       const x = sx < 0 ? -10 : W + 10;
-      s.add(mesh(new THREE.BoxGeometry(20, 7, 1.6), toon(COLORS.dirt), x, 3.5, 0));
-      s.add(mesh(new THREE.BoxGeometry(20, 0.26, 1.72), toon(COLORS.grass), x, 6.9, 0));
+      s.add(mesh(new THREE.BoxGeometry(20, 7, 1.6), toon(lk.dirt), x, 3.5, 0));
+      s.add(mesh(new THREE.BoxGeometry(20, 0.26, 1.72), toon(lk.grass), x, 6.9, 0));
     }
     const cone = sharedGeo('kbMount', () => new THREE.ConeGeometry(1, 1, 7));
     for (let x = -40; x < W + 40; x += 15 + rand() * 6) {
       const h = 14 + rand() * 10;
-      const m = mesh(cone, toon(rand() < 0.5 ? 0xa9b8e8 : 0x9aaee0), x, 2 + h / 2, -70);
+      const m = mesh(cone, toon(lk.mount[rand() < 0.5 ? 0 : 1]), x, 2 + h / 2, -70);
       m.scale.set(12 + rand() * 6, h, 8);
-      const cap = mesh(cone, toon(COLORS.white), x, 2 + h - h * 0.15, -69.5);
+      const cap = mesh(cone, toon(lk.cap), x, 2 + h - h * 0.15, -69.5);
       cap.scale.set((12 + rand() * 6) * 0.3, h * 0.3, 3);
       s.add(m, cap);
     }
     const hillGeo = sharedGeo('kbHill', () => new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2));
     for (let x = -30; x < W + 30; x += 10 + rand() * 4) {
-      const hill = mesh(hillGeo, toon(rand() < 0.5 ? 0x8fdc6a : 0x6fcb57), x, 5.5, -30 - rand() * 12);
+      const hill = mesh(hillGeo, toon(lk.hills[rand() < 0.5 ? 0 : 1]), x, 5.5, -30 - rand() * 12);
       const r = 9 + rand() * 7;
       hill.scale.set(r, r * (0.45 + rand() * 0.3), 6);
       s.add(hill);
     }
     for (let x = -20; x < W + 20; x += 6 + rand() * 3) {
-      const tr = makeTree(rand, 1.6 + rand(), [0x58b947, 0x4cc46a, 0x7ad65a]);
+      const tr = tree(1.6 + rand());
       tr.position.set(x, 8 + rand() * 2, -24 - rand() * 4);
       s.add(tr);
     }
@@ -309,7 +315,7 @@ export class CastleCampaignScene extends MiniGame {
       const r = top(c);
       if (this.map.at(c, r) !== DIRT || this.grid.back[c][r + 1] === 2) continue;
       if (rand() < 0.45) {
-        const tr = makeTree(rand, 0.9 + rand() * 0.3, [0x58b947, 0x4cc46a, 0x7ad65a]);
+        const tr = tree(0.9 + rand() * 0.3);
         tr.position.set(c + 0.5, r + 1, -1.7);
         s.add(tr);
       } else {
@@ -318,7 +324,8 @@ export class CastleCampaignScene extends MiniGame {
         s.add(b);
       }
     }
-    for (let x = -20; x < W + 20; x += 12 + rand() * 6) {
+    this.dressing = dressLevel(this, lk, W, this.lights, top);
+    for (let x = -20; lk.cloud > 0 && x < W + 20; x += (12 + rand() * 6) / lk.cloud) {
       const cl = makeCloud(rand, 1.6 + rand() * 1.2);
       cl.position.set(x, 19 + rand() * 5, -16 - rand() * 6);
       s.add(cl);
@@ -574,6 +581,8 @@ export class CastleCampaignScene extends MiniGame {
     const m = this.map;
     if (c < 0 || c >= m.cols || r < 1 || r >= ROWS) return false;
     if (m.at(c, r) !== EMPTY) return false;
+    const D = this.siege.duke;
+    if (D && D.awake && c + 1 > D.box.x0 && c < D.box.x1 && r < D.box.y1) return false;
     // Ladders and bean doors can go right where beans stand (beans pass through them).
     const see = PIECES[e.piece].tile === WOOD || PIECES[e.piece].tile === PAD;
     if (see) {
@@ -700,7 +709,31 @@ export class CastleCampaignScene extends MiniGame {
     this.puffs.burst(new THREE.Vector3(b.x + e.facing, b.y + 0.8, 0.6), big ? COLORS.gold : 0xffffff, { count: big ? 10 : 4, size: big ? 0.4 : 0.25, life: 0.3, speed: 3 });
   }
 
+  /** Bonks fill the horn (the team's own); full, a knight blows it with up + [B]. */
+  fillHorn(n) {
+    if (this.rallyT > 0 || this.horn >= 1) return;
+    this.horn = Math.min(1, this.horn + n);
+    if (this.horn >= 1) { this.game.audio.play('star'); if (!this.hornTold) { this.hornTold = true; this.game.ui.toast(t('kc.hornTip'), 4000); } }
+  }
+
+  blowHorn(e) {
+    this.horn = 0;
+    this.rallyT = 9;
+    e.ch.squash(1.4);
+    this.shake = 0.2;
+    this.game.audio.play('fanfare');
+    this.floater(t('kc.hornBlow'), new THREE.Vector3(e.body.x, e.body.y + 2.6, 0.5), '#ffd23f', 1.6);
+    for (const tr of this.troopers.list) {
+      if (!this.troopers.active(tr)) continue;
+      tr.hits = 0;
+      if (tr.state === 'dizzy') tr.state = 'march';
+      tr.ch.squash(1.35);
+      this.puffs.burst(new THREE.Vector3(tr.body.x, tr.body.y + 1.2, 0.5), GOLD, { count: 6, size: 0.3 });
+    }
+  }
+
   updateKnight(e, inp, bHeld, bPress, dt) {
+    if (bPress && inp.y > 0.5 && this.horn >= 1) { this.blowHorn(e); return; }
     e.shield = !!inp.c && e.swingT <= 0;
     if (e.shield) { e.charging = false; e.charge = 0; return; }
     if (bPress) { e.charging = true; e.charge = 0; }
@@ -1264,6 +1297,8 @@ export class CastleCampaignScene extends MiniGame {
         out.push({ key, done: S.gates.length > 0 && S.gates.every((g) => g.open), text: t('kc.goal.gate'), pill: '' });
       } else if (key === 'catapults') {
         out.push({ key, done: S.catapultsDown >= S.catapults.length, text: t('kc.goal.catapults', { n: S.catapults.length }), pill: `${S.catapultsDown}/${S.catapults.length}` });
+      } else if (key === 'duke') {
+        out.push({ key, done: !S.duke || S.duke.beaten, text: t('kc.goal.duke'), pill: '' });
       } else if (key === 'princess') {
         out.push({ key, done: !!S.princess?.free, text: t('kc.goal.princess'), pill: '' });
       }
@@ -1369,7 +1404,11 @@ export class CastleCampaignScene extends MiniGame {
     const timer = this.goalTime !== null
       ? `<div class="pill kc-bonus">${esc(t('kc.bonus'))} <b>${clock(this.bonusT)}</b></div>`
       : `<div class="pill ${this.timeLeft < 60 ? 'kc-hurry' : ''}"><b>${clock(this.timeLeft)}</b></div>`;
-    this.game.ui.setTop(`<div class="kc-hud"><div class="kc-row"><div class="pill hud-title">${esc(t(`kc.level.${this.level.id}`))}</div>${goals}${timer}</div>${this.miniMap()}</div>`);
+    const D = this.siege.duke;
+    const boss = D && D.awake ? `<div class="kc-boss"><span>${esc(t('kc.speaker.duke'))}</span><i><b style="width:${Math.ceil((D.hp / D.max) * 100)}%"></b></i></div>` : '';
+    const canBlow = this.heroes.some((e) => e.cls === 'hero' || e.cls === 'knight');
+    const horn = !canBlow ? '' : `<div class="kc-horn ${this.horn >= 1 ? 'full' : ''} ${this.rallyT > 0 ? 'on' : ''}" style="--f:${Math.round((this.rallyT > 0 ? this.rallyT / 9 : this.horn) * 100)}%">${esc(this.rallyT > 0 ? t('kc.hornBlow') : this.horn >= 1 ? t('kc.hornReady') : t('kc.horn'))}</div>`;
+    this.game.ui.setTop(`<div class="kc-hud"><div class="kc-row"><div class="pill hud-title">${esc(t(`kc.level.${this.level.id}`))}</div>${goals}${timer}</div>${this.miniMap()}${boss}${horn}</div>`);
     this.game.ui.bar(this.players, (p) => {
       const e = this.heroes.find((x) => x.p === p);
       return e ? this.chip(e) : '';
@@ -1497,6 +1536,8 @@ export class CastleCampaignScene extends MiniGame {
     this.updateFloaters(dt);
     this.updateLabels();
     this.updateCamera(dt);
+    this.dressing.update(dt, this.camX, this.time);
+    if (this.rallyT > 0) this.rallyT = Math.max(0, this.rallyT - dt);
 
     if (this.updateResults(dt)) return;
     if (playing) {
@@ -1544,6 +1585,12 @@ function injectStyle() {
 .kc-mini .kc-cage.gold { background: #ffc93c; }
 .kc-mini .kc-gate { width: 6px; height: 14px; border-radius: 2px; background: #7a5a3a; }
 .kc-mini .kc-flag { width: 14px; height: 14px; border-radius: 3px; background: #ffd23f; border: 2px solid #fff; }
+.kc-horn { position: relative; padding: 3px 16px; border-radius: 999px; font-weight: 700; font-size: clamp(12px, 1.1vw, 18px); color: #7a5200; background: linear-gradient(90deg, #ffd76a var(--f), rgba(255,255,255,0.85) var(--f)); box-shadow: 0 3px 0 rgba(43,35,64,0.15); }
+.kc-horn.full { box-shadow: 0 0 0 3px #ffc93c, 0 3px 0 rgba(43,35,64,0.15); }
+.kc-horn.on { color: #fff; background: linear-gradient(90deg, #ff7a3d var(--f), rgba(255,255,255,0.5) var(--f)); }
+.kc-boss { display: flex; align-items: center; gap: 10px; padding: 4px 14px; border-radius: 999px; background: rgba(43,35,64,0.82); color: #fff; font-weight: 700; font-size: clamp(13px, 1.2vw, 20px); }
+.kc-boss i { width: min(360px, 40vw); height: 14px; border-radius: 999px; background: rgba(255,255,255,0.25); overflow: hidden; display: block; }
+.kc-boss b { display: block; height: 100%; border-radius: 999px; background: #ff6fae; }
 .kc-help { color: #e85a35; font-size: clamp(12px, 1.3vw, 20px); }
 .kc-tent { color: #3d84e8; font-size: clamp(11px, 1.1vw, 18px); }
 .kc-stars { font-size: clamp(44px, 6vw, 96px); line-height: 1; margin: 4px 0; }

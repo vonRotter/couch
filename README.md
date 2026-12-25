@@ -596,6 +596,11 @@ level map, each introducing something new: Bridge Meadow, Ladder Cliffs, The Gat
 Towers, Busy Builders, The Grand Siege and Castle Grumblegrump, where the princess waits. Up to 3
 stars per level (goal, every trooper home, within par time); progress is saved. Bonked grumbles
 float home and, after a few times, turn friendly; in the end everyone goes to the princess's party.
+Every level is a land of its own (`castle/looks.js`): a morning meadow, golden autumn, pines in the evening sun, snow, a misty
+marsh, a night under the stars with torches, and dusk below the castle. Bonks fill the team's **horn**; a knight blows it with
+up + B, and for nine seconds the troopers run, hit hard, and stand their ground. Before the keep the **Grumble Duke** holds the
+road in his Grumpwagon (`castle/duke.js`): swords bounce off it, but it cannot stop when it charges, so a wall of blocks (two
+high once he is angry) or his own gatehouse makes it crash, and then it can be hit.
 Alone you are the Knight-Builder here too (B sword, C build, stick down + B next piece; no class pick, the
 sword smashes grumble doors and the hammer still bonks); a tent turns you into the archer and back.
 

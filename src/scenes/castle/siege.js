@@ -3,6 +3,7 @@ import { COLORS, PLAYER_COLORS } from '../../core/palette.js';
 import { t } from '../../core/i18n.js';
 import { makeCage, makeLever, makePortcullis, makeCatapult, makePillow, makeTargetRing, makePrincess, GOLD } from './props.js';
 import { GATE, EMPTY } from './tilemap.js';
+import { Duke } from './duke.js';
 
 // Castle props: gates with their levers, cages with captured troopers, pillow catapults and the
 // Golden Bean Princess. Anything here can be hit by bean swords, hammers and arrows.
@@ -28,10 +29,18 @@ export class Siege {
       else if (mk.ch === 'Q') this.addPrincess(mk.c, mk.r);
       else if (mk.ch === 'K') this.addCatapult(mk.c, mk.r);
     }
+    this.duke = null;
+    const u = markers.find((m) => m.ch === 'U');
+    if (u) {
+      // the Duke holds the road from a little behind him to the next gate
+      const gate = this.gates.filter((g) => g.c > u.c).sort((a, b) => a.c - b.c)[0];
+      gate.noLever = true;
+      this.duke = new Duke(scene, { x: u.c + 6, y: u.r, x0: u.c - 13, x1: gate.c, gate });
+    }
     // Each lever opens the gate nearest to it.
     for (const lv of this.levers) {
       let best = null, bd = 1e9;
-      for (const g of this.gates) { const d = Math.abs(g.c - lv.c) + Math.abs(g.r0 - lv.r) * 0.2; if (d < bd) { bd = d; best = g; } }
+      for (const g of this.gates) { if (g.noLever) continue; const d = Math.abs(g.c - lv.c) + Math.abs(g.r0 - lv.r) * 0.2; if (d < bd) { bd = d; best = g; } }
       lv.gate = best;
     }
   }
@@ -102,6 +111,7 @@ export class Siege {
     for (const cp of this.catapults) if (!cp.broken && hits(cp)) { this.damageCatapult(cp, power, by); any = true; }
     const P = this.princess;
     if (P && !P.broken && hits(P)) { this.damagePrincess(power, by); any = true; }
+    if (this.duke && hits(this.duke)) any = this.duke.hit(power, by) || any;
     return any;
   }
 
@@ -271,6 +281,7 @@ export class Siege {
     }
     for (const cp of this.catapults) this.updateCatapult(cp, dt, playing);
     this.updatePillows(dt);
+    this.duke?.update(dt, playing);
     const P = this.princess;
     if (P) {
       const ch = P.ch;

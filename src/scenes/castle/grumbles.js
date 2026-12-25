@@ -163,6 +163,7 @@ export class Grumbles {
     g.invuln = 0.3;
     if (big || g.hits >= g.hp) {
       if (by && by.bonks !== undefined) by.bonks++;
+      this.scene.fillHorn?.(by?.kind === 'hero' ? 0.25 : 0.1);
       this.scene.floater(t('castle.bonk'), new THREE.Vector3(g.body.x, g.body.y + 2, 0.5), by?.css || '#ffffff', 1.1);
       this.scene.confetti.burst(new THREE.Vector3(g.body.x, g.body.y + 1, 0.5), 0, { count: 16, speed: 6, colors: [g.color, COLORS.white, COLORS.gold], life: 1 });
       this.scene.game.audio.play('pop');
