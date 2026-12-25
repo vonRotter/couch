@@ -13,6 +13,8 @@ import { esc } from '../core/ui.js';
 import { TeamPicker, TEAM_COLORS, TEAM_CSS, helpersNeeded, TEAM_SYMBOLS } from '../core/teams.js';
 import { voteLength, VotePicker } from '../core/vote.js';
 import { invulnBlink, shakeScale } from '../core/assist.js';
+import { COLS, ROWS, G, TILE, idx, colOf, cellX, mirror } from './castle/grid.js';
+import { FIELDS, FIELD_KEYS, Fields } from './castle/fields.js';
 
 const STRINGS = {
   en: {
@@ -108,10 +110,8 @@ function tFor(game, p, key, vars) {
 // fort with its flag. First a 45 s build phase behind a magic wall, then the battle: walk into
 // the other flag and carry it to your own to score. Foam swords and suction-cup arrows only push
 // and wobble; three hits (or one big slash) and you float home in a bubble for a moment.
+// The three battlefields, boom berries, and the Big Grumble are in castle/fields.js.
 
-const COLS = 56, ROWS = 24;
-const X0 = -COLS / 2; // world x of column 0
-const G = 7; // ground level at the forts (players stand at y = 7)
 const MID = [27, 28]; // columns of the build-phase wall
 const BUILD_TIME = 45;
 const BUBBLE_TIME = 3;
@@ -133,7 +133,7 @@ const PHYS_CARRY = { ...PHYS, speed: 5.5 };
 const PHYS_BOT = { ...PHYS, speed: 4.4 };
 
 // Tile types.
-const EMPTY = 0, DIRT = 1, STONE = 2, CASTLE = 3, WOOD = 4, DOOR = 5, LADDER = 6, PAD = 7, BEDROCK = 8, BARRIER = 9, BASE = 10;
+const { EMPTY, DIRT, STONE, CASTLE, WOOD, DOOR, LADDER, PAD, BEDROCK, BARRIER, BASE } = TILE;
 const BLOCKY = new Set([DIRT, STONE, CASTLE, WOOD, BEDROCK, BASE]);
 const DIG_TIME = { [DIRT]: 0.45, [STONE]: 1.6, [CASTLE]: 2.2, [WOOD]: 0.4, [DOOR]: 0.55, [LADDER]: 0.25, [PAD]: 0.4 };
 const KNIGHT_HP = { [WOOD]: 3, [DOOR]: 4, [LADDER]: 1, [PAD]: 2 }; // sword hits to break enemy pieces
@@ -150,11 +150,7 @@ const CLASSES = ['builder', 'knight', 'archer'];
 const BLADE = [0xffe47a, 0x8fd8ff]; // foam sword colors per team
 const GLYPH = { builder: '⚒', knight: '⚔', archer: '➶', hero: '⚔⚒' };
 
-const idx = (c, r) => c * ROWS + r;
-const colOf = (x) => Math.floor(x - X0);
-const cellX = (c) => c + X0;
 const clamp = THREE.MathUtils.clamp;
-const mirror = (c) => COLS - 1 - c;
 const HINT_CSS = 'font-size:.8em;margin-top:2px;padding:0 7px;border-radius:9px;background:rgba(255,255,255,.88);color:#2b2340;white-space:nowrap';
 const NO_INPUT = { x: 0, y: 0, a: false, b: false, c: false, aPressed: false, bPressed: false, cPressed: false };
 
@@ -234,7 +230,8 @@ export class CastleScene extends MiniGame {
   constructor(game, opts) {
     super(game, opts);
     this.tapHoldButtons = ['b', 'c']; // hold to toggle ("Help me play", input.js): tapped and held (sword and big slash, draw the bow, build and take down, shield): a double tap holds
-    this.scene.background = skyTexture('#7fcfff', '#fff3d9');
+    this.field = FIELDS[opts.field] ? opts.field : 'hills';
+    this.scene.background = skyTexture(...this.look.sky);
     addLights(this.scene, { size: 34, target: new THREE.Vector3(0, 10, 0), dir: new THREE.Vector3(-0.45, 0.85, 1) });
 
     this.score = [0, 0];
@@ -251,6 +248,7 @@ export class CastleScene extends MiniGame {
     this.buildMap();
     this.buildLayers();
     this.buildScenery();
+    this.setupField();
     this.flags = [0, 1].map((team) => this.makeFlag(team));
 
     this.ents = this.players.map((p, i) => this.makeEnt(p, i % 2));
@@ -286,7 +284,15 @@ export class CastleScene extends MiniGame {
     }); };
     // First: Versus (the flag game) or the co-op Campaign (The Golden Bean). Retry skips this.
     const versus = () => voteLength(this, opts, () => t('game.castle'), teams);
-    if (opts.mode === 'versus' || opts.length) versus();
+    // (the battlefield is part of the scene, so another one than this starts it again)
+    const field = () => {
+      this.picker = new VotePicker(this, {
+        title: () => t('game.castle'),
+        vote: { question: () => t('castle.which'), def: 'hills', options: FIELD_KEYS.map((k) => ({ value: k, label: () => t(`castle.field.${k}`) })) },
+        onDone: (v) => { this.picker = null; if (v === this.field) versus(); else this.game.startGame('castle', { ...opts, mode: 'versus', field: v }); },
+      });
+    };
+    if (opts.mode === 'versus' || opts.length) { if (opts.field || opts.length) versus(); else field(); }
     else {
       this.picker = new VotePicker(this, {
         title: () => t('game.castle'),
@@ -297,7 +303,7 @@ export class CastleScene extends MiniGame {
         onDone: (v) => {
           this.picker = null;
           if (v === 'campaign') this.game.startGame('castle', { mode: 'campaign' });
-          else versus();
+          else field();
         },
       });
     }
@@ -305,7 +311,7 @@ export class CastleScene extends MiniGame {
   }
 
   retryOptions() {
-    return { key: this.key, mode: 'versus', length: this.matchTime };
+    return { key: this.key, mode: 'versus', length: this.matchTime, field: FIELD_KEYS[(FIELD_KEYS.indexOf(this.field) + 1) % FIELD_KEYS.length] }; // another battlefield next time
   }
 
   onLanguage() {
@@ -375,7 +381,7 @@ export class CastleScene extends MiniGame {
     for (let i = 0; i < N; i++) this.shade[i] = 0.93 + rand() * 0.1;
 
     // Rolling hills between the forts (left half; the right half mirrors it).
-    const HILL = [7, 7, 7, 8, 8, 9, 9, 9, 8, 8, 7, 7, 8, 8, 9, 9, 10, 10];
+    const HILL = this.look.hill;
     this.surface = new Array(COLS).fill(G);
     for (let c = 0; c < COLS / 2; c++) {
       const h = c < 10 ? G : HILL[c - 10];
@@ -395,7 +401,7 @@ export class CastleScene extends MiniGame {
       }
     }
     // A little stone rock on each hilltop.
-    for (const [c, r] of [[16, 9], [17, 9], [24, 9]]) {
+    for (const [c, r] of this.look.rocks) {
       this.setBoth(c, r, STONE);
       this.owner[idx(c, r)] = -1;
       this.owner[idx(mirror(c), r)] = -1;
@@ -415,6 +421,8 @@ export class CastleScene extends MiniGame {
     for (let r = G; r <= G + 6; r++) this.setBoth(1, r, LADDER);
     for (const c of [0, 3, 6, 9]) this.setBoth(c, G + 7, CASTLE);
 
+    this.look.extra?.(this);
+    this.midTiles = MID.map((c) => Array.from({ length: ROWS }, (_, r) => this.tile[idx(c, r)]));
     // The build-phase wall reaches from the bedrock to the sky.
     for (const c of MID) for (let r = 1; r < ROWS; r++) this.setTile(c, r, BARRIER, -1);
     this.flagCells = new Set();
@@ -425,11 +433,9 @@ export class CastleScene extends MiniGame {
     }
   }
 
-  /** Remove the magic wall: dirt below the hill line, air above. */
+  /** Remove the magic wall: what the map had there comes back. */
   openWall() {
-    for (const c of MID) {
-      for (let r = 1; r < ROWS; r++) this.setTile(c, r, r < this.surface[c] ? DIRT : EMPTY, -1);
-    }
+    MID.forEach((c, i) => { for (let r = 1; r < ROWS; r++) this.setTile(c, r, this.midTiles[i][r], -1); });
     this.barrier.visible = false;
     for (let y = 1; y < ROWS; y += 1.5) this.puffs.burst(new THREE.Vector3(0, y, 0.5), 0xc9a8ff, { count: 4, size: 0.5, life: 0.7 });
   }
@@ -463,7 +469,7 @@ export class CastleScene extends MiniGame {
     // Static backdrop behind the terrain: darker dirt underground, castle walls inside the forts.
     const back = [];
     for (let c = 0; c < COLS; c++) {
-      for (let r = 0; r < this.surface[c]; r++) back.push([c, r, 0x9c6a43]);
+      for (let r = 0; r < this.surface[c]; r++) back.push([c, r, this.look.back ?? 0x9c6a43]);
     }
     for (const team of [0, 1]) {
       for (let c = 1; c <= 8; c++) for (let r = G; r <= G + 5; r++) back.push([team ? mirror(c) : c, r, 0xa69fbd]);
@@ -505,10 +511,10 @@ export class CastleScene extends MiniGame {
         const x = cellX(c) + 0.5, y = r + 0.5;
         const shade = this.shade[i] * (1 - 0.45 * this.dmg[i]);
         if (BLOCKY.has(ty)) {
-          put(L.block, x, y, TILE_COLOR[ty], shade);
+          put(L.block, x, y, ty === DIRT ? this.look.dirt ?? TILE_COLOR[ty] : TILE_COLOR[ty], shade);
           if (ty === DIRT) {
             const above = this.tileAt(c, r + 1);
-            if (!(BLOCKY.has(above) || above === PAD || above === BARRIER) || r + 1 >= ROWS) put(L.grass, x, r + 0.9, 0x7ad65a, shade);
+            if (!(BLOCKY.has(above) || above === PAD || above === BARRIER) || r + 1 >= ROWS) { if (r >= this.surface[c] - 2) put(L.grass, x, r + 0.9, this.look.grass ?? 0x7ad65a, shade); }
           }
           if (ty === WOOD) put(L.plank, x, y, this.owner[i] === 1 ? 0x2f7fa8 : this.owner[i] === 0 ? 0xb07a12 : 0x9a6a3a, 1);
         } else if (ty === DOOR) {
@@ -559,15 +565,15 @@ export class CastleScene extends MiniGame {
     const under = mesh(new THREE.BoxGeometry(COLS + 30, 8, 3), toon(0x8a5a3a), 0, -4, -0.2);
     s.add(under);
     for (const sx of [-1, 1]) {
-      const side = mesh(new THREE.BoxGeometry(14, G, 1.6), toon(COLORS.dirt), sx * (COLS / 2 + 7), G / 2, 0);
-      const top = mesh(new THREE.BoxGeometry(14, 0.26, 1.72), toon(COLORS.grass), sx * (COLS / 2 + 7), G - 0.1, 0);
+      const side = mesh(new THREE.BoxGeometry(14, G, 1.6), toon(this.look.dirt ?? COLORS.dirt), sx * (COLS / 2 + 7), G / 2, 0);
+      const top = mesh(new THREE.BoxGeometry(14, 0.26, 1.72), toon(this.look.grass ?? COLORS.grass), sx * (COLS / 2 + 7), G - 0.1, 0);
       s.add(side, top);
     }
     // Far mountains and soft green hills.
     for (let i = 0; i < 9; i++) {
       const x = -70 + i * 17 + rand() * 6;
       const h = 14 + rand() * 10;
-      const m = mesh(sharedGeo('kbMount', () => new THREE.ConeGeometry(1, 1, 7)), toon(i % 2 ? 0xa9b8e8 : 0x9aaee0), x, 2 + h / 2, -70);
+      const m = mesh(sharedGeo('kbMount', () => new THREE.ConeGeometry(1, 1, 7)), toon((this.look.mount || [0x9aaee0, 0xa9b8e8])[i % 2]), x, 2 + h / 2, -70);
       m.scale.set(12 + rand() * 6, h, 8);
       const cap = mesh(sharedGeo('kbMount', () => new THREE.ConeGeometry(1, 1, 7)), toon(COLORS.white), x, 2 + h - h * 0.15, -69.5);
       cap.scale.set((12 + rand() * 6) * 0.3, h * 0.3, 3);
@@ -575,23 +581,25 @@ export class CastleScene extends MiniGame {
     }
     const hillGeo = sharedGeo('kbHill', () => new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2));
     for (let i = 0; i < 12; i++) {
-      const hill = mesh(hillGeo, toon(i % 2 ? 0x8fdc6a : 0x6fcb57), -60 + i * 11 + rand() * 5, G - 1.5, -30 - rand() * 12);
+      const hill = mesh(hillGeo, toon((this.look.hills || [0x6fcb57, 0x8fdc6a])[i % 2]), -60 + i * 11 + rand() * 5, G - 1.5, -30 - rand() * 12);
       const r = 9 + rand() * 7;
       hill.scale.set(r, r * (0.45 + rand() * 0.3), 6);
       s.add(hill);
     }
     for (let i = 0; i < 16; i++) {
-      const tr = makeTree(rand, 1.6 + rand(), [0x58b947, 0x4cc46a, 0x7ad65a]);
+      const tr = makeTree(rand, 1.6 + rand(), this.look.leaves || [0x58b947, 0x4cc46a, 0x7ad65a]);
       tr.position.set(-44 + i * 6 + rand() * 3, G + 1 + rand() * 2, -24 - rand() * 4);
       s.add(tr);
     }
     // Trees and bushes just behind the battlefield.
     for (const c of [13, 21, 34, 42]) {
-      const tr = makeTree(rand, 1 + rand() * 0.25, [0x58b947, 0x4cc46a, 0x7ad65a]);
+      if (this.surface[c] < G) continue; // (the river)
+      const tr = makeTree(rand, 1 + rand() * 0.25, this.look.leaves || [0x58b947, 0x4cc46a, 0x7ad65a]);
       tr.position.set(cellX(c) + 0.5, this.surface[c], -1.7);
       s.add(tr);
     }
     for (const c of [11, 18, 24, 31, 37, 44]) {
+      if (this.surface[c] < G) continue;
       const b = makeBush(rand, 0.8 + rand() * 0.3);
       b.position.set(cellX(c) + 0.5, this.surface[c], -1.1);
       s.add(b);
@@ -994,6 +1002,7 @@ export class CastleScene extends MiniGame {
       const dx = (o.body.x - b.x) * e.facing, dy = o.body.y - b.y;
       if (dx > -0.3 && dx < reach && Math.abs(dy) < 1.3 && this.hit(o, e, { dir: e.facing, big, melee: true })) e.engageT = 0;
     }
+    this.swordGiant(e, reach, big);
     // Swords knock enemy pieces apart: a few hits, or one big slash.
     const cols = big ? [colOf(b.x + e.facing * 0.9), colOf(b.x + e.facing * 1.9)] : [colOf(b.x + e.facing * 0.9)];
     const r0 = Math.floor(b.y + 0.1);
@@ -1167,6 +1176,7 @@ export class CastleScene extends MiniGame {
   }
 
   arrowHits(a, tx, ty) {
+    if (this.arrowGiant(a, tx, ty)) { a.state = 'drop'; a.vx *= -0.2; a.vy = 4; return; }
     for (const o of this.ents) {
       if (o.team === a.team || o.state !== 'play') continue;
       const b = o.body;
@@ -1453,6 +1463,7 @@ export class CastleScene extends MiniGame {
       }
     }
     if (e.shieldT > 0) { inp.c = true; inp.x = 0; }
+    if (this.phase === 'battle') this.guardWits(e, inp, dt);
     // Walls: jump, then bash enemy wood, then a big grumble hop, then give up and float home.
     e.jumpHold -= dt;
     const wantMove = inp.x !== 0;
@@ -1491,6 +1502,7 @@ export class CastleScene extends MiniGame {
     const act = this.phase === 'build' && this.state === 'play' && !e.bot && e.cls !== 'hero' ? 'builder' : e.cls;
     let inp = !playing ? NO_INPUT : e.bot ? this.botInput(e, dt) : (this.input(e.p) || NO_INPUT);
     if (e.state !== 'play') return; // the bot gave up and is floating home
+    if (playing && !e.bot && this.berryInput(e, inp)) inp = { ...inp, b: false, bPressed: false };
     const bHeld = !!inp.b, bPress = !!inp.bPressed;
 
     // Wood and arrows slowly refill.
@@ -1671,6 +1683,9 @@ export class CastleScene extends MiniGame {
 
   // ---------- HUD bits ----------
 
+  /** A string with one player's own keys in it. */
+  keysFor(p, key) { return tFor(this.game, p, key); }
+
   floater(text, pos, css, life) {
     const el = this.game.ui.label('label player-tag');
     el.textContent = text;
@@ -1758,7 +1773,7 @@ export class CastleScene extends MiniGame {
         detail: `${t(`castle.cls.${e.cls}`)} · ${e.bonks === 1 ? t('castle.bonk1') : t('castle.bonks', { n: e.bonks })} · ${t('castle.built', { n: e.built })}`,
         crown: e.team === winner,
       })),
-      stars: 2,
+      stars: this.players.length > 1 ? 3 : winner === this.ents.find((e) => !e.bot).team ? (Math.abs(a - b) > 1 ? 5 : 4) : 2,
     });
   }
 
@@ -1773,6 +1788,7 @@ export class CastleScene extends MiniGame {
     for (const e of this.ents) this.updateEnt(e, dt, playing);
     this.updateArrows(dt);
     this.updateFlags(dt);
+    this.updateField(dt, playing);
     this.updateDoors();
     if (this.tilesDirty) this.rebuildTiles();
     for (const e of this.ents) this.poseEnt(e, dt);
@@ -1809,3 +1825,6 @@ export class CastleScene extends MiniGame {
     });
   }
 }
+
+Object.assign(CastleScene.prototype, Object.fromEntries(Object.entries(Object.getOwnPropertyDescriptors(Fields)).filter(([k]) => k !== 'look').map(([k, d]) => [k, d.value])));
+Object.defineProperty(CastleScene.prototype, 'look', Object.getOwnPropertyDescriptor(Fields, 'look')); // (a getter: Object.assign would read it)

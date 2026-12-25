@@ -675,6 +675,12 @@ and build at the same time: B swings the foam sword (hold for a big slash), C bu
 keep building, or on a block to take it down), stick down + B picks the next piece (no shield). With two or
 more players the classes stay as above.
 
+Three battlefields by vote (`castle/fields.js`): Green Hills, River Gorge (a bridge over deep water: whoever falls in floats home, and so
+does a flag), and the Old Watchtower (a tower to climb and a tunnel under it). A balloon drops boom berries in the middle: [B] throws one, it
+takes walls down, bonks foes, and lifts friends high into the air. For the last minute the Big Grumble marches on the castle of the team in
+the lead; that team can hit him until he turns round, and if he gets to the flag he throws it out onto the field. Alone you get four or five
+stars for winning. `tests/games/castlefields.test.mjs`.
+
 **Knights & Builders: The Golden Bean** (co-op campaign; vote Campaign on the Knights & Builders pad).
 All players on one team, each with a class. Bean troopers march toward the Golden Bean Princess on
 their own: build bridges and ladders, pull gate levers, break cages to free captured troopers, stop
