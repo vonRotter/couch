@@ -1370,13 +1370,18 @@ night match yours and crops grow while you are away.
   night); a **bottle on the beach** (6-21) with a **treasure map**: the X shows where to dig. `surpriseOn(date)`
   (`calendar.js`, re-exported by `surprise.js`) says which. Never on a festival day (one special thing a day), and
   never on a rare event's day.
-- **Island mini-games:** **skipping stones** at the pile of flat stones on the beach (press [B] when the bar
-  is in the green: up to 7 skips, a record brings coins; the view follows the stone out over the water, every
-  skip leaves a ripple ring and its number, and the last skip plays in slow motion); **kite flying** at the kite stand on kite hill
-  (the stick keeps the kite in the sparkly wind for 30 seconds); **hide-and-seek with Mumble** (he asks when
-  you talk to him, once a day from four hearts on: count to five, then find the giggling bush at the meadow within a minute); a **snowball
-  fight with Pip** in winter weeks behind two snow forts on the meadow south of the road ([B] throws, with only a little
-  aim help, so lead her; she ducks now and then; jump over her snowballs); **leaf piles** in autumn weeks: jump into one and it bursts, some hide coins, a golden acorn,
+- **Island mini-games** (`games.js`): **skipping stones** at the pile of flat stones on the beach (aim with the stick,
+  press [B] when the bar is in the green for up to 7 skips, then press [B] each time the ring on the water closes: every
+  good press is one more, up to 25, and the last skip, in slow motion, can be saved once; bells on three buoys, somewhere
+  new each time, give two more; a record brings coins); **kite flying** at the kite stand on kite hill (thirty seconds:
+  a point for each second in the ring of wind, two for a star, which is always outside it; a better best gives a new kite,
+  and with it a gull that flies across and then gusts); **hide-and-seek with Mumble** (he asks when you talk to him, once
+  a day from four hearts on: count to five, then find the giggling bush at the meadow within a minute; after the first
+  time a frog may rustle in another bush, and later Mumble runs to a new bush when you come near, and only the leaves
+  show where; quick finds bring coins); a **snowball fight with Pip** in winter weeks behind two snow forts on the meadow
+  south of the road ([B] throws, with only a little aim help, so lead her; a ring on the snow shows where hers lands:
+  step out of it or jump; three hits in a row make a huge snowball worth two; for each fight you win she gets quicker,
+  throws three at a time, and sends a big one rolling); **leaf piles** in autumn weeks: jump into one and it bursts, some hide coins, a golden acorn,
   seeds or a striped sock.
 - **Little spots everywhere** (the emptier parts of the island got something too): a picnic with a bench by the
   pond, a wildflower meadow south-west of the square with a **wild berry bush** ([B]: two wild berries, once a
@@ -1463,7 +1468,7 @@ night match yours and crops grow while you are away.
   | Sled | hop, ride again | spin in the air | get off |
   | Diving | kick (swim faster for a moment) | pick up, open, help or wave to a crab, climb out, or the bubble net | swim up to the boat |
   | Hop trail | jump | (at the sign: start, race) | keyboard: the menu |
-  | Skipping stones | – | throw (when the bar is green) | stop |
+  | Skipping stones | – (stick aims) | throw (when the bar is green), then once at each touch | stop |
   | Kite flying | – (stick steers the kite) | – | stop |
   | Snowball fight | jump (over snowballs) | throw | keyboard: the menu |
   | Hide-and-seek | jump | look in a bush | keyboard: the menu |
