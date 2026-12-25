@@ -66,6 +66,7 @@ await test('Today board: a warning about tomorrow\'s rare event (or a visitor\'s
   let found = null, warned = 0, rares = 0;
   for (let d = 0; d < 21 && !found; d++) {
     await toDay(di0 + d, 9);
+    await sim(page, 1.2, 0.1); // (a new day is noticed within a second, and the board waits 1.2 s more: 1.5 s was not always enough)
     const r = await island(page, (I, S) => ({ items: S.todayBoard.items.map((i) => i.k), mode: I.mode, offer: I.todayBoard.offer || null }));
     if (r.items.some((k) => k.startsWith('td.ev.r.'))) { warned++; if (r.offer) found = r; }
     if (!found) await closeBoard();

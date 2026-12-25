@@ -220,7 +220,7 @@ export class Play {
 
   canTag() {
     const n = this.host.npc('pip'), h = hourOf();
-    return !!n && !n.sleep && !n.inside && !this.tag && !this.host.games.hide && !this.host.games.snow && h >= 8 && h < 19 && !this.host.hops.run && !this.host.isle2?.here();
+    return !!n && !n.sleep && !n.inside && !this.tag && !this.host.games.hide && !this.host.games.snow && h >= 8 && h < 19 && !this.host.hops.run && !this.host.festGame.run && !this.host.isle2?.here();
   }
 
   startTag(n) {

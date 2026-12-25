@@ -74,6 +74,7 @@ import { Odd } from './odd.js';
 import { EventLock } from './lock.js';
 import { IslandGames } from './games.js';
 import { Play } from './play.js';
+import { FestGame } from './festgame.js';
 import { SeeThrough } from './seethrough.js';
 import { Ferry, deliverCoopMail, coopMailVars, coopBadgeGifts } from './ferry.js';
 import { School } from './school.js';
@@ -307,6 +308,7 @@ export class SoloIslandScene extends BaseScene {
     this.worlds = this.odd.add(new OtherWorlds(this)); // what you did in the guest games shows on the island (worlds.js)
     this.todayBoard = new TodayBoard(this); // the Today board and the tomorrow hooks (today.js)
     this.games = new IslandGames(this); // skipping stones, kites, hide-and-seek, snowballs, leaf piles
+    this.festGame = new FestGame(this); // the festivals' catching games
     this.play = new Play(this); // villagers play: tag, waves, sunset and stars together, little tasks
     // emotes: [EMOTE] (Y / G) opens a wheel over the bean; villagers, animals and crab friends nearby react
     this.emotes = new Emotes(this, { onEmote: (p, kind) => this.reactToEmote(kind) });
@@ -1137,6 +1139,8 @@ export class SoloIslandScene extends BaseScene {
       if (canTalkBonus(st, at)) { st.talkAt = at; this.addPts(id, TALK_PTS); }
       // (on festival days too: today's little task at the end)
       if (!sea.lines.some((l) => l.choices)) { const ask = this.play.askLine(n); if (ask) sea.lines.push(ask); }
+      const fest = !sea.lines.some((l) => l.choices) && this.festGame.askLine(n); // the festival's game (festgame.js)
+      if (fest) sea.lines.push(fest);
       this.say(sea.lines, () => { sea.after?.(); this.markDirty(); this.afterTalk(n); });
       return;
     }
@@ -2628,6 +2632,7 @@ export class SoloIslandScene extends BaseScene {
     this.odd.update(dt);
     this.games.update(dt);
     this.play.update(dt);
+    this.festGame.update(dt);
     this.zipzap.update(dt, ia);
     this.bagUi.tick();
     this.tour.update(dt);
@@ -2679,6 +2684,7 @@ export class SoloIslandScene extends BaseScene {
     this.odd?.dispose();
     this.game.audio.stopAmbience();
     this.games?.dispose();
+    this.festGame?.dispose();
     this.play?.dispose();
     this.zipzap?.dispose();
     this.bagUi?.dispose();

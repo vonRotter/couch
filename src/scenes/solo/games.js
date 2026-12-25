@@ -452,7 +452,7 @@ export class IslandGames {
   canHide() {
     const n = this.host.npc('mumble'), H = this.G.hide;
     const h = hourOf();
-    return !!n && !n.sleep && !n.inside && !this.hide && !this.snow && h >= 8 && h < 19.5 && (H.day !== dayKey() || H.n < 3);
+    return !!n && !n.sleep && !n.inside && !this.hide && !this.snow && !this.host.festGame.run && h >= 8 && h < 19.5 && (H.day !== dayKey() || H.n < 3);
   }
 
   startHide() {
@@ -568,7 +568,7 @@ export class IslandGames {
 
   canSnow() {
     const n = this.host.npc('pip'), h = hourOf();
-    return this.season === 'winter' && !!n && !n.sleep && !n.inside && !this.snow && !this.hide && h >= 8 && h < 18.5 && !this.host.isle2?.here();
+    return this.season === 'winter' && !!n && !n.sleep && !n.inside && !this.snow && !this.hide && !this.host.festGame.run && h >= 8 && h < 18.5 && !this.host.isle2?.here();
   }
 
   startSnow() {

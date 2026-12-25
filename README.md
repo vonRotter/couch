@@ -1363,6 +1363,13 @@ night match yours and crops grow while you are away.
     trail (the sign says what the next one takes). Once you have a time, golden feathers hang over every other hop, out
     to the side: each one takes half a second off the clock. When you run alone, your best run comes along as a
     see-through bean (`save.hops.ghost`, ten places a second).
+- **The festival games** (`festgame.js`): on each season's festival its host (Rosa, Pip, Hazel, Bram) asks at the end of
+  their talk whether you want to play. Things come down by rings on the square (or the beach), and you and three villagers
+  run to catch them for 45 seconds: a point each, three for a golden one, minus two for the one to leave alone (a red
+  ring). A jump reaches higher than the villagers do. The twists: gusts of wind at the Planting Fair, balls that bounce
+  once more on Beach Day, pumpkins that roll on at the Harvest Fair, and lanterns that rise instead of falling on Lantern
+  Night. Every win makes the villagers a little quicker; the prize (coins and something of the season) comes once a day,
+  and you can play again as often as you like.
 - **Daily surprises** (by date, the same for everyone; about one non-festival day in four has one): a **meteor
   shower** at night (20-24, not on rainy days): star bits fall near you, catch them, two at once if you
   jump and catch one in the air; **Marlo the traveling merchant** by the square (9-18) with three odd

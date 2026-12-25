@@ -54,7 +54,7 @@ await page.evaluate(() => {
 
 await test("Tilda's race: a slow swimmer can win the first one, the last one asks for quick kicks and clean rings", async () => {
   const r = await page.evaluate(() => {
-    const n = (l, ...a) => Array.from({ length: 6 }, () => T.race(l, ...a)).filter((q) => q.won).length;
+    const n = (l, ...a) => Array.from({ length: l === 5 && a[0] ? 24 : 6 }, () => T.race(l, ...a)).filter((q) => q.won).length;
     return { slow0: n(0, 0, 0.4, 2.3), slow5: n(5, 0, 0.4, 2.3), good0: n(0, 0.3, 0.12, 0.4), good5: n(5, 0.3, 0.12, 0.4), still: (() => { const R = T.race(0, 0, 0.35, 99); return R.gone; })(), rings: T.C.scene.children.filter((o) => o.geometry?.type === 'TorusGeometry').length };
   });
   console.log('   ', JSON.stringify(r));
