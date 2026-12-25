@@ -258,11 +258,19 @@ html, body {
 .edu-card.win { transform: scale(1.06); background: color-mix(in srgb, var(--c) 18%, white); }
 .edu-card-head { font-weight: 700; color: var(--c); font-size: clamp(12px, 1vw, 16px); }
 .edu-word { font-weight: 700; font-size: clamp(20px, 2.4vw, 40px); letter-spacing: 0.05em; line-height: 1.2; }
-.edu-word.math { white-space: nowrap; }
+.edu-word { white-space: nowrap; }
 .edu-word .slot { display: inline-block; min-width: 0.85em; border-bottom: 4px solid #d8d2ea; margin: 0 1px; }
 .edu-word .slot.open { color: transparent; }
 .edu-word .slot.next { border-color: var(--c); background: color-mix(in srgb, var(--c) 20%, white); border-radius: 6px 6px 0 0; animation: blink 1s infinite; }
 .edu-clue { font-size: clamp(12px, 0.9vw, 14px); opacity: 0.85; max-width: 220px; margin: 0 auto; }
+.edu-plus { color: #9b5de5; }
+.edu-row { letter-spacing: 0; margin-left: 4px; }
+.edu-row i, .edu-hearts i { font-style: normal; color: #d8d2ea; }
+.edu-row i.on { color: #ffb000; }
+.edu-hearts i.on { color: #ff3b54; }
+.edu-card.boss { min-width: min(420px, 60vw); max-width: none; }
+.edu-card.boss .edu-card-head { font-size: clamp(16px, 1.7vw, 28px); }
+.label.edu-pop { font-size: clamp(18px, 2.2vw, 36px); }
 .label.edu-tag { font-size: clamp(16px, 1.8vw, 30px); }
 
 /* Mega Ball team picker and score */

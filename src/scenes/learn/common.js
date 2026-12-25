@@ -6,6 +6,8 @@ import { COLORS, toon, sharedGeo } from '../../core/palette.js';
 import { makeTree, makeFlower, makeCloud, seeded } from '../../core/world.js';
 import { LEVELS, shuffle, nextSeq } from '../../core/edu.js';
 import { esc } from '../../core/ui.js';
+import { t } from '../../core/i18n.js';
+import { AnswerThief, rowUp, rowBreak, rowStars } from './more.js';
 
 // Shared pieces for the Læringsmiks rounds: a fenced top-down field where every
 // player walks to answer tiles for their own task (like Mattejakt).
@@ -139,9 +141,29 @@ export class FieldRound extends Round {
       return {
         p, i, ch: this.bean(p), tagEl: this.label('label edu-tag'), tagPos: new THREE.Vector3(),
         x: n === 1 ? 0 : Math.cos(a) * 2.6, z: n === 1 ? 0 : Math.sin(a) * 1.6, vx: 0, vz: 0, dirX: 0, dirZ: 1,
-        task: null, score: 0, wrongCd: 0, doneT: 0, flash: null, flashT: 0,
+        task: null, score: 0, wrongCd: 0, doneT: 0, flash: null, flashT: 0, row: 0, step: 0,
       };
     });
+    this.thief = new AnswerThief({
+      ents: this.ents, HW, HD, parent: this.group, audio: this.game.audio,
+      items: () => this.tiles,
+      take: (tl) => { this.tiles = this.tiles.filter((x) => x !== tl); this.ensure(); },
+      drop: (v, x, z) => {
+        const tl = this.spawnTile(v);
+        tl.x = THREE.MathUtils.clamp(x, -HW + tl.w / 2 + 0.4, HW - tl.w / 2 - 0.4);
+        tl.z = THREE.MathUtils.clamp(z, -HD + tl.d / 2 + 0.6, HD - tl.d / 2 - 2);
+        tl.mesh.position.set(tl.x, tl.y, tl.z);
+      },
+      caught: (e, x, z) => {
+        e.score++;
+        this.say(e, t('learn.caught'), 1.2, '#e0a000');
+        this.game.audio.play('star');
+        this.party.confetti.burst(new THREE.Vector3(x, 1, z), 0, { count: 24, speed: 6, colors: [e.p.color, COLORS.gold] });
+        e.ch.squash(1.3);
+      },
+      say: (text) => this.game.ui.toast(text, 2600),
+      burst: (x, z) => this.party.confetti.burst(new THREE.Vector3(x, 0.6, z), 0, { count: 10, speed: 3, colors: [COLORS.white] }),
+    }, 11);
   }
 
   get tileCount() {
@@ -295,8 +317,24 @@ export class FieldRound extends Round {
     this.ensure();
   }
 
+  /** One task solved: a point, and a bonus point for every third in a row. */
+  solve(e) {
+    const bonus = rowUp(e);
+    e.score += bonus ? 2 : 1;
+    if (bonus) this.say(e, t('learn.row', { n: e.row }), 1.2, '#e0a000');
+  }
+
+  /** Should e's next task have the game's twist? (after three in a row, about half of them) */
+  twist(e) {
+    return (e.step || 0) > 0 && Math.random() < 0.55;
+  }
+
+  rowStars(e) {
+    return rowStars(e);
+  }
+
   onRight(e, tile) {
-    e.score++;
+    this.solve(e);
     e.doneT = 1.2;
     this.game.audio.play('coin');
     this.game.audio.play('star');
@@ -308,7 +346,8 @@ export class FieldRound extends Round {
   }
 
   onWrong(e, tile) {
-    // Not that one: the tile hops and nudges you away. No penalty.
+    // Not that one: the tile hops and nudges you away. No point lost, but the row starts over.
+    rowBreak(e);
     e.wrongCd = 0.7;
     tile.hop = 1;
     const dx = e.x - tile.x, dz = e.z - tile.z, d = Math.hypot(dx, dz) || 1;
@@ -318,8 +357,9 @@ export class FieldRound extends Round {
   }
 
   /** Short text that pops up over a player (e.g. "For mye!"). */
-  say(e, text, seconds = 1.1) {
+  say(e, text, seconds = 1.1, color = '#ff5d73') {
     e.flash = text;
+    e.flashCol = color;
     e.flashT = seconds;
   }
 
@@ -384,7 +424,7 @@ export class FieldRound extends Round {
     if (this.labelsHidden) return;
     for (const e of this.ents) {
       if (!e.task) { e.tagEl.style.display = 'none'; continue; }
-      const html = e.flashT > 0 ? `<span style="color:#ff5d73">${esc(e.flash)}</span>` : this.tag(e);
+      const html = e.flashT > 0 ? `<span style="color:${e.flashCol}">${esc(e.flash)}</span>` : this.tag(e);
       if (!html) { e.tagEl.style.display = 'none'; continue; }
       e.tagPos.set(e.x, this.tagHeight(e), e.z);
       this.setLabel(e.tagEl, html, e.tagPos, e.p.css);
@@ -412,6 +452,7 @@ export class FieldRound extends Round {
     this.time += dt;
     this.updatePlayers(dt, playing);
     this.updateTiles(dt);
+    this.thief.update(dt, playing && !this.done);
     if (playing && !this.done) {
       this.ensureT -= dt;
       if (this.ensureT <= 0) {

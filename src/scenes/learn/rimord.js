@@ -6,22 +6,22 @@ import { speak, glyphMaterial, pick, pickByAge } from '../../core/edu.js';
 import { t, addStrings } from '../../core/i18n.js';
 import { esc } from '../../core/ui.js';
 
-// Rimord: every player has a word; walk to a word that rhymes with it.
+// Rimord: every player has a word; walk to a word that rhymes with it. After three in a row some words want two rhymes.
 
 addStrings({
   en: {
     'rimord.title': 'Rimord',
     'rimord.hint': 'Se og hør på ordet ditt. Gå til et ord som rimer på det, som SOL og STOL!',
-    'rimord.card': '{name} · {n} rim',
-    'rimord.find': 'Finn et ord som rimer',
-    'rimord.unit': 'rim',
+    'rimord.card': '{name} · {n} poeng',
+    'rimord.find': 'Finn et ord som rimer', 'rimord.find2': 'Finn to ord som rimer!', 'rimord.find1': 'Ett rim til!',
+    'rimord.unit': 'poeng',
   },
   no: {
     'rimord.title': 'Rimord',
     'rimord.hint': 'Se og hør på ordet ditt. Gå til et ord som rimer på det, som SOL og STOL!',
-    'rimord.card': '{name} · {n} rim',
-    'rimord.find': 'Finn et ord som rimer',
-    'rimord.unit': 'rim',
+    'rimord.card': '{name} · {n} poeng',
+    'rimord.find': 'Finn et ord som rimer', 'rimord.find2': 'Finn to ord som rimer!', 'rimord.find1': 'Ett rim til!',
+    'rimord.unit': 'poeng',
   },
 });
 
@@ -159,8 +159,13 @@ export class RimordRound extends FieldRound {
       const same = RHYMES[lv].find((g) => g.words.includes(word)).words.filter((w) => w !== word);
       partner = pick(same.length ? same : [...BY_END.get(END_OF.get(word))].filter((w) => w !== word));
     }
-    e.task = { word, partner, found: null };
+    e.task = { word, partner, found: null, had: [], left: this.twist(e) && this.mates(word).length > 1 ? 2 : 1 };
     speak(word);
+  }
+
+  /** Every word that rhymes with this one. */
+  mates(word) {
+    return [...BY_END.get(END_OF.get(word))].filter((w) => w !== word);
   }
 
   need(e) {
@@ -168,7 +173,7 @@ export class RimordRound extends FieldRound {
   }
 
   isRight(e, tile) {
-    return rhymes(e.task.word, tile.value);
+    return rhymes(e.task.word, tile.value) && !e.task.had.includes(tile.value);
   }
 
   /**
@@ -207,21 +212,33 @@ export class RimordRound extends FieldRound {
   }
 
   onRight(e, tile) {
-    e.task.found = tile.value;
+    e.task.had.push(tile.value);
+    if (--e.task.left > 0) { // the first of two
+      e.task.partner = pick(this.mates(e.task.word).filter((w) => !e.task.had.includes(w)));
+      this.game.audio.play('coin');
+      speak(`${e.task.word}, ${tile.value}`);
+      e.ch.squash(1.25);
+      this.party.confetti.burst(new THREE.Vector3(tile.x, 1, tile.z), 0, { count: 12, speed: 4, colors: [e.p.color, COLORS.white] });
+      this.say(e, t('rimord.find1'), 1.2, '#16a46a');
+      this.removeTile(tile);
+      this.ensure();
+      return;
+    }
+    e.task.found = e.task.had.join(' – ');
     super.onRight(e, tile);
     e.doneT = 1.6;
-    speak(`${e.task.word}, ${tile.value}`);
+    speak(`${e.task.word}, ${e.task.had.join(', ')}`);
   }
 
   tag(e) {
-    return e.doneT > 0 ? `${esc(e.task.word)} – ${esc(e.task.found)} ✓` : esc(e.task.word);
+    return e.doneT > 0 ? `${esc(e.task.word)} – ${esc(e.task.found)} ✓` : `${esc(e.task.word)}${e.task.left + e.task.had.length > 1 ? ` <span class="edu-plus">×${e.task.left}</span>` : ''}`;
   }
 
   card(e) {
     const done = e.doneT > 0;
-    return `<div class="edu-card-head">${esc(t('rimord.card', { name: e.p.name, n: e.score }))}</div>
+    return `<div class="edu-card-head">${esc(t('rimord.card', { name: e.p.name, n: e.score }))} ${this.rowStars(e)}</div>
       <div class="edu-word math">${esc(e.task.word)}${done ? ` – ${esc(e.task.found)}` : ''}</div>
-      <div class="edu-clue">${done ? '✓' : esc(t('rimord.find'))}</div>`;
+      <div class="edu-clue">${done ? '✓' : esc(t(e.task.had.length ? 'rimord.find1' : e.task.left > 1 ? 'rimord.find2' : 'rimord.find'))}</div>`;
   }
 
   get unit() { return t('rimord.unit'); }

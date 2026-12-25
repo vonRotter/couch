@@ -12,14 +12,16 @@ addStrings({
   en: {
     'klokka.title': 'Klokka',
     'klokka.hint': 'Se på klokka over hodet ditt. Gå til skiltet som viser hva klokka er!',
-    'klokka.unit': 'riktige',
-    'klokka.card': '{name} · {n} riktige',
+    'klokka.unit': 'poeng',
+    'klokka.card': '{name} · {n} poeng',
+    'klokka.plus.60': 'om 1 time', 'klokka.plus.30': 'om en halvtime', 'klokka.plus.-60': 'for 1 time siden', 'klokka.plus.15': 'om et kvarter', 'klokka.plus.-15': 'for et kvarter siden',
   },
   no: {
     'klokka.title': 'Klokka',
     'klokka.hint': 'Se på klokka over hodet ditt. Gå til skiltet som viser hva klokka er!',
-    'klokka.unit': 'riktige',
-    'klokka.card': '{name} · {n} riktige',
+    'klokka.unit': 'poeng',
+    'klokka.card': '{name} · {n} poeng',
+    'klokka.plus.60': 'om 1 time', 'klokka.plus.30': 'om en halvtime', 'klokka.plus.-60': 'for 1 time siden', 'klokka.plus.15': 'om et kvarter', 'klokka.plus.-15': 'for et kvarter siden',
   },
 });
 
@@ -63,6 +65,14 @@ function randomMinute(level) {
 
 export function randomTime(level) {
   return { h: rnd(1, 12), m: randomMinute(level) };
+}
+
+/** After three in a row: the clock shows one time, and the answer is a while later or earlier. */
+export const SHIFTS = { easy: [60], medium: [60, 30, -60], hard: [60, 30, -60, 15, -15] };
+/** The time d minutes after h:m (negative: before). */
+export function shiftTime(h, m, d) {
+  const x = (((h % 12) * 60 + m + d) % 720 + 720) % 720;
+  return { h: wrap(Math.floor(x / 60)), m: x % 60 };
 }
 
 const keyOf = (h, m) => `${h}:${m}`;
@@ -211,8 +221,9 @@ export class KlokkaRound extends FieldRound {
     let tm;
     if (tile) { const [h, m] = parse(tile.value); tm = { h, m }; }
     else do tm = randomTime(lv); while (keyOf(tm.h, tm.m) === last);
-    e.task = { ...tm, key: keyOf(tm.h, tm.m), phrase: timePhrase(tm.h, tm.m) };
-    e.clock.set(tm.h, tm.m);
+    const plus = this.twist(e) ? pick(SHIFTS[lv]) : 0;
+    e.task = { ...tm, key: keyOf(tm.h, tm.m), phrase: timePhrase(tm.h, tm.m), plus, shown: shiftTime(tm.h, tm.m, -plus) };
+    e.clock.set(e.task.shown.h, e.task.shown.m);
     e.clock.group.visible = true;
   }
 
@@ -247,11 +258,13 @@ export class KlokkaRound extends FieldRound {
   onRight(e, tile) {
     super.onRight(e, tile);
     e.doneT = 1.6;
+    e.clock.set(e.task.h, e.task.m);
     speak(spokenTime(e.task.h, e.task.m));
   }
 
-  tag() {
-    return '';
+  tag(e) {
+    if (!e.task.plus) return '';
+    return e.doneT > 0 ? `${esc(e.task.phrase)} ✓` : `<span class="edu-plus">${esc(t(`klokka.plus.${e.task.plus}`))}?</span>`;
   }
 
   tagHeight() {
@@ -260,9 +273,9 @@ export class KlokkaRound extends FieldRound {
 
   card(e) {
     const done = e.doneT > 0;
-    return `<div class="edu-card-head">${esc(t('klokka.card', { name: e.p.name, n: e.score }))}</div>
-      ${clockSVG(e.task.h, e.task.m, e.p.css)}
-      <div class="edu-clue" style="font-weight:700;opacity:${done ? 1 : 0.75}">${done ? `✓ ${esc(e.task.phrase)}` : esc(this.levelName(e))}</div>`;
+    return `<div class="edu-card-head">${esc(t('klokka.card', { name: e.p.name, n: e.score }))} ${this.rowStars(e)}</div>
+      ${clockSVG(e.task.shown.h, e.task.shown.m, e.p.css)}
+      <div class="edu-clue" style="font-weight:700;opacity:${done ? 1 : 0.75}">${done ? `✓ ${esc(e.task.phrase)}` : e.task.plus ? `<b class="edu-plus">${esc(t(`klokka.plus.${e.task.plus}`))}?</b>` : esc(this.levelName(e))}</div>`;
   }
 
   get unit() { return t('klokka.unit'); }

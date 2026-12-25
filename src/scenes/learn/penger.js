@@ -6,33 +6,36 @@ import { speak, pick } from '../../core/edu.js';
 import { t, addStrings } from '../../core/i18n.js';
 import { esc } from '../../core/ui.js';
 
-// Pengebutikken: everyone wants to buy something. Pick up coins until you have paid exactly.
+// Pengebutikken: everyone wants to buy something. Pick up coins until you have paid exactly. After three in a row you
+// have sometimes paid with a note or a big coin already: then pick up the change you should get back.
 
 addStrings({
   en: {
     'penger.title': 'Pengebutikken',
     'penger.hint': 'Kjøp tingen over hodet ditt! Gå på myntene til du har betalt akkurat riktig pris.',
-    'penger.card': '{name} · {n} kjøpt',
+    'penger.card': '{name} · {n} poeng',
     'penger.paid': 'Betalt: {sum} kr',
     'penger.paidSum': 'Betalt: {sum}',
     'penger.bought': 'Kjøpt! ✓',
     'penger.much': 'For mye!',
-    'penger.unit': 'kjøpt',
+    'penger.unit': 'poeng',
     'penger.shop': 'BUTIKK',
     'penger.kr': '{n} kr',
+    'penger.change': 'Pris {cost} kr · du ga {gave} kr', 'penger.back': 'Veksel tilbake: {sum} kr', 'penger.changeOk': 'Riktig veksel! ✓', 'penger.changeCard': '{gave} − {cost} = ?',
     'penger.levels': 'Lett: 1 og 5 kr · Middels: + 10 kr · Vanskelig: + 20 kr',
   },
   no: {
     'penger.title': 'Pengebutikken',
     'penger.hint': 'Kjøp tingen over hodet ditt! Gå på myntene til du har betalt akkurat riktig pris.',
-    'penger.card': '{name} · {n} kjøpt',
+    'penger.card': '{name} · {n} poeng',
     'penger.paid': 'Betalt: {sum} kr',
     'penger.paidSum': 'Betalt: {sum}',
     'penger.bought': 'Kjøpt! ✓',
     'penger.much': 'For mye!',
-    'penger.unit': 'kjøpt',
+    'penger.unit': 'poeng',
     'penger.shop': 'BUTIKK',
     'penger.kr': '{n} kr',
+    'penger.change': 'Pris {cost} kr · du ga {gave} kr', 'penger.back': 'Veksel tilbake: {sum} kr', 'penger.changeOk': 'Riktig veksel! ✓', 'penger.changeCard': '{gave} − {cost} = ?',
     'penger.levels': 'Lett: 1 og 5 kr · Middels: + 10 kr · Vanskelig: + 20 kr',
   },
 });
@@ -54,6 +57,12 @@ export const LEVEL = {
 /** A price for the level: three of four need the level's biggest coin, the rest are smaller. */
 export function randomPrice(lv) {
   return Math.random() < 0.75 ? rnd(lv.big, lv.max) : rnd(lv.min, lv.big - 1);
+}
+
+/** A payment that leaves `back` kroner of change: { gave, cost }. */
+export function giveChange(level, back) {
+  const gave = { easy: [10, 20], medium: [20, 50], hard: [50, 100, 200] }[level].find((g) => g > back);
+  return { gave, cost: gave - back };
 }
 
 // Norwegian coins: 1 and 5 kroner are silver, 10 and 20 are gold (and bigger).
@@ -175,6 +184,7 @@ export class PengerRound extends FieldRound {
     let item;
     do item = pick(ITEMS); while (e.task && item === e.task.item);
     e.task = { item, price: randomPrice(lv), paid: [], sum: 0 };
+    if (this.twist(e)) e.task.change = giveChange(this.levelKey(e), e.task.price); // the price is now the change to give
     e.itemHolder.clear();
     e.itemHolder.add(makeItem(item));
   }
@@ -248,10 +258,10 @@ export class PengerRound extends FieldRound {
     this.removeTile(tile);
     this.later(0.5, () => { if (!this.done && this.tiles.length < this.tileCount) this.spawnTile(); });
     if (task.sum === task.price) {
-      e.score++;
+      this.solve(e);
       e.doneT = 1.5;
       this.game.audio.play('star');
-      speak(`${ITEM_NAME[task.item]}, ${task.price} kroner`);
+      speak(task.change ? `${task.price} kroner tilbake` : `${ITEM_NAME[task.item]}, ${task.price} kroner`);
       this.party.confetti.burst(new THREE.Vector3(e.x, 2, e.z), 0, { count: 30, speed: 6, colors: [e.p.color, COLORS.gold, COLORS.white] });
       e.ch.squash(1.4);
     }
@@ -264,7 +274,8 @@ export class PengerRound extends FieldRound {
   }
 
   tag(e) {
-    if (e.doneT > 0) return t('penger.bought');
+    if (e.doneT > 0) return t(e.task.change ? 'penger.changeOk' : 'penger.bought');
+    if (e.task.change) return `<span class="edu-plus">${esc(t('penger.changeCard', e.task.change))}</span><small>${esc(t('penger.back', { sum: e.task.sum }))}</small>`;
     return `${esc(t('penger.kr', { n: e.task.price }))}<small>${esc(t('penger.paid', { sum: e.task.sum }))}</small>`;
   }
 
@@ -276,9 +287,9 @@ export class PengerRound extends FieldRound {
     const task = e.task;
     // Show the sum as coins while it is short (5 + 1 + 1 = 7 kr), then just the total.
     const paid = task.paid.length > 1 && task.paid.length <= 3 ? `${task.paid.join(' + ')} = ${task.sum} kr` : `${task.sum} kr`;
-    return `<div class="edu-card-head">${esc(t('penger.card', { name: e.p.name, n: e.score }))}</div>
-      <div class="edu-word math" style="font-size:clamp(18px, 2vw, 34px)">${esc(ITEM_NAME[task.item])} ${task.price} kr</div>
-      <div class="edu-clue" style="font-weight:700;max-width:none;white-space:nowrap">${e.doneT > 0 ? esc(t('penger.bought')) : `${esc(t('penger.paidSum', { sum: paid }))}`}</div>`;
+    return `<div class="edu-card-head">${esc(t('penger.card', { name: e.p.name, n: e.score }))} ${this.rowStars(e)}</div>
+      <div class="edu-word math" style="font-size:clamp(18px, 2vw, 34px)">${task.change ? `<span class="edu-plus" style="font-size:.72em">${esc(t('penger.change', task.change))}</span>` : `${esc(ITEM_NAME[task.item])} ${task.price} kr`}</div>
+      <div class="edu-clue" style="font-weight:700;max-width:none;white-space:nowrap">${e.doneT > 0 ? esc(t(task.change ? 'penger.changeOk' : 'penger.bought')) : task.change ? esc(t('penger.back', { sum: task.sum })) : esc(t('penger.paidSum', { sum: paid }))}</div>`;
   }
 
   get unit() { return t('penger.unit'); }

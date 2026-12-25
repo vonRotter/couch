@@ -9,13 +9,16 @@ import { moveBody, platformerControl } from '../core/physics2d.js';
 import { LEVELS, glyphMaterial, fontsReady, speak, chooseLevels, shuffle, pickByAge, nextSeq } from '../core/edu.js';
 import { WORDS, ALPHABET } from './edu-words.js';
 import { esc } from '../core/ui.js';
+import { Crow, WordShip } from './learn/wordship.js';
 
 // Bokstavballonger: letter balloons drift slowly across the sky in lanes, coming in from the
 // sides, so every letter can be read long before anyone reaches it. Jump up to the balloon with
 // the next letter your word needs. The lowest lane is above head height, so nothing pops by accident.
+// Every third word hides one more letter; a crow flies through and pops balloons (jump on it for a golden one that fits
+// anywhere); and in the end the word airship comes with three words for everybody together (learn/wordship.js).
 const HALF_W = 13;
 const TOP = 14;
-const ROUND_TIME = 120;
+const ROUND_TIME = 85; // then the word airship
 const MAX_BALLOONS = 16; // plus two per player, so letters for everyone can float by ahead of time
 const LANES = [2.7, 4.9, 7.3, 9.9]; // reachable from the ground, low clouds, middle cloud, high clouds
 // Each lane drifts one way at one speed, so balloons never overtake or cover each other.
@@ -39,6 +42,10 @@ export class SpellingScene extends MiniGame {
     this.spawnT = 0;
     this.ensureT = 0;
     this.teamWords = 0;
+    this.ship = null;
+    this.HALF_W = HALF_W;
+    this.TOP = TOP;
+    this.LANES = LANES;
     this.buildWorld();
 
     this.ents = this.players.map((p, i) => {
@@ -47,9 +54,10 @@ export class SpellingScene extends MiniGame {
       const x = -9 + (i * 18) / Math.max(1, this.players.length - 1 || 1);
       return {
         p, ch, body: { x: this.players.length === 1 ? 0 : x, y: 0, w: 0.7, h: 1.1, vx: 0, vy: 0, grounded: true },
-        facing: 1, words: 0, word: null, used: new Set(), doneT: 0,
+        facing: 1, words: 0, word: null, used: new Set(), doneT: 0, gifts: 0, hurtT: 0,
       };
     });
+    this.crow = new Crow(this);
 
     this.frame();
     game.audio.playMusic('hub');
@@ -151,7 +159,11 @@ export class SpellingScene extends MiniGame {
    * later letters are sent up early by updateBalloons (see upcoming()).
    */
   nextWord(e) {
+    if (this.ship) { this.ship.assign(e); return; }
     const lv = this.levelKey(e);
+    // how many letters are hidden: one more step for every third word
+    const blanks = LEVELS[Math.min(2, (e.p.eduLevel ?? 0) + (e.words % 9 >= 3 ? 1 : 0))].key;
+    const all = lv === 'hard' && e.words % 9 >= 3;
     let pool = WORDS[lv].filter(([w]) => !e.used.has(w) && w !== e.word?.word);
     if (!pool.length) { e.used.clear(); pool = WORDS[lv].filter(([w]) => w !== e.word?.word); }
     const taken = new Set(this.ents.filter((o) => o !== e).map((o) => this.needed(o)));
@@ -161,8 +173,8 @@ export class SpellingScene extends MiniGame {
     const starts = [];
     for (const [word, clue] of pool) {
       const n = word.length;
-      if (lv === 'easy') for (let i = 0; i < n; i++) starts.push({ word, clue, first: i, hidden: [i] });
-      else if (lv === 'medium') {
+      if (blanks === 'easy') for (let i = 0; i < n; i++) starts.push({ word, clue, first: i, hidden: [i] });
+      else if (blanks === 'medium') {
         for (let i = 0; i < n - 1; i++) {
           // The second hidden letter: preferably one that is floating by already too.
           const later = [...Array(n).keys()].slice(i + 1);
@@ -170,9 +182,9 @@ export class SpellingScene extends MiniGame {
           const pickFrom = there.length ? there : later;
           starts.push({ word, clue, first: i, hidden: [i, pickFrom[Math.floor(Math.random() * pickFrom.length)]] });
         }
-      } else starts.push({ word, clue, first: 1, hidden: [...Array(n).keys()].slice(1) });
+      } else starts.push({ word, clue, first: all ? 0 : 1, hidden: [...Array(n).keys()].slice(all ? 0 : 1) });
     }
-    if (lv === 'hard') {
+    if (blanks === 'hard') {
       // Every letter but the first is hidden: prefer words whose letters are mostly in the sky.
       const cover = (st) => st.hidden.filter((i) => inSky.has(st.word[i])).length / st.hidden.length;
       const best = Math.max(...starts.map(cover));
@@ -216,6 +228,7 @@ export class SpellingScene extends MiniGame {
   fill(e) {
     const i = [...e.word.open].sort((a, b) => a - b)[0];
     e.word.open.delete(i);
+    if (this.ship) { this.ship.filled(e); return; }
     if (e.word.open.size === 0) {
       e.words++;
       this.teamWords++;
@@ -302,9 +315,11 @@ export class SpellingScene extends MiniGame {
         for (const e of this.ents) {
           const dx = b.x - e.body.x, dy = b.y - (e.body.y + 0.65);
           if (Math.hypot(dx, dy) > 1.15) continue;
-          if (this.needed(e) === b.letter) {
+          const need = this.needed(e);
+          if (need && (need === b.letter || b.joker)) {
             b.popped = true;
             this.fill(e);
+            if (b.joker) this.game.audio.play('star');
             this.game.audio.play('pop');
             this.game.audio.play('coin');
             this.confetti.burst(new THREE.Vector3(b.x, b.y, 0.5), 0, { count: 16, speed: 5, colors: [e.p.color, COLORS.white] });
@@ -330,7 +345,8 @@ export class SpellingScene extends MiniGame {
     for (const e of this.ents) {
       const inp = this.input(e.p) || { x: 0, y: 0, a: false, aPressed: false };
       const b = e.body;
-      const ctrl = this.state === 'play' ? inp : { x: 0, y: 0, a: false, aPressed: false };
+      e.hurtT = Math.max(0, e.hurtT - dt);
+      const ctrl = this.state === 'play' && e.hurtT <= 0 ? inp : { x: 0, y: 0, a: false, aPressed: false };
       const j = platformerControl(b, ctrl, dt, PHYS);
       if (j) { e.ch.squash(1.3); this.game.audio.play(j === 2 ? 'doubleJump' : 'jump'); }
       if (Math.abs(ctrl.x) > 0.2) e.facing = Math.sign(ctrl.x);
@@ -346,16 +362,37 @@ export class SpellingScene extends MiniGame {
     }
   }
 
+  /** A golden balloon that fits any gap (from the crow). */
+  spawnJoker(x, y) {
+    const lane = LANES.slice(0, 3).reduce((best, l, i) => (Math.abs(l - y) < Math.abs(LANES[best] - y) ? i : best), 0);
+    const g = new THREE.Group();
+    const ball = new THREE.Mesh(sharedGeo('lJoker', () => new THREE.IcosahedronGeometry(0.72, 1)), toon(COLORS.gold, { emissive: 0x553300 }));
+    const face = new THREE.Mesh(sharedGeo('lFace', () => new THREE.PlaneGeometry(1.0, 1.0)), glyphMaterial('★'));
+    face.position.z = 0.74;
+    g.add(ball, face);
+    this.scene.add(g);
+    const b = { letter: '★', joker: true, mesh: g, lane, x, y: LANES[lane], vx: LANE_VX[lane] * 0.7, phase: 0, bumpCd: new Map(), bumpY: 0, seq: nextSeq() };
+    this.balloons.push(b);
+    return b;
+  }
+
+  /** The last act: the word airship, with words for everybody together. */
+  startShip() {
+    this.crow.stop();
+    this.ship = new WordShip(this);
+  }
+
   renderCards() {
-    const html = this.ents.map((e) => {
+    const list = this.ship ? this.ents.slice(0, 1) : this.ents;
+    const html = list.map((e) => {
       if (!e.word) return '';
       const next = [...e.word.open].sort((a, b) => a - b)[0];
       const slots = e.word.letters.map((ch, i) => {
         const open = e.word.open.has(i);
         return `<span class="slot ${open ? 'open' : ''} ${i === next ? 'next' : ''}">${open ? '' : ch}</span>`;
       }).join('');
-      return `<div class="edu-card ${e.doneT > 0 ? 'win' : ''}" style="--c:${e.p.css}">
-        <div class="edu-card-head">${esc(e.p.name)} · ${e.words} ord</div>
+      return `<div class="edu-card ${e.doneT > 0 ? 'win' : ''}" style="--c:${this.ship ? '#e0701a' : e.p.css}">
+        <div class="edu-card-head">${this.ship ? this.ship.head() : `${esc(e.p.name)} · ${e.words} ord`}</div>
         <div class="edu-word">${slots}</div>
         <div class="edu-clue">${esc(e.word.clue)}</div></div>`;
     }).join('');
@@ -372,13 +409,13 @@ export class SpellingScene extends MiniGame {
     this.balloons = [];
     this.game.ui.barEl.innerHTML = '';
     this.finish({
-      title: 'Så flinke dere er!',
-      subtitle: `Dere stavet ${this.teamWords} ord til sammen`,
+      title: this.ship?.won ? 'Ordskipet er tomt!' : 'Så flinke dere er!',
+      subtitle: `Dere stavet ${this.teamWords} ord til sammen${this.ship ? ` og tømte ${this.ship.done} av 3 kasser` : ''}`,
       rows: ranked.map((e, i) => ({
         css: e.p.css, name: e.p.name, value: `${e.words} ord`,
-        detail: LEVELS[e.p.eduLevel ?? 0].name, crown: i === 0 && e.words > 0,
+        detail: `${LEVELS[e.p.eduLevel ?? 0].name} · ${e.gifts} gaver`, crown: i === 0 && e.words > 0,
       })),
-      stars: 3,
+      stars: this.ship?.won ? 5 : 3,
       action: 'trykk hopp for å fortsette',
     });
   }
@@ -390,11 +427,16 @@ export class SpellingScene extends MiniGame {
       return;
     }
     this.updatePlayers(dt);
+    this.ship?.update(dt, this.state === 'play');
     if (this.updateResults(dt)) return;
+    this.crow.update(dt, this.state === 'play');
     this.updateBalloons(dt);
     if (this.state === 'play') {
-      this.timeLeft -= dt;
-      if (this.timeLeft <= 0) { this.timeLeft = 0; this.end(); return; }
+      if (!this.ship?.won) this.timeLeft -= dt;
+      if (this.timeLeft <= 0) {
+        if (this.ship) { this.timeLeft = 0; this.end(); return; }
+        this.startShip();
+      }
     }
     if (this.state !== 'intro') {
       this.game.ui.setTop(`<div class="pill"><span class="big-num">${Math.ceil(this.timeLeft)}</span></div><div class="pill hud-title">Bokstavballonger</div>`);

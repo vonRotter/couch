@@ -7,42 +7,74 @@ import { COLORS, toon, sharedGeo } from '../core/palette.js';
 import { addLights, skyTexture, makeTree, makeFlower, makeCloud, seeded } from '../core/world.js';
 import { LEVELS, glyphMaterial, fontsReady, speak, chooseLevels, shuffle, pickByAge, nextSeq } from '../core/edu.js';
 import { esc } from '../core/ui.js';
+import { t } from '../core/i18n.js';
+import { AnswerThief, rowUp, rowBreak, rowStars } from './learn/more.js';
+import { SumBoss, bossTime } from './learn/sumboss.js';
 
-// Mattejakt: everyone has their own sum; run to the coin with the answer.
+// Mattejakt: everyone has their own sum; run to the coin with the answer. Three in a row: a bonus point and trickier
+// sums. A thief sneaks in for the answers, and in the end the Grumble King wants a number made of several coins.
 const HW = 13, HD = 8;
 const PR = 0.42;
 const SPEED = 6.2;
-const ROUND_TIME = 120;
+const ROUND_TIME = 80; // then the Grumble King (learn/sumboss.js)
 const COIN_COLORS = [0xffe47a, 0x9ff0c8, 0x8fd8ff, 0xff9fd0, 0xc9a8ff, 0xffc08a];
 
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 
-/** A problem for the given level: { text, answer, max }. */
-export function makeProblem(level) {
+/**
+ * A problem for the given level: { text (with a ? where the answer goes), answer, max }. step: how far the player's row
+ * of right answers has come (learn/more.js); from step 1 on, half of the problems have a twist: the gap is inside the
+ * sum, there are three numbers, or (Vanskelig) it is a division.
+ */
+export function makeProblem(level, step = 0) {
+  const twist = step > 0 && Math.random() < 0.55;
   if (level === 'easy') {
+    if (twist) {
+      const a = rnd(1, 8), b = rnd(1, 10 - a);
+      if (step > 1 && Math.random() < 0.6) {
+        if (a + b < 10 && Math.random() < 0.5) { const c = rnd(1, 10 - a - b); return { text: `${a} + ${b} + ${c} = ?`, answer: a + b + c, max: 10 }; }
+        return { text: `${a + b} − ${b} = ?`, answer: a, max: 10 };
+      }
+      return { text: Math.random() < 0.5 ? `${a} + ? = ${a + b}` : `? + ${a} = ${a + b}`, answer: b, max: 10 };
+    }
     const a = rnd(1, 9), b = rnd(0, 10 - a);
-    return { text: `${a} + ${b}`, answer: a + b, max: 10 };
+    return { text: `${a} + ${b} = ?`, answer: a + b, max: 10 };
   }
   if (level === 'medium') {
+    if (twist) {
+      const a = rnd(2, 14), b = rnd(2, 20 - a);
+      if (step > 1 && Math.random() < 0.6) {
+        const c = rnd(1, a + b);
+        return a + b + 2 <= 20 && Math.random() < 0.5 ? { text: `${a} + ${b} + 2 = ?`, answer: a + b + 2, max: 20 } : { text: `${a} + ${b} − ${c} = ?`, answer: a + b - c, max: 20 };
+      }
+      return Math.random() < 0.5 ? { text: `${a} + ? = ${a + b}`, answer: b, max: 20 } : { text: `${a + b} − ? = ${a}`, answer: b, max: 20 };
+    }
     if (Math.random() < 0.5) {
       const a = rnd(2, 15), b = rnd(1, 20 - a);
-      return { text: `${a} + ${b}`, answer: a + b, max: 20 };
+      return { text: `${a} + ${b} = ?`, answer: a + b, max: 20 };
     }
     const a = rnd(5, 20), b = rnd(1, a);
-    return { text: `${a} − ${b}`, answer: a - b, max: 20 };
+    return { text: `${a} − ${b} = ?`, answer: a - b, max: 20 };
+  }
+  if (twist) {
+    const a = rnd(2, 10), b = rnd(2, 10), r = Math.random();
+    if (step > 1 && r < 0.4) { const c = rnd(2, 15); return { text: `${a} · ${b} + ${c} = ?`, answer: a * b + c, max: 100 }; }
+    if (r < 0.7) return { text: `${a * b} : ${b} = ?`, answer: a, max: 100 };
+    return { text: `? · ${b} = ${a * b}`, answer: a, max: 100 };
   }
   const r = Math.random();
   if (r < 0.6) {
     const a = rnd(2, 10), b = rnd(2, 10);
-    return { text: `${a} · ${b}`, answer: a * b, max: 100 };
+    return { text: `${a} · ${b} = ?`, answer: a * b, max: 100 };
   }
   if (r < 0.8) {
     const a = rnd(10, 60), b = rnd(5, 100 - a);
-    return { text: `${a} + ${b}`, answer: a + b, max: 100 };
+    return { text: `${a} + ${b} = ?`, answer: a + b, max: 100 };
   }
   const a = rnd(20, 100), b = rnd(5, a);
-  return { text: `${a} − ${b}`, answer: a - b, max: 100 };
+  return { text: `${a} − ${b} = ?`, answer: a - b, max: 100 };
 }
+const solved = (p) => p.text.replace('?', p.answer);
 
 export class MathScene extends MiniGame {
   constructor(game, opts) {
@@ -53,6 +85,10 @@ export class MathScene extends MiniGame {
     this.timeLeft = ROUND_TIME * timingScale(); // forgiving timing ("Help me play"): more time to answer
     this.coins = [];
     this.teamScore = 0;
+    this.HW = HW;
+    this.HD = HD;
+    this.boss = null;
+    this.pops = [];
     this.buildWorld();
 
     this.ents = this.players.map((p, i) => {
@@ -64,8 +100,24 @@ export class MathScene extends MiniGame {
       return {
         p, ch, tag, tagPos: new THREE.Vector3(),
         x: Math.cos(a) * 2.5, z: Math.sin(a) * 1.5, vx: 0, vz: 0, dirX: 0, dirZ: 1,
-        problem: null, score: 0, wrongCd: 0, doneT: 0, lastText: '',
+        problem: null, score: 0, wrongCd: 0, doneT: 0, lastText: '', stun: 0, row: 0, step: 0,
       };
+    });
+    this.thief = new AnswerThief({
+      ents: this.ents, HW, HD, parent: this.scene, audio: game.audio,
+      items: () => this.coins,
+      take: (c) => { this.coins = this.coins.filter((x) => x !== c); this.ensureAnswers(); },
+      drop: (v, x, z) => { const c = this.spawnCoin(v); c.x = THREE.MathUtils.clamp(x, -HW + 1.2, HW - 1.2); c.z = z; c.mesh.position.set(c.x, 0.5, z); },
+      caught: (e, x, z) => {
+        e.score++;
+        this.teamScore++;
+        this.pop(e, t('learn.caught'));
+        game.audio.play('star');
+        this.confetti.burst(new THREE.Vector3(x, 1, z), 0, { count: 24, speed: 6, colors: [e.p.color, COLORS.gold] });
+        e.ch.squash(1.3);
+      },
+      say: (text) => game.ui.toast(text, 2600),
+      burst: (x, z) => this.confetti.burst(new THREE.Vector3(x, 0.6, z), 0, { count: 10, speed: 3, colors: [COLORS.white] }),
     });
 
     this.frame();
@@ -89,8 +141,10 @@ export class MathScene extends MiniGame {
   frame() {
     const tilt = THREE.MathUtils.degToRad(56);
     const d = this.fitDistance(HW * 2 + 3, HD * 2 * Math.sin(tilt) + 7);
-    this.camera.position.set(0, Math.sin(tilt) * d, Math.cos(tilt) * d + 0.8);
-    this.camera.lookAt(0, 0, 0.8);
+    const z = this.boss ? -0.9 : 0.8; // room for the king behind the fence
+    const f = this.boss ? 1.06 : 1;
+    this.camera.position.set(0, Math.sin(tilt) * d * f, Math.cos(tilt) * d * f + z);
+    this.camera.lookAt(0, 0, z);
     this.confettiOrigin = new THREE.Vector3(0, 3, 0);
   }
 
@@ -140,6 +194,8 @@ export class MathScene extends MiniGame {
       s.add(c);
     }
     // Number blocks for decoration.
+    this.blocks = new THREE.Group();
+    s.add(this.blocks);
     ['1', '+', '2', '=', '3'].forEach((ch, i) => {
       const box = new THREE.Mesh(sharedGeo('numBlock', () => new RoundedBoxGeometry(1.5, 1.5, 1.5, 2, 0.15)), toon(COIN_COLORS[i]));
       box.position.set(-6 + i * 3, 0, -HD - 2.6);
@@ -148,7 +204,7 @@ export class MathScene extends MiniGame {
       face.position.z = 0.76;
       box.add(face);
       box.castShadow = true;
-      s.add(box);
+      this.blocks.add(box);
     });
   }
 
@@ -176,20 +232,20 @@ export class MathScene extends MiniGame {
    * new problem, so the newest coin was nearly always the right one.
    */
   newProblem(e) {
-    const lv = this.levelKey(e);
+    const lv = this.levelKey(e), step = e.step || 0;
     const taken = new Set(this.ents.filter((o) => o !== e && o.problem && o.doneT <= 0).map((o) => o.problem.answer));
     const last = e.problem?.text;
     // Problems the level can ask, by answer; then a free coin with one of those answers at a random age.
     const byAnswer = new Map();
     for (let i = 0; i < 400; i++) {
-      const p = makeProblem(lv);
+      const p = makeProblem(lv, step);
       if (p.text === last || taken.has(p.answer)) continue;
       if (!byAnswer.has(p.answer)) byAnswer.set(p.answer, []);
       byAnswer.get(p.answer).push(p);
     }
     const coin = pickByAge(this.coins, this.coins.filter((c) => byAnswer.has(c.value)));
     if (coin) { const list = byAnswer.get(coin.value); e.problem = list[Math.floor(Math.random() * list.length)]; }
-    else e.problem = makeProblem(lv);
+    else e.problem = makeProblem(lv, step);
   }
 
   pickValue() {
@@ -254,15 +310,19 @@ export class MathScene extends MiniGame {
     for (const e of this.ents) {
       const inp = this.input(e.p) || { x: 0, y: 0 };
       e.wrongCd -= dt;
-      const ix = playing ? inp.x : 0, iz = playing ? -inp.y : 0;
+      e.stun = Math.max(0, e.stun - dt);
+      const free = playing && e.stun <= 0;
+      const ix = free ? inp.x : 0, iz = free ? -inp.y : 0;
       if (Math.hypot(ix, iz) > 0.2) { e.dirX = ix; e.dirZ = iz; }
-      const acc = 45 * dt;
+      const acc = (e.stun > 0 ? 9 : 45) * dt;
       e.vx += THREE.MathUtils.clamp(ix * SPEED - e.vx, -acc, acc);
       e.vz += THREE.MathUtils.clamp(iz * SPEED - e.vz, -acc, acc);
       e.x = THREE.MathUtils.clamp(e.x + e.vx * dt, -HW + PR, HW - PR);
       e.z = THREE.MathUtils.clamp(e.z + e.vz * dt, -HD + PR, HD - PR);
 
-      if (e.doneT > 0) {
+      if (this.boss) {
+        if (playing && e.stun <= 0) for (const c of this.coins) if (Math.hypot(e.x - c.x, e.z - c.z) <= 1.0) { this.boss.touch(e, c); break; }
+      } else if (e.doneT > 0) {
         e.doneT -= dt;
         if (e.doneT <= 0) {
           this.newProblem(e);
@@ -272,8 +332,10 @@ export class MathScene extends MiniGame {
         for (const c of this.coins) {
           if (Math.hypot(e.x - c.x, e.z - c.z) > 1.05) continue;
           if (c.value === e.problem.answer) {
-            e.score++;
-            this.teamScore++;
+            const bonus = rowUp(e);
+            e.score += bonus ? 2 : 1;
+            this.teamScore += bonus ? 2 : 1;
+            if (bonus) this.pop(e, t('learn.row', { n: e.row }));
             e.doneT = 1.1;
             this.game.audio.play('coin');
             this.game.audio.play('star');
@@ -284,13 +346,9 @@ export class MathScene extends MiniGame {
             this.later(0.6, () => this.state === 'play' && this.spawnCoin());
             break;
           } else if (e.wrongCd <= 0) {
-            // Not that one: the coin hops and nudges you away. No penalty.
-            e.wrongCd = 0.7;
-            c.hop = 1;
-            const dx = e.x - c.x, dz = e.z - c.z, d = Math.hypot(dx, dz) || 1;
-            e.vx = (dx / d) * 5;
-            e.vz = (dz / d) * 5;
-            this.game.audio.play('bump');
+            // Not that one: the coin hops and nudges you away. No point lost, but the row starts over.
+            rowBreak(e);
+            this.bounce(e, c);
           }
         }
       }
@@ -298,7 +356,7 @@ export class MathScene extends MiniGame {
       e.ch.face(e.dirX, e.dirZ);
       e.ch.group.position.set(e.x, 0, e.z);
       e.ch.update(dt, { moving: Math.min(1, Math.hypot(e.vx, e.vz) / SPEED), grounded: true });
-      const text = !e.problem ? '' : e.doneT > 0 ? `${e.problem.text} = ${e.problem.answer} ✓` : `${e.problem.text} = ?`;
+      const text = !e.problem ? '' : e.doneT > 0 ? `${solved(e.problem)} ✓` : e.problem.text;
       if (text !== e.lastText) { e.tag.textContent = text; e.lastText = text; }
       e.tagPos.set(e.x, 2.1, e.z);
       this.game.ui.place(e.tag, e.tagPos, this.camera);
@@ -317,6 +375,46 @@ export class MathScene extends MiniGame {
     }
   }
 
+  /** The coin hops and nudges the player away. */
+  bounce(e, c) {
+    e.wrongCd = 0.7;
+    c.hop = 1;
+    const dx = e.x - c.x, dz = e.z - c.z, d = Math.hypot(dx, dz) || 1;
+    e.vx = (dx / d) * 5;
+    e.vz = (dz / d) * 5;
+    this.game.audio.play('bump');
+  }
+
+  /** A word that pops up over a player and floats away. */
+  pop(e, text, color = '#e0a000') {
+    const el = this.game.ui.label('label edu-pop');
+    el.textContent = text;
+    el.style.color = color;
+    this.pops.push({ el, x: e.x, z: e.z, t: 0 });
+  }
+
+  updatePops(dt) {
+    this.pops = this.pops.filter((p) => {
+      p.t += dt;
+      if (p.t > 1.3 || this.state === 'results') { p.el.remove(); return false; }
+      this.game.ui.place(p.el, new THREE.Vector3(p.x, 2.9 + p.t * 1.2, p.z), this.camera);
+      p.el.style.opacity = String(Math.min(1, (1.3 - p.t) * 3));
+      return true;
+    });
+  }
+
+  speakSum(n) { speak(String(n)); }
+
+  /** The last act: no more sums of your own, the king's number is for everybody. */
+  startBoss() {
+    this.thief.stop();
+    for (const e of this.ents) { e.problem = null; e.doneT = 0; }
+    this.blocks.visible = false;
+    this.timeLeft = bossTime();
+    this.boss = new SumBoss(this);
+    this.frame();
+  }
+
   updateCoins(dt) {
     for (const c of this.coins) {
       c.hop = Math.max(0, c.hop - dt * 2.5);
@@ -326,12 +424,12 @@ export class MathScene extends MiniGame {
   }
 
   renderCards() {
-    const html = this.ents.map((e) => {
+    const html = this.boss ? this.boss.card() : this.ents.map((e) => {
       if (!e.problem) return '';
       const done = e.doneT > 0;
       return `<div class="edu-card ${done ? 'win' : ''}" style="--c:${e.p.css}">
-        <div class="edu-card-head">${esc(e.p.name)} · ${e.score} riktige</div>
-        <div class="edu-word math">${esc(e.problem.text)} = ${done ? e.problem.answer : '?'}</div>
+        <div class="edu-card-head">${esc(e.p.name)} · ${e.score} poeng ${rowStars(e)}</div>
+        <div class="edu-word math">${esc(done ? solved(e.problem) : e.problem.text)}</div>
         <div class="edu-clue">${LEVELS[e.p.eduLevel ?? 0].name}</div></div>`;
     }).join('');
     if (html !== this.cardCache) {
@@ -345,13 +443,13 @@ export class MathScene extends MiniGame {
     const ranked = [...this.ents].sort((a, b) => b.score - a.score);
     this.game.ui.barEl.innerHTML = '';
     this.finish({
-      title: 'Supert regnet!',
-      subtitle: `Dere fant ${this.teamScore} riktige svar til sammen`,
+      title: this.boss?.won ? 'Dere slo Grumlekongen!' : 'Supert regnet!',
+      subtitle: `Dere fikk ${this.teamScore} poeng til sammen${this.boss && !this.boss.won ? '. Grumlekongen slapp unna, men han kommer tilbake!' : ''}`,
       rows: ranked.map((e, i) => ({
-        css: e.p.css, name: e.p.name, value: `${e.score} riktige`,
-        detail: LEVELS[e.p.eduLevel ?? 0].name, crown: i === 0 && e.score > 0,
+        css: e.p.css, name: e.p.name, value: `${e.score} poeng`,
+        detail: `${LEVELS[e.p.eduLevel ?? 0].name} · beste rad ${e.bestRow || 0}`, crown: i === 0 && e.score > 0,
       })),
-      stars: 3,
+      stars: this.boss?.won ? 5 : 3,
       action: 'trykk hopp for å fortsette',
     });
   }
@@ -363,11 +461,17 @@ export class MathScene extends MiniGame {
       return;
     }
     this.updatePlayers(dt);
+    this.updatePops(dt);
+    this.boss?.update(dt, this.state === 'play');
+    this.thief.update(dt, this.state === 'play');
     if (this.updateResults(dt)) return;
     this.updateCoins(dt);
     if (this.state === 'play') {
-      this.timeLeft -= dt;
-      if (this.timeLeft <= 0) { this.timeLeft = 0; this.end(); return; }
+      if (!this.boss?.won) this.timeLeft -= dt;
+      if (this.timeLeft <= 0) {
+        if (this.boss) { this.timeLeft = 0; this.end(); return; }
+        this.startBoss();
+      }
     }
     if (this.state !== 'intro') {
       this.game.ui.setTop(`<div class="pill"><span class="big-num">${Math.ceil(this.timeLeft)}</span></div><div class="pill hud-title">Mattejakt</div>`);

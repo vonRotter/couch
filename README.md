@@ -819,18 +819,25 @@ Three educational games in Norwegian (bokmål), marked with a green **LÆRING** 
 shared island, and all of them (plus the quiz) in the **School House** on every child's own island
 (see Solo island), where each child keeps their own level and progress. Jump on the green book button in the settings corner to show or hide them;
 the choice is saved. Before each round every player picks their own level (Lett, Middels,
-Vanskelig), so younger and older kids can play together. Mistakes never cost anything.
+Vanskelig), so younger and older kids can play together. A mistake never takes a point away.
+
+They all grow while you play: **three right in a row** gives a bonus point and trickier tasks (a mistake breaks the row
+and steps the tasks down one notch), and the **answer thief** (Svartyven, a masked grumble) sneaks in, grabs an answer and runs for the
+fence: catch it for a point (`src/scenes/learn/more.js`). Tests: `tests/games/learnmore.test.mjs`.
 
 **Bokstavballonger** (spelling). Letter balloons drift slowly across the sky in four lanes,
 coming in from the sides, so every letter can be read before anyone reaches it. Each player has
 their own word with blanks and a clue at the bottom of the screen; jump up to the balloon with the
 next missing letter. The lowest lane is above head height, so nothing pops by accident. Lett: 3-letter words, one blank. Middels: 4-5 letters, two blanks. Vanskelig: longer
-words, only the first letter shown. The letter you need always floats by. Finished words are
+words, only the first letter shown. After three words more letters are hidden. A crow flies through and pops balloons: jump on it and it leaves a golden balloon that fits any gap. In the end the **word airship** comes with three crates, each held by a whole word that everybody spells together; every word brings time for its letters, and presents rain down from every crate (`learn/wordship.js`). The letter you need always floats by. Finished words are
 read aloud if the device has a Norwegian voice.
 
 **Mattejakt** (math). Number coins lie on a field. Each player's problem floats above their
 head; run to the coin with the answer. Lett: adding within 10. Middels: adding and
-subtracting within 20. Vanskelig: times tables and adding/subtracting within 100. Every
+subtracting within 20. Vanskelig: times tables and adding/subtracting within 100. In a row the gap moves (`3 + ? = 8`), and sums of three
+numbers and divisions turn up. In the end the **Grumble King** looks over the fence with a number on a sign: make it together
+from the coins, first with any number of them, then with exactly two, then exactly three, while he rolls balls across the
+field (a red stripe shows where; a hit loses the last coin) (`learn/sumboss.js`). Every
 player's answer is always somewhere on the field. Word lists live in
 `src/scenes/edu-words.js`.
 
@@ -838,7 +845,8 @@ player's answer is always somewhere on the field. Word lists live in
 right time ("kl. 3", "halv fire", "kvart over to", "ti på halv fem"). *Pengebutikken*: pay the exact
 price with real Norwegian coins (a coin that would overshoot just hops away): Lett uses 1 and 5 kr
 (prices 2–10), Middels adds 10 kr (5–20), Vanskelig adds 20 kr (10–50). *Rimord*:
-walk to the word that rhymes with yours. Each player picks their own level first. In all the
+walk to the word that rhymes with yours. In a row the clock asks for a later or earlier time ("om en halvtime?"), the shop asks for
+your change after paying with a note, and some words want two rhymes. Each player picks their own level first. In all the
 learning games the right answer is usually already on the field among other choices, so it is not
 simply the newest thing to appear.
 
