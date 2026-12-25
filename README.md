@@ -511,11 +511,15 @@ pilot floats away in an escape bubble. In co-op, a teammate out of lives floats 
 someone flies into it. One or two players get grumble bot pilots; a solo co-op pilot gets a Grumble
 Buddy.
 
-**Bonk Brawl** (free-for-all, Smash style). Tap B to punch, up+B for an uppercut, down+B to
-spin, hold B to charge a big punch. Damage % makes you fly further. Everyone has 3 lives;
-fall off the island and you lose one. You get 3 jumps and holding A while falling floats
-you down slowly. Players who are out become bubble ghosts that can still give small pushes.
-Playing alone adds a Bonk Bot.
+**Bonk Brawl** (platform fighting). Tap B to punch, up+B for an uppercut, down+B to spin, hold B to charge a big one; C rolls
+out of the way (nothing hits you while you roll, once per jump in the air). The higher your number, the further you fly. With two or
+more players you vote: everyone for themselves on a stage of your choice (Sky Meadow, Twin Rocks with a lift in the gap,
+or the Cloud Ship, where another ship fires across the deck after a red warning stripe), or together in the **Grumble Cup**:
+three fights on the three stages against the Beginner, the Bumble Twins, and the Champion. Alone it is always the cup. The grumbles
+draw their fist back before they hit, so you can see it coming (`brawl/bot.js`). A squeaky hammer (three huge swings), a
+confetti bomb, and a heart float down on balloons (`brawl/items.js`). Out of tries you become a bubble ghost that can still push people, and
+in the cup you come back when your friends win the fight. In the last 30 seconds everything bounces further. Tests:
+`tests/games/brawl.test.mjs`.
 
 **Kart Party** (split-screen racing, laps by vote). Each player gets their own chase camera
 (up to a 3x2 grid). The kart drives forward on its own: steer with the stick, stick down to
@@ -539,12 +543,15 @@ someone close by. The puck bounces off the boards, and you can skate behind the 
 uneven or solo team gets a Goalie Bot that saves about half the hard shots. Match length by vote,
 with golden-goal overtime.
 
-**Snow Slalom** (race, shared camera). Everyone skis down the same steep hill at once; the camera
-looks down the fall line into a valley with mountains. Steer
-between the red and blue gates: each gate you pass is a point, and finishing earns a bonus
-(1st place most). Missing a gate only costs that point. Stick up to tuck (faster), stick down
-to brake, A to jump (snow ramps with orange bars launch you), B to push off for a short boost. Snowmen bump you
-aside. Anyone who falls far behind floats back to the pack in a bubble.
+**Snow Slalom** (race, shared camera). Everyone skis down the same steep, rolling hill at once, through red and blue gates: each gate is
+a point, every fifth in a row one more, and a row makes you faster. The course has three parts (`slalom/more.js`): the
+forest with snowmen and ramps; the ice canyon with blue ice you slide on, logs to jump, and penguins on their way across; and the
+avalanche, which comes down behind you with big snowballs bounding ahead of it (their lane turns red first). B in the air is a trick
+(stick left/right: spin, up: front flip, down: back flip, still: star jump): it counts if you finish it before you land, otherwise you
+tumble. Rings hang over the ramps. Finishing earns a bonus (1st place most). Stick up to tuck (faster), down
+to brake, A to jump, B on the snow to push off. Anyone who falls far behind, or is caught by the snow, floats back in a
+bubble. Alone you race Rasmus Rush, a grumble in goggles. The story stage keeps the short course (470 m) without the
+new parts. Tests: `tests/games/slalom.test.mjs`.
 
 **Portal Pals** (co-op puzzle, 4 rooms). Top-down rooms. A and B shoot your two portals onto
 white walls; walk into one to come out of the other. Anyone can use anyone's portals.

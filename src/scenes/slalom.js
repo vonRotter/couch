@@ -6,6 +6,7 @@ import { COLORS, PLAYER_COLORS, toon, sharedGeo } from '../core/palette.js';
 import { addLights, skyTexture, makeCloud, seeded } from '../core/world.js';
 import { t } from '../core/i18n.js';
 import { esc } from '../core/ui.js';
+import { SlalomMore, LONG, TRICKS } from './slalom/more.js';
 
 // Snow slalom: everyone skis down the same slope (toward -z) through flag gates.
 const LENGTH = 470;
@@ -18,8 +19,6 @@ const TUCK_SPEED = 18;
 const FINISH_WAIT = 15;
 const PR = 0.45;
 
-// The slope flattens out just after the finish line.
-const groundY = (z) => SLOPE * Math.max(z, -LENGTH - 6);
 
 /** Triangular prism: half width w, lip height h at -z, half length d; flat bottom on y = 0. */
 function wedgeGeometry(w, h, d) {
@@ -50,8 +49,10 @@ function makeFir(rand, scale = 1) {
 }
 
 export class SlalomScene extends MiniGame {
-  constructor(game, opts) {
+  constructor(game, opts = {}) {
     super(game, opts);
+    this.long = !this.campaign && !opts.short;
+    this.len = this.long ? LONG : LENGTH;
     this.camera.fov = 50;
     this.camera.far = 800;
     this.camera.updateProjectionMatrix();
@@ -68,22 +69,28 @@ export class SlalomScene extends MiniGame {
     this.buildCourse();
 
     const n = this.players.length;
-    this.ents = this.players.map((p, i) => {
+    const list = this.players.map((p) => ({ p }));
+    if (n === 1 && this.long) list.push(this.makeRival());
+    this.ents = list.map(({ p, ch: own }, i) => {
+      const ch = own || (() => {
       const ch = new Character(p.color, { hat: p.hat });
       for (const sx of [-1, 1]) {
         const ski = new THREE.Mesh(sharedGeo('ski', () => new RoundedBoxGeometry(0.16, 0.06, 1.7, 2, 0.03)), toon(darken(p.color, 0.8)));
         ski.position.set(sx * 0.18, 0.03, 0.1);
         ch.group.add(ski);
       }
+      return ch;
+      })();
       this.scene.add(ch.group);
       const bubble = new THREE.Mesh(sharedGeo('slBubble', () => new THREE.SphereGeometry(0.9, 20, 14)), toon(p.color, { transparent: true, opacity: 0.35 }));
       bubble.visible = false;
       this.scene.add(bubble);
-      const x = n === 1 ? 0 : -6 + (i * 12) / (n - 1);
+      const x = n === 1 ? (i ? 3 : list.length > 1 ? -1 : 0) : -6 + (i * 12) / (n - 1);
       return {
         p, ch, bubble, x, z: 2, h: 0, vx: 0, vy: 0, speed: 0,
         gates: 0, nextGate: 0, place: 0, finished: false, finishTime: 0,
         state: 'ski', t: 0, boostCd: 0, lean: 0,
+        row: 0, style: 0, tricks: 0, bank: [], trick: null, tumbleT: 0,
       };
     });
 
@@ -92,10 +99,27 @@ export class SlalomScene extends MiniGame {
     this.intro(t('game.slalom'), t('slalom.intro'));
   }
 
+  /** The height of the slope at z: a steady hill that rolls a little on the long course, flat after the finish. */
+  gy(z) {
+    const y = SLOPE * Math.max(z, -this.len - 6);
+    if (!this.long) return y;
+    const k = THREE.MathUtils.clamp(-z / 40, 0, 1) * THREE.MathUtils.clamp((z + this.len) / 40, 0, 1);
+    return y + Math.sin(z * 0.12) * 0.75 * k;
+  }
+
+  slope(z) {
+    return (this.gy(z + 1) - this.gy(z - 1)) / 2;
+  }
+
+  /** Whom the camera follows: everybody, or only the player when the other one is the rival. */
+  camFocus() {
+    return this.players.length === 1 ? this.ents[0] : this.leader();
+  }
+
   buildCourse() {
     const s = this.scene;
-    const total = LENGTH + 120;
-    const geo = new THREE.PlaneGeometry(90, total, 30, 120);
+    const total = this.len + 120;
+    const geo = new THREE.PlaneGeometry(90, total, 30, Math.round(total / 3));
     geo.rotateX(-Math.PI / 2);
     geo.translate(0, 0, -total / 2 + 30);
     const pos = geo.attributes.position;
@@ -103,7 +127,7 @@ export class SlalomScene extends MiniGame {
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), z = pos.getZ(i);
       const edge = Math.max(0, Math.abs(x) - HALF_W - 2);
-      pos.setY(i, groundY(z) + edge * 0.3 + edge * edge * 0.006 + Math.sin(x * 0.4 + z * 0.1) * 0.15 * Math.min(1, edge));
+      pos.setY(i, this.gy(z) + edge * 0.3 + edge * edge * 0.006 + Math.sin(x * 0.4 + z * 0.1) * 0.15 * Math.min(1, edge));
     }
     geo.computeVertexNormals();
     const snow = new THREE.Mesh(geo, toon(0xf4f9ff));
@@ -111,27 +135,27 @@ export class SlalomScene extends MiniGame {
     s.add(snow);
 
     // Piste edges: orange fence posts.
-    for (let z = 0; z > -LENGTH - 10; z -= 6) {
+    for (let z = 0; z > -this.len - 10; z -= 6) {
       for (const sx of [-1, 1]) {
         const post = new THREE.Mesh(sharedGeo('fencePost', () => new THREE.CylinderGeometry(0.06, 0.06, 1.1, 5)), toon(0xff8c42));
-        post.position.set(sx * (HALF_W + 0.8), groundY(z) + 0.55, z);
+        post.position.set(sx * (HALF_W + 0.8), this.gy(z) + 0.55, z);
         s.add(post);
         const net = new THREE.Mesh(sharedGeo('fenceNet', () => new THREE.BoxGeometry(0.04, 0.5, 6)), toon(0xff8c42, { transparent: true, opacity: 0.55 }));
-        net.position.set(sx * (HALF_W + 0.8), groundY(z - 3) + 0.75, z - 3);
-        net.rotation.x = -Math.atan(SLOPE);
+        net.position.set(sx * (HALF_W + 0.8), this.gy(z - 3) + 0.75, z - 3);
+        net.rotation.x = -Math.atan(this.slope(z - 3));
         s.add(net);
       }
     }
 
     // Gates alternate left and right.
-    const gateCount = Math.floor((LENGTH - 30) / GATE_EVERY);
+    const gateCount = Math.floor((this.len - 30) / GATE_EVERY);
     for (let i = 0; i < gateCount; i++) {
       const z = -24 - i * GATE_EVERY;
       const side = i % 2 ? 1 : -1;
       const gx = THREE.MathUtils.clamp(side * (2.5 + rand() * 3), -HALF_W + 3, HALF_W - 3);
       const color = i % 2 ? 0x4c9bf0 : 0xff5d73;
       const g = new THREE.Group();
-      g.position.set(gx, groundY(z), z);
+      g.position.set(gx, this.gy(z), z);
       for (const sx of [-1, 1]) {
         const pole = new THREE.Mesh(sharedGeo('gatePole', () => new THREE.CylinderGeometry(0.07, 0.07, 1.9, 8)), toon(color));
         pole.position.set(sx * GATE_HALF, 0.95, 0);
@@ -148,6 +172,8 @@ export class SlalomScene extends MiniGame {
     for (let i = 0; i < gateCount - 1; i++) {
       const gate = this.gates[i], next = this.gates[i + 1];
       const z = (gate.z + next.z) / 2;
+      const part = this.part(z);
+      if (part === 1) continue; // the ice canyon has its own things in the way
       if (i % 3 === 1) {
         const x = -(gate.x + next.x) / 2 * 0.3 + (rand() - 0.5) * 6;
         this.ramps.push(this.addRamp(THREE.MathUtils.clamp(x, -8, 8), z));
@@ -157,18 +183,20 @@ export class SlalomScene extends MiniGame {
       }
     }
 
+    this.buildParts(rand);
+
     // Start and finish arches.
     this.addArch(0, 0xffc93c);
-    this.addArch(-LENGTH, 0xff5d73, true);
+    this.addArch(-this.len, 0xff5d73, true);
 
     // Trees along the sides and mountains far away.
-    for (let z = 10; z > -LENGTH - 60; z -= 4) {
+    for (let z = 10; z > -this.len - 60; z -= 4) {
       for (const sx of [-1, 1]) {
-        if (rand() < 0.35) continue;
+        if (rand() < 0.35 || this.part(z) === 1) continue;
         const x = sx * (HALF_W + 3 + rand() * 14);
         const tree = makeFir(rand, 1.2 + rand() * 0.6);
         const edge = Math.max(0, Math.abs(x) - HALF_W - 2);
-        tree.position.set(x, groundY(z) + edge * 0.3 + edge * edge * 0.006, z);
+        tree.position.set(x, this.gy(z) + edge * 0.3 + edge * edge * 0.006, z);
         s.add(tree);
       }
     }
@@ -198,9 +226,9 @@ export class SlalomScene extends MiniGame {
       this.far.add(fir);
     }
     s.add(this.far);
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < Math.round(this.len / 47); i++) {
       const c = makeCloud(rand, 4 + rand() * 3);
-      c.position.set(-80 + rand() * 160, groundY(-i * 50) + 30 + rand() * 20, -i * 55 - 40);
+      c.position.set(-80 + rand() * 160, this.gy(-i * 50) + 30 + rand() * 20, -i * 55 - 40);
       s.add(c);
     }
   }
@@ -208,8 +236,8 @@ export class SlalomScene extends MiniGame {
   addRamp(x, z) {
     // A snow wedge lying on the slope: flush with the snow uphill, a lip downhill.
     const m = new THREE.Mesh(sharedGeo('rampWedge', () => wedgeGeometry(1.6, 0.9, 1.7)), toon(0xdff1ff));
-    m.position.set(x, groundY(z) + 0.02, z);
-    m.rotation.x = -Math.atan(SLOPE);
+    m.position.set(x, this.gy(z) + 0.02, z);
+    m.rotation.x = -Math.atan(this.slope(z));
     m.castShadow = m.receiveShadow = true;
     this.scene.add(m);
     for (const sx of [-1, 1]) {
@@ -248,14 +276,14 @@ export class SlalomScene extends MiniGame {
     scarf.position.y = 1.72;
     base.castShadow = mid.castShadow = true;
     g.add(base, mid, head, nose, hat, scarf);
-    g.position.set(x, groundY(z), z);
+    g.position.set(x, this.gy(z), z);
     this.scene.add(g);
     return { x, z, r: 0.8, group: g, wobble: 0 };
   }
 
   addArch(z, color, finish = false) {
     const g = new THREE.Group();
-    g.position.set(0, groundY(z), z);
+    g.position.set(0, this.gy(z), z);
     for (const sx of [-1, 1]) {
       const post = new THREE.Mesh(sharedGeo('slArchPost', () => new THREE.CylinderGeometry(0.3, 0.3, 6, 10)), toon(COLORS.white));
       post.position.set(sx * (HALF_W + 0.5), 3, 0);
@@ -279,6 +307,10 @@ export class SlalomScene extends MiniGame {
     this.scene.add(g);
   }
 
+  onStart() {
+    if (this.long) this.later(5, () => this.game.ui.toast(t('slalom.trickTip'), 3000));
+  }
+
   // ---------- skiing ----------
 
   leader() {
@@ -288,13 +320,13 @@ export class SlalomScene extends MiniGame {
   }
 
   updateSkier(e, dt) {
-    const inp = this.input(e.p) || { x: 0, y: 0, aPressed: false, bPressed: false };
+    const inp = (e.p.bot ? this.rivalInput(e) : this.input(e.p)) || { x: 0, y: 0, aPressed: false, bPressed: false };
     const racing = this.state === 'play';
     e.boostCd -= dt;
 
     if (e.state === 'bubble') {
-      const lead = this.leader();
-      const tx = lead ? lead.x * 0.6 : 0, tz = lead ? lead.z + 3.5 : e.z - 5;
+      const lead = this.players.length === 1 ? null : this.leader();
+      const tx = lead ? lead.x * 0.6 : 0, tz = lead ? lead.z + 3.5 : e.z - 8;
       e.x += (tx - e.x) * Math.min(1, dt * 3);
       e.z += (tz - e.z) * Math.min(1, dt * 3);
       e.t += dt;
@@ -304,45 +336,54 @@ export class SlalomScene extends MiniGame {
         e.speed = lead ? lead.speed * 0.85 : 8;
         e.h = 0.5;
         e.vy = 2;
+        if (this.ava?.on) this.ava.z = Math.max(this.ava.z, e.z + 14);
+        if (e.z <= -this.len) e.z = -this.len + 1;
         // Skip gates already behind you.
         while (e.nextGate < this.gates.length && this.gates[e.nextGate].z > e.z) e.nextGate++;
         this.game.audio.play('pop');
       }
-      e.bubble.position.set(e.x, groundY(e.z) + 1.4 + e.h, e.z);
-      e.ch.group.position.set(e.x, groundY(e.z) + 0.8, e.z);
+      e.bubble.position.set(e.x, this.gy(e.z) + 1.4 + e.h, e.z);
+      e.ch.group.position.set(e.x, this.gy(e.z) + 0.8, e.z);
       e.ch.spin += dt * 3;
       e.ch.update(dt, { grounded: false });
       return;
     }
     e.ch.spin = 0;
 
-    const steer = racing && !e.finished ? inp.x : e.finished ? -e.x * 0.1 : 0;
-    const tuck = racing && !e.finished && inp.y > 0.5;
-    const brake = (racing && inp.y < -0.5) || e.finished;
-    let max = tuck ? TUCK_SPEED : MAX_SPEED;
+    e.tumbleT = Math.max(0, e.tumbleT - dt);
+    const free = racing && !e.finished && e.tumbleT <= 0;
+    const steer = racing && !e.finished ? inp.x * (free ? 1 : 0.15) : e.finished ? -e.x * 0.1 : 0;
+    const tuck = free && inp.y > 0.5 && e.h <= 0.001;
+    const brake = (free && inp.y < -0.5 && e.h <= 0.001) || e.finished;
+    let max = (tuck ? TUCK_SPEED : MAX_SPEED) + this.rowSpeed(e) + (this.long ? (this.slope(e.z) - SLOPE) * 18 : 0);
+    if (e.tumbleT > 0) max = 7;
     if (brake) max = e.finished ? 0 : 6;
     if (!racing && !e.finished) max = 0;
     if (e.speed < max) e.speed = Math.min(max, e.speed + 7 * dt);
     else e.speed = Math.max(max, e.speed - (brake ? 14 : 4) * dt);
     e.speed = Math.max(0, e.speed - Math.abs(steer) * 1.6 * dt);
 
-    if (e.h <= 0.001) e.vx += steer * 28 * dt;
-    e.vx *= Math.max(0, 1 - 2.6 * dt);
+    const ice = this.long && this.onIce(e);
+    if (e.h <= 0.001) e.vx += steer * (ice ? 11 : 28) * dt;
+    e.vx *= Math.max(0, 1 - (ice ? 0.5 : 2.6) * dt);
     e.vx = THREE.MathUtils.clamp(e.vx, -10, 10);
 
-    if (racing && !e.finished && inp.aPressed && e.h <= 0.001) {
+    if (free && inp.aPressed && e.h <= 0.001) {
       e.vy = 7;
       e.ch.squash(1.3);
       this.game.audio.play('jump');
     }
-    if (racing && !e.finished && inp.bPressed && e.boostCd <= 0) {
+    if (free && inp.bPressed && e.h > 0.15 && this.long) {
+      if (!e.trick) this.startTrick(e, inp);
+    } else if (free && inp.bPressed && e.boostCd <= 0) {
       e.boostCd = 2.5;
-      e.speed = Math.min(TUCK_SPEED + 2, e.speed + 6);
+      e.speed = Math.min(TUCK_SPEED + 2 + this.rowSpeed(e), e.speed + 6);
       this.game.audio.play('whoosh');
-      this.puffs.burst(new THREE.Vector3(e.x, groundY(e.z) + 0.3, e.z + 0.8), 0xffffff, { count: 8, size: 0.4, life: 0.4 });
+      this.puffs.burst(new THREE.Vector3(e.x, this.gy(e.z) + 0.3, e.z + 0.8), 0xffffff, { count: 8, size: 0.4, life: 0.4 });
     }
 
-    const prevZ = e.z;
+    this.updateTrick(e, dt);
+    const prevZ = e.z, wasUp = e.h > 0;
     e.x += e.vx * dt;
     e.z -= e.speed * dt;
     e.vy -= 25 * dt;
@@ -350,6 +391,7 @@ export class SlalomScene extends MiniGame {
     if (e.h === 0) {
       if (e.vy < -6) { e.ch.squash(0.7); this.game.audio.play('land'); }
       e.vy = 0;
+      if (wasUp) this.land(e);
     }
     if (Math.abs(e.x) > HALF_W) {
       e.x = Math.sign(e.x) * HALF_W;
@@ -360,7 +402,7 @@ export class SlalomScene extends MiniGame {
     // Ramps launch you, snowmen bump you aside.
     for (const r of this.ramps) {
       if (e.h < 0.2 && Math.abs(e.x - r.x) < r.w && e.z < r.z + r.d && e.z > r.z - r.d) {
-        e.vy = 9;
+        e.vy = !this.long ? 9 : inp.a ? 13 : 11.5; // (holding jump on the way up gives a little more)
         e.h = 0.3;
         e.ch.squash(1.4);
         this.game.audio.play('boing');
@@ -378,34 +420,46 @@ export class SlalomScene extends MiniGame {
         b.wobble = 1;
         e.ch.squash(0.75);
         this.game.audio.play('bump');
-        this.puffs.burst(new THREE.Vector3(b.x, groundY(b.z) + 1.2, b.z), 0xffffff, { count: 10, size: 0.4 });
+        this.puffs.burst(new THREE.Vector3(b.x, this.gy(b.z) + 1.2, b.z), 0xffffff, { count: 10, size: 0.4 });
       }
     }
+
+    if (this.long) this.hazards(e, prevZ);
 
     // Gates: passing between the poles earns a star.
     while (e.nextGate < this.gates.length && e.z <= this.gates[e.nextGate].z) {
       const g = this.gates[e.nextGate];
       if (Math.abs(e.x - g.x) <= GATE_HALF && prevZ > g.z - 1) {
         e.gates++;
+        this.gatePassed(e);
         g.passedBy.add(e);
         this.game.audio.play('coin');
-        this.confetti.burst(new THREE.Vector3(g.x, groundY(g.z) + 1.6, g.z), 0, { count: 10, speed: 4, size: 0.14, colors: [e.p.color, g.color, COLORS.gold] });
-      }
+        this.confetti.burst(new THREE.Vector3(g.x, this.gy(g.z) + 1.6, g.z), 0, { count: 10, speed: 4, size: 0.14, colors: [e.p.color, g.color, COLORS.gold] });
+      } else e.row = 0;
       e.nextGate++;
     }
 
-    if (!e.finished && e.z <= -LENGTH) this.finishSkier(e);
+    if (!e.finished && e.z <= -this.len) this.finishSkier(e);
 
     // Visuals.
-    const y = groundY(e.z) + e.h;
+    const y = this.gy(e.z) + e.h;
     e.ch.group.position.set(e.x, y, e.z);
     e.ch.face(e.vx * 0.6, -Math.max(2, e.speed));
     e.lean = THREE.MathUtils.lerp(e.lean, -steer * 0.35, Math.min(1, dt * 8));
+    const tr = e.trick, u = tr ? Math.min(1, tr.t / TRICKS[tr.kind].dur) * Math.PI * 2 : 0;
+    e.ch.spin = tr?.kind === 'spin' ? u * tr.dir : 0;
     e.ch.update(dt, { moving: 0, grounded: e.h === 0, vy: e.vy });
-    e.ch.group.rotation.z = e.lean;
-    e.ch.group.rotation.x = e.h > 0 ? 0 : Math.atan(SLOPE) * 0.6 - (tuck ? 0.25 : 0);
+    e.ch.group.rotation.z = e.lean + (e.tumbleT > 0 ? Math.sin(e.tumbleT * 14) * 0.9 : 0);
+    e.ch.group.rotation.x = e.h > 0 ? 0 : Math.atan(this.slope(e.z)) * 0.6 - (tuck ? 0.25 : 0);
+    if (tr && tr.kind !== 'spin') { // flips turn around the middle of the body, not the feet
+      const a = tr.kind === 'front' ? -u : tr.kind === 'back' ? u : 0;
+      e.ch.group.rotation.x = a;
+      e.ch.group.position.y += 0.6 * (1 - Math.cos(a));
+      e.ch.group.position.z -= 0.6 * Math.sin(a);
+      if (tr.kind === 'star') e.ch.group.scale.setScalar(1 + Math.sin(u / 2) * 0.35);
+    } else e.ch.group.scale.setScalar(1);
     if (e.h === 0 && (Math.abs(steer) > 0.4 || brake) && e.speed > 4 && Math.random() < 0.5) {
-      this.puffs.burst(new THREE.Vector3(e.x - steer * 0.4, groundY(e.z) + 0.15, e.z + 0.3), 0xffffff, { count: 1, speed: 2, up: 1.5, size: 0.35, life: 0.45, gravity: -4 });
+      this.puffs.burst(new THREE.Vector3(e.x - steer * 0.4, this.gy(e.z) + 0.15, e.z + 0.3), 0xffffff, { count: 1, speed: 2, up: 1.5, size: 0.35, life: 0.45, gravity: -4 });
     }
   }
 
@@ -415,17 +469,17 @@ export class SlalomScene extends MiniGame {
     e.place = this.finishOrder.length;
     e.finishTime = this.time;
     this.game.audio.play('star');
-    this.confetti.burst(new THREE.Vector3(e.x, groundY(e.z) + 2, e.z), 0, { count: 30, speed: 7, colors: [e.p.color, COLORS.gold, COLORS.white] });
+    this.confetti.burst(new THREE.Vector3(e.x, this.gy(e.z) + 2, e.z), 0, { count: 30, speed: 7, colors: [e.p.color, COLORS.gold, COLORS.white] });
     if (this.finishOrder.length === 1) {
-      this.finishTimer = FINISH_WAIT;
-      if (this.ents.length > 1) this.game.ui.toast(t('slalom.finished', { name: e.p.name }), 2200);
+      if (!e.p.bot) this.finishTimer = FINISH_WAIT;
+      if (this.ents.length > 1 && this.players.length !== 1) this.game.ui.toast(t('slalom.finished', { name: e.p.name }), 2200);
     }
-    if (this.ents.every((x) => x.finished)) this.later(1.5, () => this.end());
+    if (this.ents.every((x) => x.finished || x.p.bot)) this.later(1.5, () => this.end());
   }
 
   catchUp() {
     const lead = this.leader();
-    if (!lead || this.state !== 'play') return;
+    if (!lead || this.state !== 'play' || this.players.length === 1) return;
     for (const e of this.ents) {
       if (e.state !== 'ski' || e.finished || e === lead) continue;
       if (e.z - lead.z > 26) {
@@ -454,27 +508,29 @@ export class SlalomScene extends MiniGame {
 
   updateCamera(dt) {
     const skiing = this.ents.filter((e) => e.state === 'ski');
-    const list = skiing.length ? skiing : this.ents;
+    const list = this.players.length === 1 ? [this.ents[0]] : skiing.length ? skiing : this.ents;
     const zs = list.map((e) => e.z);
     const front = Math.min(...zs), back = Math.max(...zs);
     const target = Math.max(front + 4, (front + back) / 2);
     this.camZ = THREE.MathUtils.lerp(this.camZ, target, Math.min(1, dt * 3));
     const cz = this.camZ;
     const spread = THREE.MathUtils.clamp(back - front, 0, 22);
-    const dist = 11 + spread * 0.35;
+    // in front of the avalanche the camera sits higher and further back, so the snow behind you is in the picture
+    this.pull = THREE.MathUtils.lerp(this.pull || 0, this.ava?.on && this.state !== 'results' ? 1 : 0, Math.min(1, dt * 0.8));
+    const dist = 11 + spread * 0.35 + this.pull * 5;
     // Sit up the hill behind the skiers and look down the fall line, so the slope drops away.
-    this.camera.position.set(0, groundY(cz) + 6.5 + spread * 0.25, cz + dist);
-    this.camera.lookAt(0, groundY(cz) - 2.5, cz - 30);
-    this.far?.position.set(0, groundY(cz) - 80, cz - 150);
+    this.camera.position.set(0, this.gy(cz) + 6.5 + spread * 0.25 + this.pull * 10, cz + dist);
+    this.camera.lookAt(0, this.gy(cz) - 2.5 + this.pull * 1.5, cz - 30 + this.pull * 18);
+    this.far?.position.set(0, this.gy(cz) - 80, cz - 150);
     const sun = this.lights.sun;
-    sun.position.set(-15, groundY(cz) + 30, cz + 15);
-    sun.target.position.set(0, groundY(cz), cz - 8);
-    this.confettiOrigin = new THREE.Vector3(0, groundY(cz - 6) + 3, cz - 6);
+    sun.position.set(-15, this.gy(cz) + 30, cz + 15);
+    sun.target.position.set(0, this.gy(cz), cz - 8);
+    this.confettiOrigin = new THREE.Vector3(0, this.gy(cz - 6) + 3, cz - 6);
   }
 
   score(e) {
     const bonus = e.finished ? Math.max(0, 7 - e.place) : 0;
-    return e.gates + bonus;
+    return e.gates + bonus + e.style;
   }
 
   /** Story campaign: gates passed by the whole team. */
@@ -487,19 +543,20 @@ export class SlalomScene extends MiniGame {
     const ranked = [...this.ents].sort((a, b) => this.score(b) - this.score(a) || (a.place || 99) - (b.place || 99));
     const top = ranked[0];
     this.finish({
-      title: this.ents.length === 1 ? t('slalom.solo') : t('slalom.title', { name: top.p.name }),
+      title: this.ents.length === 1 ? t('slalom.solo') : this.players.length === 1 ? t(top.p.bot ? 'slalom.lost' : 'slalom.beat', { name: t('slalom.rival') }) : t('slalom.title', { name: top.p.name }),
       subtitle: t('slalom.sub', { n: this.gates.length }),
       rows: ranked.map((e, i) => ({
         css: e.p.css, name: e.p.name, value: t('slalom.points', { n: this.score(e) }),
-        detail: t('slalom.detail', { place: e.finished ? t(`ord.${e.place - 1}`) : t('slalom.dnf'), g: e.gates }),
+        detail: t(this.long ? 'slalom.detail2' : 'slalom.detail', { place: e.finished ? t(`ord.${e.place - 1}`) : t('slalom.dnf'), g: e.gates, k: e.tricks }),
         crown: i === 0,
       })),
-      stars: 2,
+      stars: this.long && !top.p.bot ? 4 : 2,
     });
   }
 
   update(dt) {
     for (const e of this.ents) this.updateSkier(e, dt);
+    this.updateParts(dt);
     this.separate();
     this.catchUp();
     this.updateCamera(dt);
@@ -513,14 +570,16 @@ export class SlalomScene extends MiniGame {
       if (this.finishTimer <= 0) this.end();
     }
     if (this.state !== 'intro' && this.state !== 'results') {
-      const lead = this.leader() || this.ents[0];
-      const left = Math.max(0, Math.round(LENGTH + lead.z));
-      const timer = this.finishTimer !== null && this.ents.length > 1 ? `<div class="pill">${t('slalom.closes')} <b>${Math.ceil(this.finishTimer)}</b></div>` : '';
+      const lead = this.camFocus() || this.ents[0];
+      const left = Math.max(0, Math.round(this.len + lead.z));
+      const timer = this.finishTimer !== null && this.players.length > 1 ? `<div class="pill">${t('slalom.closes')} <b>${Math.ceil(this.finishTimer)}</b></div>` : '';
       this.game.ui.setTop(`<div class="pill hud-title">${t('game.slalom')}</div><div class="pill">${t('slalom.toGo', { n: left })}</div>${timer}`);
     }
     this.game.ui.bar(this.players, (p) => {
       const e = this.ents.find((x) => x.p === p);
-      return e ? esc(`${e.gates} ${t('slalom.gates')}${e.finished ? ` · ${t(`ord.${e.place - 1}`)}` : ''}`) : '';
+      return e ? esc(`${this.long ? `${t('slalom.points', { n: e.gates + e.style })} · ${t('slalom.gates')} ${e.gates}` : `${e.gates} ${t('slalom.gates')}`}${e.finished ? ` · ${t(`ord.${e.place - 1}`)}` : ''}`) : '';
     });
   }
 }
+
+Object.assign(SlalomScene.prototype, SlalomMore);
