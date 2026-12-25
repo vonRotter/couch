@@ -14,7 +14,6 @@ addStrings({
     'vote.laps': 'How many laps?', 'vote.lapsN': '{n} laps', 'vote.lap1': '1 lap',
     'vote.length': 'How long a match?', 'vote.short': 'Short', 'vote.normal': 'Normal', 'vote.long': 'Long',
     'vote.rounds': 'How many rounds?', 'vote.roundsN': '{n} rounds',
-    'vote.holes': 'How many holes?', 'vote.holesN': '{n} holes',
   },
   no: {
     'vote.hint': 'Pinnen venstre/høyre for å velge · hopp for å stemme',
@@ -25,7 +24,6 @@ addStrings({
     'vote.laps': 'Hvor mange runder?', 'vote.lapsN': '{n} runder', 'vote.lap1': '1 runde',
     'vote.length': 'Hvor lang kamp?', 'vote.short': 'Kort', 'vote.normal': 'Vanlig', 'vote.long': 'Lang',
     'vote.rounds': 'Hvor mange runder?', 'vote.roundsN': '{n} runder',
-    'vote.holes': 'Hvor mange hull?', 'vote.holesN': '{n} hull',
   },
 });
 
@@ -46,10 +44,6 @@ export const VOTES = {
   rounds: (def = 5) => ({
     question: () => t('vote.rounds'), def,
     options: [3, 5, 7].map((n) => ({ value: n, label: () => t('vote.roundsN', { n }) })),
-  }),
-  holes: (def = 6) => ({
-    question: () => t('vote.holes'), def,
-    options: [3, 6].map((n) => ({ value: n, label: () => t('vote.holesN', { n }) })),
   }),
 };
 

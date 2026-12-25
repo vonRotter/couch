@@ -469,7 +469,7 @@ changes hat once).
 **Votes before a game.** Several games start with a quick vote: everyone moves to an option
 with the stick and taps jump. Most votes wins; a tie, or a winning "Random", picks at random.
 Space Race and Kart Party vote on laps (1, 2, 3 or 5), Mega Ball, Ice Hockey and Snowball Fort
-on match length (1:30, 2:30 or 4:00), Party Mix on rounds (3, 5 or 7) and Bean Golf on holes
+on match length (1:30, 2:30 or 4:00), Party Mix on rounds (3, 5 or 7) and Bean Golf on the course
 (3 or 6). Retry from the pause menu keeps the choice.
 
 **Bubble Buddies** (co-op arena, Bubble Bobble style). Blow bubbles (B) to trap the
@@ -616,10 +616,14 @@ A picks up, puts down and serves; hold B at a board to chop. You start with the 
 the others unlock during the match. Pots and pans never burn, and an expired order just walks
 away. Order speed and dish difficulty grow with the number of players.
 
-**Bean Golf** (mini golf, 3 or 6 holes by vote). Everyone putts on the same hole at once: the stick
+**Bean Golf** (mini golf: 3 easy holes, the Candy Course, the Adventure Course, or all 12, by vote). Everyone putts on the same hole at once: the stick
 aims, hold B for fine aim, hold A to charge and let go to putt. Six candy holes: warm-up, bumper
 bend, windmill, big jump, sliding blocks and a loop. Falling off costs a stroke, 8 strokes puts the
 ball in for you, and once the first ball drops the others get 25 seconds. Obstacles such as the windmill turn see-through when a ball is behind them, and balls show through walls as an outline.
+The Adventure Course (`src/scenes/golf/back.js`) has ice and sand, see-through pipes, a carousel, a chocolate volcano with the cup in its crater,
+fans that blow in turns, and a finale with a boost pad, a jump, and a shortcut. In free play each hole has a star off the easy way: roll over it and
+the hole counts one stroke less. Six holes at par or better give four stars, all twelve give five. The story plays the first three holes, without
+stars. `tests/games/golfcourse.test.mjs` checks each new thing and that every hole can be done in par.
 
 **Snowball Fort** (two teams; vote on mode, map and length). Modes: Snow Targets (hit the other
 team's bells, flags and snowman heads; a gold target is worth 3), King of the Hill (score while only

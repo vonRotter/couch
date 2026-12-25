@@ -7,9 +7,11 @@ import { COLORS, PLAYER_COLORS, toon, basic, sharedGeo, faceted } from '../core/
 import { addLights, skyTexture, makeCloud, makeTree, seeded } from '../core/world.js';
 import { t, addStrings } from '../core/i18n.js';
 import { esc } from '../core/ui.js';
-import { VotePicker, VOTES } from '../core/vote.js';
+import { VotePicker } from '../core/vote.js';
+import { Back, BACK, FRONT_STARS, COURSES } from './golf/back.js';
 
-// Bean Golf: everyone putts on the same hole at the same time. Six holes on floating candy islands.
+// Bean Golf: everyone putts on the same hole at the same time. Six holes on floating candy islands here, six more with
+// sand, ice, pipes, and wind in golf/back.js.
 
 addStrings({
   en: {
@@ -137,6 +139,8 @@ const HOLES = [
   },
 ];
 
+const ALL = [...HOLES.map((h, i) => ({ ...h, star: FRONT_STARS[i] })), ...BACK].map((h, no) => ({ ...h, no }));
+
 /** Collects boxes/cylinders per color and merges them into one mesh each (fewer draw calls). */
 class Batch {
   constructor() { this.parts = new Map(); }
@@ -173,25 +177,28 @@ export class GolfScene extends MiniGame {
     this.outlineMat = new THREE.MeshBasicMaterial({ color: COLORS.ink, side: THREE.BackSide });
 
     game.audio.playMusic('space');
-    if (opts.holes) {
-      this.setup(opts.holes);
+    this.starsOn = !this.campaign; // a star on every hole, worth one stroke (not in the story)
+    if (opts.holes || opts.course) {
+      this.setup(opts.course || opts.holes);
     } else {
-      // Vote on 3 or 6 holes first.
+      // Vote on the course first.
       this.state = 'vote';
       this.camera.position.set(0, 8, 18);
       this.camera.lookAt(0, 0, 0);
       this.picker = new VotePicker(this, {
         title: () => t('game.golf'),
-        vote: VOTES.holes(HOLES.length),
-        onDone: (n) => { this.picker = null; this.setup(n); },
+        vote: this.courseVote(),
+        onDone: (c) => { this.picker = null; this.setup(c); },
       });
     }
   }
 
-  /** Builds the course. opts.holes picks a shorter round: 3 plays the first three holes. */
-  setup(holes) {
-    this.holeCount = clamp(Math.round(holes || HOLES.length), 1, HOLES.length);
-    this.course = HOLES.slice(0, this.holeCount);
+  /** Builds the course: a name from COURSES, or a number for the first holes of the first course (the story plays three). */
+  setup(which) {
+    this.courseKey = which;
+    const [from, n] = COURSES[which] || [0, clamp(Math.round(which || HOLES.length), 1, HOLES.length)];
+    this.holeCount = n;
+    this.course = ALL.slice(from, from + n);
     this.holes = this.course.map((def, i) => this.buildHole(def, i));
     this.buildSky();
 
@@ -210,7 +217,7 @@ export class GolfScene extends MiniGame {
 
   /** Retry from the pause menu keeps the same round length. */
   retryOptions() {
-    return { key: this.key, holes: this.holeCount };
+    return { key: this.key, ...(COURSES[this.courseKey] ? { course: this.courseKey } : { holes: this.holeCount }) };
   }
 
   // ---------- building ----------
@@ -247,6 +254,10 @@ export class GolfScene extends MiniGame {
           batch.add(darker(def.cake, 0.85), sharedGeo('golfRock', () => faceted(new THREE.ConeGeometry(1, 1, 7))),
             [px, h - 1.27 - r * 1.1, pz], [Math.PI, rand() * 6, 0], [r, r * 2.2, r]);
         }
+      } else if (tl.axis === 'z') {
+        const len = Math.hypot(d, tl.h1 - tl.h0), ang = -Math.atan2(tl.h1 - tl.h0, d), my = (tl.h0 + tl.h1) / 2;
+        batch.add(def.felt, UNIT_BOX(), [cx, my - 0.1, cz], [ang, 0, 0], [w, 0.2, len]);
+        batch.add(COLORS.icing, UNIT_BOX(), [cx, my - 0.27, cz], [ang, 0, 0], [w + 0.12, 0.14, len + 0.1]);
       } else {
         // A sloped slab with candy-stick supports.
         const len = Math.hypot(w, tl.h1 - tl.h0), ang = Math.atan2(tl.h1 - tl.h0, w);
@@ -355,6 +366,7 @@ export class GolfScene extends MiniGame {
 
     if (H.windmill) this.buildWindmill(H, group);
     if (H.loop) this.buildLoop(H, group, batch);
+    this.buildExtras(H, group);
 
     // Decorations on little floating cookie islands (they fade too if they ever hide a ball).
     for (const [type, x, z] of def.decor || []) this.makeFader(H, this.buildDecor(group, type, x, z, def.cake, rand));
@@ -364,7 +376,7 @@ export class GolfScene extends MiniGame {
     // Framing bounds.
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
     for (const tl of H.tiles) { x0 = Math.min(x0, tl.x0); x1 = Math.max(x1, tl.x1); z0 = Math.min(z0, tl.z0); z1 = Math.max(z1, tl.z1); }
-    H.bounds = { x0, x1, z0, z1, top: H.windmill ? 4.6 : H.loop ? 3.0 : 1.2 };
+    H.bounds = { x0, x1, z0, z1, top: def.top ?? (H.windmill ? 4.6 : H.loop ? 3.0 : 1.2) };
     return H;
   }
 
@@ -556,7 +568,7 @@ export class GolfScene extends MiniGame {
 
     return {
       p, i, ch, putter, mesh, ring, dots, meter, meterFill: meter.firstChild.firstChild, pop, popT: 0,
-      ball: { x: 0, z: 0, y: 0, vx: 0, vz: 0, vy: 0, grounded: true, state: 'ready', loop: null, loopCd: 0, still: 0, rollT: 0 },
+      ball: { x: 0, z: 0, y: 0, vx: 0, vz: 0, vy: 0, grounded: true, state: 'ready', loop: null, loopCd: 0, pipe: null, pipeCd: 0, still: 0, rollT: 0 },
       aim: 0, holdT: 0, charging: false, power: 0, pdir: 1, swing: 0, swingT: 0,
       strokes: 0, scores: [], aces: 0, lastSpot: { x: 0, z: 0 }, sndT: 0,
       bean: { x: 0, z: 0, y: 0, hopT: -1, fx: 0, fz: 0, tx: 0, tz: 0 }, cheer: 0,
@@ -567,7 +579,7 @@ export class GolfScene extends MiniGame {
 
   groundAtHole(H, x, z) {
     for (const tl of H.tiles) {
-      if (x >= tl.x0 && x <= tl.x1 && z >= tl.z0 && z <= tl.z1) return tl.h0 + (tl.h1 - tl.h0) * (x - tl.x0) / (tl.x1 - tl.x0);
+      if (x >= tl.x0 && x <= tl.x1 && z >= tl.z0 && z <= tl.z1) return tl.h0 + (tl.h1 - tl.h0) * (tl.axis === 'z' ? (z - tl.z0) / (tl.z1 - tl.z0) : (x - tl.x0) / (tl.x1 - tl.x0)) + this.hillAt(H, x, z);
     }
     return null;
   }
@@ -576,11 +588,9 @@ export class GolfScene extends MiniGame {
     return this.groundAtHole(this.hole, x, z);
   }
 
+  /** How steep it is here, whichever way it slopes. */
   slopeAt(x, z) {
-    for (const tl of this.hole.tiles) {
-      if (x >= tl.x0 && x <= tl.x1 && z >= tl.z0 && z <= tl.z1) return (tl.h1 - tl.h0) / (tl.x1 - tl.x0);
-    }
-    return 0;
+    return Math.hypot(...this.gradAt(x, z));
   }
 
   /** True if the straight line between two points crosses no wall. */
@@ -627,7 +637,8 @@ export class GolfScene extends MiniGame {
 
   moverAt(m, time) {
     const ph = time * m.speed + m.phase;
-    return { x: m.x + Math.sin(ph) * m.amp, z: m.z, vx: Math.cos(ph) * m.speed * m.amp, vz: 0 };
+    const off = Math.sin(ph) * m.amp, v = Math.cos(ph) * m.speed * m.amp;
+    return m.axis === 'z' ? { x: m.x, z: m.z + off, vx: 0, vz: v } : { x: m.x + off, z: m.z, vx: v, vz: 0 };
   }
 
   /** The windmill blades that currently reach down to ball height, as moving boxes. */
@@ -655,16 +666,20 @@ export class GolfScene extends MiniGame {
   stepBall(b, dt, time, fx) {
     const H = this.hole;
     if (b.loop) { this.stepLoop(b, dt, fx); return; }
+    if (H.pipes && this.pipeStep(b, dt, fx)) return;
     if (b.loopCd > 0) b.loopCd -= dt;
     const h0 = this.groundAt(b.x, b.z);
     if (b.grounded && h0 !== null) {
-      b.vx -= G * SLOPE_K * this.slopeAt(b.x, b.z) * dt;
+      const [gx, gz] = this.gradAt(b.x, b.z);
+      b.vx -= G * SLOPE_K * gx * dt;
+      b.vz -= G * SLOPE_K * gz * dt;
+      const brake = H.zones ? this.zoneStep(b, dt, time, fx) : 1;
       const sp = Math.hypot(b.vx, b.vz);
-      const dec = (FRIC_A + FRIC_K * sp) * dt;
+      const dec = (FRIC_A + FRIC_K * sp) * brake * dt;
       if (sp <= dec) { b.vx = 0; b.vz = 0; } else { b.vx *= (sp - dec) / sp; b.vz *= (sp - dec) / sp; }
       // The cup: drop in when slow enough, and gently pull slow balls that pass close by.
       const cx = H.cup[0] - b.x, cz = H.cup[1] - b.z, cd = Math.hypot(cx, cz);
-      if (cd < CUP_PULL && Math.abs(h0 - H.cupH) < 0.05) {
+      if (cd < CUP_PULL && Math.abs(h0 - H.cupH) < (H.hill ? 0.2 : 0.05)) {
         const s2 = Math.hypot(b.vx, b.vz);
         if (cd < CUP_R && s2 < SINK_SPEED) { b.event = 'sunk'; return; }
         if (s2 < 3.5 && cd > 1e-3) {
@@ -761,9 +776,11 @@ export class GolfScene extends MiniGame {
       }
     });
     for (const m of H.movers) {
+      if (b.y > (m.y || 0) + 0.8 || b.y < (m.y || 0) - 0.3) continue;
       const s = this.moverAt(m, time);
       this.boxHit(b, s.x, s.z, m.hx, m.hz, s.vx, s.vz, fx);
     }
+    if (H.spin) this.spinHit(b, time, fx);
     for (const bl of this.bladeBoxes(time)) this.boxHit(b, bl.x, bl.z, bl.hx, bl.hz, bl.vx, bl.vz, fx);
   }
 
@@ -790,7 +807,7 @@ export class GolfScene extends MiniGame {
 
   /** Soft bumps between balls that are on the course. */
   ballContacts() {
-    const list = this.ents.filter((e) => (e.ball.state === 'ready' || e.ball.state === 'roll') && !e.ball.loop && e.ball.y > -0.25);
+    const list = this.ents.filter((e) => (e.ball.state === 'ready' || e.ball.state === 'roll') && !e.ball.loop && !e.ball.pipe && e.ball.y > -0.25);
     for (let i = 0; i < list.length; i++) {
       for (let j = i + 1; j < list.length; j++) {
         const a = list[i].ball, c = list[j].ball;
@@ -816,7 +833,7 @@ export class GolfScene extends MiniGame {
    * Used by the test brain; handy for a future bot too.
    */
   simulateShot(e, angle, power, tOffset = 0, maxT = 12) {
-    const b = { ...e.ball, loop: null, event: null, grounded: true, vy: 0 };
+    const b = { ...e.ball, loop: null, pipe: null, pipeCd: 0, event: null, grounded: true, vy: 0 };
     const sp = MIN_PUTT + power * (MAX_PUTT - MIN_PUTT);
     b.vx = Math.cos(angle) * sp; b.vz = Math.sin(angle) * sp;
     const dt = 1 / 60 / SUBSTEPS;
@@ -826,7 +843,7 @@ export class GolfScene extends MiniGame {
       time += dt;
       if (b.event === 'sunk') return { sunk: true, t: tt, x: this.hole.cup[0], z: this.hole.cup[1] };
       if (b.event === 'fell') return { fell: true, t: tt, x: b.x, z: b.z };
-      if (!b.loop && b.grounded && Math.hypot(b.vx, b.vz) < 0.15 && Math.abs(this.slopeAt(b.x, b.z)) < 0.05) {
+      if (!b.loop && !b.pipe && b.grounded && Math.hypot(b.vx, b.vz) < 0.15 && Math.abs(this.slopeAt(b.x, b.z)) < 0.05) {
         still += dt;
         if (still > 0.2) break;
       } else still = 0;
@@ -850,7 +867,7 @@ export class GolfScene extends MiniGame {
     this.ents.forEach((e, k) => {
       const off = (k - (n - 1) / 2) * 0.62;
       const b = e.ball;
-      Object.assign(b, { x: H.tee[0] + px * off, z: H.tee[1] + pz * off, vx: 0, vz: 0, vy: 0, grounded: true, state: 'ready', loop: null, loopCd: 0, still: 0, rollT: 0, event: null });
+      Object.assign(b, { x: H.tee[0] + px * off, z: H.tee[1] + pz * off, vx: 0, vz: 0, vy: 0, grounded: true, state: 'ready', loop: null, loopCd: 0, pipe: null, pipeCd: 0, still: 0, rollT: 0, event: null });
       b.y = this.groundAt(b.x, b.z) ?? 0;
       e.strokes = 0;
       e.charging = false;
@@ -861,6 +878,7 @@ export class GolfScene extends MiniGame {
       const bx = b.x - Math.cos(e.aim) * 0.62, bz = b.z - Math.sin(e.aim) * 0.62;
       Object.assign(e.bean, { x: bx, z: bz, y: b.y, hopT: -1 });
     });
+    this.dressHole(H);
     // Sun follows the hole.
     const o = H.origin;
     this.lights.sun.position.copy(o).add(new THREE.Vector3(-0.4, 1, 0.5).normalize().multiplyScalar(40));
@@ -873,7 +891,7 @@ export class GolfScene extends MiniGame {
     this.phase = 'play';
     const H = this.hole;
     // On the first hole, wait for the countdown's "Go!" to clear.
-    this.later(H.index === 0 ? 0.75 : 0, () => this.game.ui.banner(`${t('golf.hole', { n: H.index + 1, total: this.holeCount })}: ${t(`golf.name.${H.index}`)}`, t('golf.par', { n: H.par }), 1500));
+    this.later(H.index === 0 ? 0.75 : 0, () => this.game.ui.banner(`${t('golf.hole', { n: H.index + 1, total: this.holeCount })}: ${t(`golf.name.${H.no}`)}`, t('golf.par', { n: H.par }), 1500));
   }
 
   frame() {
@@ -882,7 +900,7 @@ export class GolfScene extends MiniGame {
     const tilt = THREE.MathUtils.degToRad(H.tilt || 56);
     const { x0, x1, z0, z1, top } = H.bounds;
     const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
-    const w = x1 - x0 + 2.5, d = z1 - z0;
+    const d = z1 - z0, w = x1 - x0 + 2.5 + (H.no >= 6 ? Math.max(0, d - 4) * 0.55 : 0); // (a deep hole's near edge is wider on screen)
     const dist = this.fitDistance(w, d * Math.sin(tilt) + top * Math.cos(tilt) + 3.4);
     this.lookGoal = new THREE.Vector3(cx, top * 0.25, cz + 0.4 + d * 0.06).add(H.origin);
     this.camGoal = this.lookGoal.clone().add(new THREE.Vector3(0, Math.sin(tilt) * dist, Math.cos(tilt) * dist));
@@ -914,7 +932,7 @@ export class GolfScene extends MiniGame {
     b.sinkT = 0;
     b.sx = b.x; b.sz = b.z; b.sy = b.y;
     b.vx = b.vz = b.vy = 0;
-    e.score = Math.min(e.strokes, MAX_STROKES);
+    e.score = Math.max(1, Math.min(e.strokes, MAX_STROKES) - (e.star ? 1 : 0));
     const cupW = H.origin.clone().add(new THREE.Vector3(H.cup[0], H.cupH + 0.4, H.cup[1]));
     if (e.strokes === 1) {
       e.aces++;
@@ -926,7 +944,7 @@ export class GolfScene extends MiniGame {
     } else {
       this.game.audio.play('coin');
       this.confetti.burst(cupW, 0, { count: 24, speed: 4, up: 4, colors: [e.p.color, COLORS.gold, COLORS.white], life: 1.1, size: 0.14 });
-      const diff = e.strokes - H.par;
+      const diff = e.score - H.par;
       this.showPop(e, diff >= 2 ? t('golf.term.more', { n: diff }) : t(`golf.term.${Math.max(-3, diff)}`), cupW);
     }
     this.startHurry(e);
@@ -944,7 +962,7 @@ export class GolfScene extends MiniGame {
     const H = this.hole, b = e.ball;
     this.puffs.burst(this.worldPos(b.x, b.y + 0.3, b.z), e.p.color, { count: 10, size: 0.4 });
     e.strokes = MAX_STROKES;
-    b.loop = null;
+    b.loop = b.pipe = null;
     b.state = 'sink';
     b.sinkT = 0;
     b.sx = H.cup[0]; b.sz = H.cup[1]; b.sy = H.cupH + 1.2;
@@ -961,7 +979,7 @@ export class GolfScene extends MiniGame {
     e.strokes++;
     this.game.audio.play('splat');
     if (e.strokes >= MAX_STROKES) { this.pickUp(e); return; }
-    Object.assign(b, { x: e.lastSpot.x, z: e.lastSpot.z, vx: 0, vz: 0, vy: 0, grounded: true, loop: null, state: 'ready', event: null, still: 0 });
+    Object.assign(b, { x: e.lastSpot.x, z: e.lastSpot.z, vx: 0, vz: 0, vy: 0, grounded: true, loop: null, pipe: null, state: 'ready', event: null, still: 0 });
     b.y = this.groundAt(b.x, b.z) ?? 0;
     e.aim = this.autoAim(b.x, b.z);
     this.puffs.burst(this.worldPos(b.x, b.y + 0.3, b.z), e.p.color, { count: 10, size: 0.35 });
@@ -986,8 +1004,8 @@ export class GolfScene extends MiniGame {
 
   renderCard() {
     const last = this.holeIndex === this.holeCount - 1;
-    const big = this.ents.length > 3;
-    const cell = `padding:${big ? 2 : 4}px 8px;border-radius:10px;min-width:1.8em;text-align:center`;
+    const big = this.ents.length > 3, wide = this.holeCount > 6;
+    const cell = `padding:${big ? 2 : 4}px ${wide ? 4 : 8}px;border-radius:10px;min-width:${wide ? 1.4 : 1.8}em;text-align:center`;
     const head = this.course.map((_, i) => `<th style="${cell}">${i + 1}</th>`).join('');
     const pars = this.course.map((h) => `<td style="${cell}">${h.par}</td>`).join('');
     const parTotal = this.course.reduce((s, h) => s + h.par, 0);
@@ -1057,10 +1075,10 @@ export class GolfScene extends MiniGame {
       subtitle: t('golf.sub', { par: coursePar }),
       rows: ranked.map((e) => ({
         css: e.p.css, name: e.p.name, value: String(this.total(e)),
-        detail: `${t('golf.strokes', { n: this.total(e) })} · ${fmtPar(this.total(e) - coursePar)}${e.aces ? ` · ${t('golf.aces', { n: e.aces })}` : ''}`,
+        detail: `${t('golf.strokes', { n: this.total(e) })} · ${fmtPar(this.total(e) - coursePar)}${e.aces ? ` · ${t('golf.aces', { n: e.aces })}` : ''}${e.starsGot ? ` · ${t('golf.stars', { n: e.starsGot })}` : ''}`,
         crown: this.total(e) === best,
       })),
-      stars: 2,
+      stars: this.roundStars(),
     });
   }
 
@@ -1166,7 +1184,8 @@ export class GolfScene extends MiniGame {
         const m = this.hole.bumperMeshes[i];
         if (m) m.userData.kick = 1;
       } else if (type === 'land') this.sound(e, 'land');
-      else if (type === 'loop') this.game.audio.play('whoosh');
+      else if (type === 'loop' || type === 'pipe') this.game.audio.play('whoosh');
+      else if (type === 'boost') this.game.audio.play('dash');
     };
     for (let s = 0; s < SUBSTEPS; s++) {
       const time = this.time - dt + sdt * (s + 1);
@@ -1178,6 +1197,7 @@ export class GolfScene extends MiniGame {
         this.stepBall(b, sdt, time, fx);
         if (b.event === 'sunk') this.sink(e);
         else if (b.event === 'fell') this.fellOff(e);
+        else if (this.starsOn) this.takeStar(e);
       }
       this.ballContacts();
     }
@@ -1185,10 +1205,10 @@ export class GolfScene extends MiniGame {
       e.sndT -= dt;
       const b = e.ball;
       const sp = Math.hypot(b.vx, b.vz);
-      if (b.state === 'ready' && (sp > 0.3 || b.loop || !b.grounded)) { b.state = 'roll'; b.still = 0; b.rollT = 0; e.charging = false; }
+      if (b.state === 'ready' && (sp > 0.3 || b.loop || b.pipe || !b.grounded)) { b.state = 'roll'; b.still = 0; b.rollT = 0; e.charging = false; }
       if (b.state !== 'roll') continue;
       b.rollT += dt;
-      if (!b.loop && b.grounded && sp < 0.15 && Math.abs(this.slopeAt(b.x, b.z)) < 0.05) {
+      if (!b.loop && !b.pipe && b.grounded && sp < 0.15 && Math.abs(this.slopeAt(b.x, b.z)) < 0.05) {
         b.still += dt;
       } else b.still = 0;
       if (b.still > 0.2 || (b.rollT > 20 && !b.loop && b.grounded)) {
@@ -1205,8 +1225,9 @@ export class GolfScene extends MiniGame {
       if (H.windmill) H.windmill.blades.forEach((arm, i) => { arm.rotation.z = H.windmill.speed * this.time + (i * Math.PI) / 2; });
       H.movers.forEach((m, i) => {
         const s = this.moverAt(m, this.time);
-        H.moverMeshes[i].position.set(s.x, 0, s.z);
+        H.moverMeshes[i].position.set(s.x, m.y || 0, s.z);
       });
+      if (Math.abs(H.index - this.holeIndex) < 2) for (const fn of H.live) fn(this.time, dt);
       for (const bm of H.bumperMeshes) {
         bm.userData.kick = Math.max(0, bm.userData.kick - dt * 4);
         const r = bm.userData.r * (1 + Math.sin(bm.userData.kick * Math.PI) * 0.25);
@@ -1402,15 +1423,15 @@ export class GolfScene extends MiniGame {
   updateHud() {
     if (this.state === 'results') return;
     const H = this.hole;
-    let html = `<div class="pill"><b>${t('golf.hole', { n: H.index + 1, total: this.holeCount })}</b> ${esc(t(`golf.name.${H.index}`))} · ${t('golf.par', { n: H.par })}</div>`;
+    let html = `<div class="pill"><b>${t('golf.hole', { n: H.index + 1, total: this.holeCount })}</b> ${esc(t(`golf.name.${H.no}`))} · ${t('golf.par', { n: H.par })}</div>`;
     if (this.hurry > 0 && this.phase === 'play') html += `<div class="pill" style="color:#ff5d73"><b>${t('golf.hurry', { n: Math.ceil(this.hurry) })}</b></div>`;
     this.game.ui.setTop(html);
     this.game.ui.bar(this.players, (p) => {
       const e = this.ents.find((x) => x.p === p);
       if (!e) return '';
       const done = e.ball.state === 'in' || e.ball.state === 'sink';
-      const tot = this.total(e) + (this.phase === 'play' || this.phase === 'intro' ? (done ? e.score : e.strokes) : 0);
-      return `${done ? '✓ ' : ''}${e.strokes} <span style="opacity:.55;font-weight:600">· ${tot}</span>`;
+      const tot = this.total(e) + (this.phase === 'play' || this.phase === 'intro' ? (done ? e.score : e.strokes - (e.star ? 1 : 0)) : 0);
+      return `${done ? '✓ ' : ''}${e.star ? '★ ' : ''}${e.strokes} <span style="opacity:.55;font-weight:600">· ${tot}</span>`;
     });
   }
 }
@@ -1445,3 +1466,5 @@ function raySeg(ox, oz, dx, dz, ax, az, bx, bz) {
   if (nx * dx + nz * dz > 0) { nx = -nx; nz = -nz; }
   return { t, n: [nx, nz] };
 }
+
+Object.assign(GolfScene.prototype, Back);
