@@ -499,8 +499,13 @@ In Thunder Run a storm, Stormhead, chases you to his nest and turns to fight the
 nine of ten gems, and no falls. Files: `skyhop/moves.js` (movement rules, also used by the search in `tests/games/skyhop.test.mjs`
 that proves each level can be finished), `skyhop/more.js`, `skyhop/storm.js`.
 
-**Paint Party** (free-for-all, 60 seconds). Walk to paint the floor. A dashes (and shoves),
+**Paint Party** (free-for-all). Walk to paint the floor. A dashes (and shoves),
 B lobs a paint bomb. Grab the golden paint can for a Mega Brush. Most floor wins. Grumble painters smear grey mud over the floor (yours too), and mud has to be painted over again. Dash into a grumble or hit it with a paint bomb to make it dizzy and drop its brush. There are more grumbles with more players, and more join during the match.
+Free play is the **Paint Cup** (`src/scenes/paint/cup.js`): three rounds of 45 seconds, added up, with rival painters in the empty places
+(two when you are alone) who get better each round. Paint a closed loop and everything inside it becomes yours, rival paint and mud
+included. The floors: the Bumper Garden, the Conveyor Hall (belts that carry you, fountains that spray your colour), and the
+slippery Ice Rink, where a broom sweeps the paint away. Pickups: the Mega Brush, the Turbo Roller, and the Paint Cloud. The story stage
+keeps its one minute on the first floor. Tests: `tests/games/paintcup.test.mjs`.
 
 **Spacefall** (TowerFall-style arena shooter with tiny spaceships; it replaces Balloon Archers and
 the separate Spacefall repo). Vote a mode: Last ship standing (first to 3, 5 or 7 round wins),

@@ -6,6 +6,7 @@ import { Character } from '../core/character.js';
 import { COLORS, PLAYER_COLORS, toon, sharedGeo, symHtml } from '../core/palette.js';
 import { addLights, skyTexture, makeTree, makeCloud, makeFlower, seeded } from '../core/world.js';
 import { makeGrumble } from '../core/critters.js';
+import { PaintCup, FLOORS, CUP_TIME } from './paint/cup.js';
 
 addStrings({
   en: {
@@ -70,6 +71,9 @@ export class PaintScene extends MiniGame {
     this.pickupTimer = 8;
     this.lastBeep = 99;
 
+    this.bumpers = BUMPERS;
+    this.pause = 0;
+    if (!this.campaign) this.setupCup(); // free play: three rounds on three floors, with rivals (paint/cup.js)
     this.buildArena();
     this.buildPaint();
 
@@ -79,27 +83,24 @@ export class PaintScene extends MiniGame {
     this.mudCount = 0;
     this.joinIndex = 0;
     const n = this.players.length;
-    const start = opts.grumbles === false ? 0 : typeof opts.grumbles === 'number' ? Math.max(0, Math.round(opts.grumbles)) : [2, 3, 4, 5, 6, 7][Math.min(6, Math.max(1, n)) - 1];
+    let start = opts.grumbles === false ? 0 : typeof opts.grumbles === 'number' ? Math.max(0, Math.round(opts.grumbles)) : [2, 3, 4, 5, 6, 7][Math.min(6, Math.max(1, n)) - 1];
+    if (this.cup && start && opts.grumbles === undefined) start = Math.max(1, n - 1); // (the rivals make up for the others)
     // More players: grumbles are a bit quicker and shake off a bonk sooner.
     this.dizzyTime = DIZZY_TIME - 0.2 * Math.max(0, n - 1);
     this.grumbleSpeed = 2.3 + 0.12 * (n - 1);
     for (let i = 0; i < start; i++) this.spawnGrumble((i + 0.5) / start, false);
 
-    this.ents = this.players.map((p, i) => {
-      const ch = new Character(p.color, { hat: p.hat });
-      this.scene.add(ch.group);
-      const a = (i / this.players.length) * Math.PI * 2 + Math.PI / 2;
-      const x = Math.cos(a) * 9, z = Math.sin(a) * 5.5;
-      const ring = new THREE.Mesh(sharedGeo('cdRing', () => new THREE.RingGeometry(0.55, 0.7, 24)), toon(p.color, { transparent: true, opacity: 0.8 }));
-      ring.rotation.x = -Math.PI / 2;
-      this.scene.add(ring);
-      ch.face(-x, -z);
-      ch.yaw = ch.targetYaw;
-      return {
-        p, ch, ring, index: i, rgb: rgbBytes(p.color),
-        x, z, vx: 0, vz: 0, dirX: -x, dirZ: -z,
-        dashT: 0, dashCd: 0, bombCd: 0, mega: 0, stun: 0, count: 0, bonks: 0,
-      };
+    this.ents = [];
+    for (const p of this.players) this.addPainter(p, new Character(p.color, { hat: p.hat }));
+    if (this.cup) this.makeRivals();
+    this.ents.forEach((e, i) => {
+      const a = (i / this.ents.length) * Math.PI * 2 + Math.PI / 2;
+      e.x = Math.cos(a) * 9;
+      e.z = Math.sin(a) * 5.5;
+      e.dirX = -e.x;
+      e.dirZ = -e.z;
+      e.ch.face(-e.x, -e.z);
+      e.ch.yaw = e.ch.targetYaw;
     });
     for (const e of this.ents) {
       const d = Math.hypot(e.dirX, e.dirZ) || 1;
@@ -109,7 +110,64 @@ export class PaintScene extends MiniGame {
 
     this.frame();
     game.audio.playMusic('paint');
-    this.intro(t('game.paint'), t(this.grumbles.length ? 'paint.introG' : 'paint.intro'));
+    this.intro(t('game.paint'), t(this.cup ? 'pc.intro' : this.grumbles.length ? 'paint.introG' : 'paint.intro'));
+  }
+
+  onStart() {
+    if (this.cup) this.roundBanner();
+  }
+
+  addPainter(p, ch) {
+    this.scene.add(ch.group);
+    const ring = new THREE.Mesh(sharedGeo('cdRing', () => new THREE.RingGeometry(0.55, 0.7, 24)), toon(p.color, { transparent: true, opacity: 0.8 }));
+    ring.rotation.x = -Math.PI / 2;
+    this.scene.add(ring);
+    const e = {
+      p, ch, ring, index: this.ents.length, rgb: rgbBytes(p.color),
+      x: 0, z: 0, vx: 0, vz: 0, dirX: 0, dirZ: 1,
+      dashT: 0, dashCd: 0, bombCd: 0, mega: 0, roller: 0, stun: 0, count: 0, bonks: 0, loops: 0, total: 0, shares: [],
+    };
+    this.ents.push(e);
+    return e;
+  }
+
+  /** The cup's next floor: new bumpers, clean tiles, and whatever moves on it. */
+  buildFloor(i) {
+    for (const b of this.bumperMeshes) b.g.removeFromParent();
+    this.bumpers = FLOORS[i].bumpers || BUMPERS;
+    this.tiles = FLOORS[i].tiles;
+    this.buildBumpers();
+    this.floorMesh.removeFromParent();
+    this.floorMesh.geometry.dispose();
+    this.floorMesh.material.dispose();
+    this.tex.dispose();
+    this.mudCount = 0;
+    this.buildPaint();
+    this.buildExtras(FLOORS[i], HW, HD);
+  }
+
+  ownerAt(x, z) {
+    const i = Math.floor((x + HW) * RES), j = Math.floor((HD - z) * RES);
+    return i < 0 || j < 0 || i >= GW || j >= GH ? null : this.owner[j * GW + i];
+  }
+
+  /** Back to a clean floor (the broom). */
+  wipeCircle(x, z, r) {
+    const i0 = Math.max(0, Math.floor((x - r + HW) * RES)), i1 = Math.min(GW - 1, Math.floor((x + r + HW) * RES));
+    const j0 = Math.max(0, Math.floor((HD - z - r) * RES)), j1 = Math.min(GH - 1, Math.floor((HD - z + r) * RES));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const k = j * GW + i, prev = this.owner[k];
+      if (!this.mask[k] || prev === -1) continue;
+      if (prev >= 0) this.ents[prev].count--;
+      else if (prev === MUD) this.mudCount--;
+      this.owner[k] = -1;
+      this.setCell(k, this.tiles[this.lightTile(i, j) ? 0 : 1], 1);
+      this.tex.needsUpdate = true;
+    }
+  }
+
+  lightTile(i, j) {
+    return (Math.floor(i / 6) + Math.floor(j / 6)) % 2 === 0;
   }
 
   /** Free play keeps its grumble setting on retry (a story stage merges its own opts). */
@@ -151,7 +209,13 @@ export class PaintScene extends MiniGame {
     fence(-HW - 0.5, 0, 0.8, HD * 2, fenceCols[2]);
     fence(HW + 0.5, 0, 0.8, HD * 2, fenceCols[3]);
 
-    this.bumperMeshes = BUMPERS.map((b, i) => {
+    this.buildBumpers();
+    this.buildScenery();
+  }
+
+  buildBumpers() {
+    const s = this.scene;
+    this.bumperMeshes = this.bumpers.map((b, i) => {
       const g = new THREE.Group();
       const body = new THREE.Mesh(sharedGeo('bumper', () => new THREE.CylinderGeometry(1, 1.05, 1, 24)), toon(COLORS.icing));
       body.scale.set(b.r, 1, b.r);
@@ -170,7 +234,11 @@ export class PaintScene extends MiniGame {
       return { g, squish: 0 };
     });
 
-    // Scenery around the arena.
+  }
+
+  /** Scenery around the arena. */
+  buildScenery() {
+    const s = this.scene;
     const ground = new THREE.Mesh(new THREE.CircleGeometry(80, 40), toon(COLORS.grass));
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = -1.2;
@@ -199,6 +267,7 @@ export class PaintScene extends MiniGame {
   }
 
   buildPaint() {
+    this.tiles ??= FLOORS[0].tiles;
     this.data = new Uint8Array(GW * GH * 4);
     this.owner = new Int8Array(GW * GH).fill(-1);
     this.mask = new Uint8Array(GW * GH);
@@ -208,12 +277,11 @@ export class PaintScene extends MiniGame {
       for (let i = 0; i < GW; i++) {
         const k = j * GW + i;
         const { x, z } = this.cellCenter(i, j);
-        const blocked = BUMPERS.some((b) => Math.hypot(x - b.x, z - b.z) < b.r);
+        const blocked = this.bumpers.some((b) => Math.hypot(x - b.x, z - b.z) < b.r);
         this.mask[k] = blocked ? 0 : 1;
         if (!blocked) paintable++;
         this.shade[k] = 0.96 + Math.random() * 0.04;
-        const light = (Math.floor(i / 6) + Math.floor(j / 6)) % 2 === 0;
-        this.setCell(k, light ? [255, 246, 228] : [248, 234, 210], 1);
+        this.setCell(k, this.tiles[this.lightTile(i, j) ? 0 : 1], 1);
       }
     }
     this.paintable = paintable;
@@ -227,6 +295,7 @@ export class PaintScene extends MiniGame {
     floor.position.y = 0.001;
     floor.receiveShadow = true;
     this.scene.add(floor);
+    this.floorMesh = floor;
   }
 
   cellCenter(i, j) {
@@ -348,7 +417,7 @@ export class PaintScene extends MiniGame {
     let best = null, bestS = -Infinity;
     for (let k = 0; k < 14; k++) {
       const x = (Math.random() - 0.5) * (HW * 2 - 2), z = (Math.random() - 0.5) * (HD * 2 - 2);
-      if (BUMPERS.some((b) => Math.hypot(b.x - x, b.z - z) < b.r + 0.7)) continue;
+      if (this.bumpers.some((b) => Math.hypot(b.x - x, b.z - z) < b.r + 0.7)) continue;
       // Like fresh paint, dislike being near players and crowding other grumbles.
       let s = this.paintAround(x, z) + Math.random() * 4 - Math.hypot(g.x - x, g.z - z) * 0.3;
       for (const e of this.ents) { const d = Math.hypot(e.x - x, e.z - z); if (d < 4) s -= (4 - d) * 2.5; }
@@ -376,14 +445,14 @@ export class PaintScene extends MiniGame {
   }
 
   updateGrumbles(dt) {
-    const playing = this.state === 'play';
-    if (playing && this.grumbles.length && this.joinIndex < JOIN_AT.length && this.timeLeft <= JOIN_AT[this.joinIndex]) {
+    const playing = this.state === 'play' && this.pause <= 0;
+    if (playing && this.grumbles.length && this.joinIndex < (this.cup ? 0 : JOIN_AT.length) && this.timeLeft <= JOIN_AT[this.joinIndex]) {
       this.joinIndex++;
       this.spawnGrumble();
       this.game.ui.toast(t('paint.more'));
     }
     // They speed up as the match goes on.
-    const progress = 1 - this.timeLeft / ROUND_TIME;
+    const progress = 1 - this.timeLeft / (this.cup ? CUP_TIME : ROUND_TIME);
     const speed = this.grumbleSpeed * (1 + 0.35 * progress);
     for (const g of this.grumbles) {
       g.phase += dt;
@@ -422,7 +491,7 @@ export class PaintScene extends MiniGame {
       g.x += g.vx * dt; g.z += g.vz * dt;
       g.x = THREE.MathUtils.clamp(g.x, -HW + GR, HW - GR);
       g.z = THREE.MathUtils.clamp(g.z, -HD + GR, HD - GR);
-      for (const b of BUMPERS) {
+      for (const b of this.bumpers) {
         const bx = g.x - b.x, bz = g.z - b.z, bd = Math.hypot(bx, bz);
         if (bd < b.r + GR && bd > 1e-4) { g.x = b.x + (bx / bd) * (b.r + GR); g.z = b.z + (bz / bd) * (b.r + GR); }
       }
@@ -480,10 +549,11 @@ export class PaintScene extends MiniGame {
   updatePlayers(dt) {
     const audio = this.game.audio;
     for (const e of this.ents) {
-      const inp = this.input(e.p) || { x: 0, y: 0, aPressed: false, bPressed: false };
-      const playing = this.state === 'play';
+      const playing = this.state === 'play' && this.pause <= 0;
+      const inp = (e.p.bot ? playing && this.rivalInput(e, dt, HW, HD) : this.input(e.p)) || { x: 0, y: 0, aPressed: false, bPressed: false };
       e.dashCd -= dt; e.bombCd -= dt; e.stun -= dt;
       e.mega = Math.max(0, e.mega - dt);
+      e.roller = Math.max(0, e.roller - dt);
 
       const ix = playing && e.stun <= 0 ? inp.x : 0;
       const iz = playing && e.stun <= 0 ? -inp.y : 0;
@@ -491,12 +561,13 @@ export class PaintScene extends MiniGame {
         const d = Math.hypot(ix, iz);
         e.dirX = ix / d; e.dirZ = iz / d;
       }
+      const top = e.roller > 0 ? SPEED * 1.6 : SPEED; // the Turbo Roller
       if (e.dashT > 0) {
         e.dashT -= dt;
       } else {
-        const acc = 45 * dt;
-        e.vx += THREE.MathUtils.clamp(ix * SPEED - e.vx, -acc, acc);
-        e.vz += THREE.MathUtils.clamp(iz * SPEED - e.vz, -acc, acc);
+        const acc = (this.cup && FLOORS[this.round].ice ? 13 : 45) * dt; // (slippery on the ice)
+        e.vx += THREE.MathUtils.clamp(ix * top - e.vx, -acc, acc);
+        e.vz += THREE.MathUtils.clamp(iz * top - e.vz, -acc, acc);
       }
       if (playing && inp.aPressed && e.dashCd <= 0) {
         e.dashT = 0.24;
@@ -519,7 +590,7 @@ export class PaintScene extends MiniGame {
       if (e.z < -HD + PR) { e.z = -HD + PR; e.vz = Math.abs(e.vz) * 0.5; }
       if (e.z > HD - PR) { e.z = HD - PR; e.vz = -Math.abs(e.vz) * 0.5; }
 
-      BUMPERS.forEach((b, bi) => {
+      this.bumpers.forEach((b, bi) => {
         const dx = e.x - b.x, dz = e.z - b.z;
         const d = Math.hypot(dx, dz);
         const min = b.r + PR;
@@ -536,7 +607,7 @@ export class PaintScene extends MiniGame {
       });
 
       if (playing) {
-        const r = e.mega > 0 ? 1.5 : e.dashT > 0 ? 1.0 : 0.72;
+        const r = e.mega > 0 ? 1.5 : e.roller > 0 ? 1.15 : e.dashT > 0 ? 1.0 : 0.72;
         this.paintCircle(e.x, e.z, r, e);
       }
 
@@ -598,7 +669,7 @@ export class PaintScene extends MiniGame {
         for (let tries = 0; tries < 20; tries++) {
           x = (Math.random() - 0.5) * (HW * 2 - 4);
           z = (Math.random() - 0.5) * (HD * 2 - 4);
-          if (BUMPERS.every((b) => Math.hypot(b.x - x, b.z - z) > b.r + 1.5)) break;
+          if (this.bumpers.every((b) => Math.hypot(b.x - x, b.z - z) > b.r + 1.5)) break;
         }
         const g = new THREE.Group();
         const can = new THREE.Mesh(sharedGeo('can', () => new THREE.CylinderGeometry(0.45, 0.4, 0.7, 18)), toon(COLORS.icing));
@@ -609,8 +680,10 @@ export class PaintScene extends MiniGame {
         can.castShadow = true;
         g.add(can, top, handle);
         g.position.set(x, 0.5, z);
+        const other = this.cup && this.cupPickup();
+        if (other) { g.clear(); g.add(other.g); }
         this.scene.add(g);
-        this.pickup = { x, z, g };
+        this.pickup = { x, z, g, kind: other ? other.kind : 'mega' };
         this.puffs.burst(g.position, COLORS.gold, { count: 12, size: 0.3 });
       }
       return;
@@ -620,12 +693,13 @@ export class PaintScene extends MiniGame {
     pk.g.position.y = 0.6 + Math.sin(this.time * 4) * 0.15;
     for (const e of this.ents) {
       if (Math.hypot(e.x - pk.x, e.z - pk.z) < 1) {
-        e.mega = 6;
+        if (pk.kind === 'mega') e.mega = 6;
+        else this.takePickup(pk.kind, e);
         this.scene.remove(pk.g);
         this.pickup = null;
         this.pickupTimer = 9 + Math.random() * 4;
         this.game.audio.play('star');
-        this.game.ui.toast(t('paint.mega', { name: e.p.name }));
+        if (pk.kind === 'mega') this.game.ui.toast(t('paint.mega', { name: e.p.name }));
         this.confetti.burst(new THREE.Vector3(e.x, 1, e.z), e.p.color, { count: 20, speed: 6 });
         break;
       }
@@ -638,6 +712,7 @@ export class PaintScene extends MiniGame {
   }
 
   end() {
+    if (this.cup) { for (const e of this.ents) e.ring.visible = false; this.cupResults(); return; }
     const ranked = [...this.ents].sort((a, b) => b.count - a.count);
     const pct = (e) => Math.round((e.count / this.paintable) * 100);
     const winner = ranked[0];
@@ -671,11 +746,16 @@ export class PaintScene extends MiniGame {
       b.g.scale.set(k, 2 - k, k);
     });
     if (this.updateResults(dt)) return;
+    if (this.cup) {
+      this.pause = Math.max(0, this.pause - dt);
+      this.updateFloor(dt, HW, HD);
+      if (this.state === 'play' && this.pause <= 0) this.updateLoops(dt, GW, GH);
+    }
     this.updateGrumbles(dt);
     this.updateBlobs(dt);
     this.updatePickup(dt);
 
-    if (this.state === 'play') {
+    if (this.state === 'play' && this.pause <= 0) {
       this.timeLeft -= dt;
       const sec = Math.ceil(this.timeLeft);
       if (sec <= 5 && sec !== this.lastBeep && sec > 0) { this.lastBeep = sec; this.game.audio.play('beep'); }
@@ -683,6 +763,7 @@ export class PaintScene extends MiniGame {
       if (this.timeLeft <= 0) {
         this.timeLeft = 0;
         this.game.audio.play('go');
+        if (this.roundOver()) return;
         this.end();
         return;
       }
@@ -694,7 +775,7 @@ export class PaintScene extends MiniGame {
       const mud = this.grumbles.length
         ? `<div class="pill"><div class="paint-bars"><div class="paint-bar" style="--c:${MUD_CSS}; height:${Math.min(100, Math.max(8, (this.mudCount / this.paintable) * 300))}%"></div></div><b>${t('paint.mudHud', { n: Math.round((this.mudCount / this.paintable) * 100) })}</b></div>`
         : '';
-      this.game.ui.setTop(`<div class="pill"><span class="big-num">${Math.ceil(this.timeLeft)}</span></div><div class="pill"><div class="paint-bars">${bars}</div></div>${mud}`);
+      this.game.ui.setTop(`${this.cup ? `<div class="pill"><b>${t('pc.hud', { n: this.round + 1 })}</b></div>` : ''}<div class="pill"><span class="big-num">${Math.ceil(this.timeLeft)}</span></div><div class="pill"><div class="paint-bars">${bars}</div></div>${mud}`);
     }
     this.game.ui.bar(this.players, (p) => {
       const e = this.ents.find((x) => x.p === p);
@@ -702,3 +783,5 @@ export class PaintScene extends MiniGame {
     });
   }
 }
+
+Object.assign(PaintScene.prototype, PaintCup);
