@@ -2,18 +2,15 @@ import * as THREE from 'three';
 import { MiniGame } from '../core/minigame.js';
 import { t } from '../core/i18n.js';
 import { Character } from '../core/character.js';
-import { COLORS, PLAYER_COLORS, toon, basic, sharedGeo, faceted } from '../core/palette.js';
-import { skyTexture, seeded } from '../core/world.js';
+import { COLORS, PLAYER_COLORS, toon, basic, sharedGeo } from '../core/palette.js';
 import { esc } from '../core/ui.js';
-import { VotePicker, VOTES } from '../core/vote.js';
+import { Courses, GATES, GATE_R, N } from './space/courses.js';
+import { SpaceCup, EYE_R } from './space/cup.js';
 
 // Star Dash: split-screen space race through ring gates.
 // Flight feel borrowed from Tachyon-style arcade flight: turn rates ease in and out with a
 // little inertia, velocity chases the nose, boost burns a recharging tank, and holding slide
 // keeps your momentum while the nose swings freely.
-const GATES = 14;
-const N = 1200; // course samples
-const GATE_R = 7;
 const SPEED = 30;
 const BOOST = 48;
 const YAW_RATE = 1.7;
@@ -23,34 +20,11 @@ const TURN_RESPONSE = 6;
 const GRIP = 2.6;
 const FINISH_WAIT = 20;
 const LOST_DIST = 55;
-const CONTROL = [
-  [0, 0, -150], [90, 18, -120], [150, -10, -40], [140, 25, 50], [80, 5, 120], [10, -20, 150],
-  [-60, 10, 110], [-80, 35, 40], [-150, 15, 10], [-160, -15, -70], [-100, -25, -130], [-40, 5, -170],
-];
 const ord = (i) => t(`ord.${i}`);
 const _v = new THREE.Vector3();
-const _q = new THREE.Quaternion();
 const UP = new THREE.Vector3(0, 1, 0);
 
-let dotTex = null;
-/** Soft round sprite so point clouds draw as dots instead of squares. */
-function dotTexture() {
-  if (dotTex) return dotTex;
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const g = c.getContext('2d');
-  const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  grd.addColorStop(0, 'rgba(255,255,255,1)');
-  grd.addColorStop(0.5, 'rgba(255,255,255,0.9)');
-  grd.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = grd;
-  g.fillRect(0, 0, 64, 64);
-  dotTex = new THREE.CanvasTexture(c);
-  dotTex.userData.shared = true;
-  return dotTex;
-}
-
-function makeRocket(p) {
+function makeRocket(p, pilot) {
   const g = new THREE.Group(); // orients with the ship
   const body = new THREE.Group(); // banks inside it
   g.add(body);
@@ -70,8 +44,7 @@ function makeRocket(p) {
   // Glass dome with the player's bean inside.
   const dome = new THREE.Mesh(sharedGeo('rkDome', () => new THREE.SphereGeometry(0.6, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2)), toon(0xbfe9ff, { transparent: true, opacity: 0.45 }));
   dome.position.set(0, 0.55, 0.3);
-  const pilot = new Character(p.color, { hat: p.hat });
-  pilot.group.scale.setScalar(0.42);
+  pilot.group.scale.setScalar(p.bot ? 0.75 : 0.42);
   pilot.group.position.set(0, 0.3, 0.3);
   body.add(pilot.group, dome);
   const flame = new THREE.Mesh(sharedGeo('rkFlame', () => new THREE.ConeGeometry(0.45, 1.6, 12)), basic(0xffc93c, { transparent: true, opacity: 0.85 }));
@@ -91,154 +64,41 @@ export class SpaceScene extends MiniGame {
   constructor(game, opts) {
     super(game, opts);
     this.holdButtons = ['a', 'b']; // hold to toggle ("Help me play", input.js): boost and slide
-    this.scene.background = skyTexture('#1d1450', '#5b3d9e');
     const hemi = new THREE.HemisphereLight(0xe8e0ff, 0x6a4fb0, 1.6);
     const sun = new THREE.DirectionalLight(0xfff2dd, 2.0);
     sun.position.set(-60, 100, 40);
     this.scene.add(hemi, sun);
 
-    this.buildCourse();
-    this.buildSpace();
-    this.finishOrder = [];
-    this.finishTimer = null;
-    this.raceTime = 0;
+    this.shots = [];
+    this.laps = opts.laps || 2;
+    this.choice = 'cup';
+    this.list = [0, 1, 2];
+    this.leg = 0;
+    this.loadTrack(0);
     this.ships = this.players.map((p, i) => this.makeShip(p, i));
+    if (!this.campaign) this.addRivals();
+    this.lineUp();
     this.overview = new THREE.PerspectiveCamera(55, 1, 1, 2000);
     this.overview.position.set(0, 330, 120);
     this.overview.lookAt(0, 0, 0);
     game.audio.playMusic('space');
-    this.laps = opts.laps || 3;
-    if (opts.laps) {
-      this.intro(t('game.space'), t('space.intro'));
-    } else {
-      this.state = 'vote';
-      this.picker = new VotePicker(this, {
-        title: () => t('game.space'),
-        vote: VOTES.laps(3),
-        onDone: (n) => { this.picker = null; this.laps = n; this.intro(t('game.space'), t('space.intro')); },
-      });
-    }
+    const go = () => this.intro(t('game.space'), t(this.campaign ? 'space.intro' : 'sc.intro'));
+    if (this.campaign || opts.track !== undefined) { if (!this.campaign) this.setCup(opts.track); go(); } else this.voteTrack(go);
   }
 
   retryOptions() {
-    return { key: this.key, laps: this.laps };
+    return { key: this.key, laps: this.laps, ...(this.campaign ? {} : { track: this.choice }) };
   }
 
   onLanguage() {
     this.picker?.render();
   }
 
-  // ---------- course ----------
-
-  buildCourse() {
-    const curve = new THREE.CatmullRomCurve3(CONTROL.map(([x, y, z]) => new THREE.Vector3(x, y, z)), true, 'centripetal');
-    this.pts = curve.getSpacedPoints(N).slice(0, N);
-    this.tan = this.pts.map((p, i) => this.pts[(i + 1) % N].clone().sub(p).normalize());
-
-    // A dotted trail of little lights along the course so it is easy to follow.
-    const dots = [];
-    for (let i = 0; i < N; i += 6) dots.push(this.pts[i].x, this.pts[i].y, this.pts[i].z);
-    const dg = new THREE.BufferGeometry();
-    dg.setAttribute('position', new THREE.Float32BufferAttribute(dots, 3));
-    this.scene.add(new THREE.Points(dg, new THREE.PointsMaterial({ color: 0xfff3b0, size: 0.9, map: dotTexture(), transparent: true, opacity: 0.8, depthWrite: false })));
-
-    this.gates = [];
-    const ringGeo = new THREE.TorusGeometry(GATE_R, 0.8, 12, 44);
-    for (let i = 0; i < GATES; i++) {
-      const idx = Math.round((i / GATES) * N) % N;
-      const pos = this.pts[idx], tan = this.tan[idx];
-      const color = i === 0 ? COLORS.white : PLAYER_COLORS[i % 6].hex;
-      const ring = new THREE.Mesh(ringGeo, toon(color, { emissive: 0x222222 }));
-      ring.position.copy(pos);
-      ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), tan);
-      this.scene.add(ring);
-      // Bulbs around the ring.
-      for (let k = 0; k < 8; k++) {
-        const a = (k / 8) * Math.PI * 2;
-        const bulb = new THREE.Mesh(sharedGeo('gateBulb', () => new THREE.SphereGeometry(0.45, 10, 8)), basic(0xfff3b0));
-        bulb.position.set(Math.cos(a) * GATE_R, Math.sin(a) * GATE_R, 0);
-        ring.add(bulb);
-      }
-      if (i === 0) {
-        // Checkered start banner.
-        const c = document.createElement('canvas');
-        c.width = 256; c.height = 32;
-        const g2 = c.getContext('2d');
-        for (let x = 0; x < 16; x++) for (let y = 0; y < 2; y++) { g2.fillStyle = (x + y) % 2 ? '#2b2340' : '#ffffff'; g2.fillRect(x * 16, y * 16, 16, 16); }
-        const tex = new THREE.CanvasTexture(c);
-        tex.colorSpace = THREE.SRGBColorSpace;
-        const banner = new THREE.Mesh(new THREE.PlaneGeometry(GATE_R * 2, 1.6), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
-        banner.position.y = GATE_R + 1.6;
-        ring.add(banner);
-      }
-      this.gates.push({ i, idx, pos, tan, ring });
-    }
-  }
-
-  buildSpace() {
-    const rand = seeded(17);
-    // Stars.
-    const star = [];
-    for (let i = 0; i < 1800; i++) {
-      const v = new THREE.Vector3(rand() - 0.5, rand() - 0.5, rand() - 0.5).normalize().multiplyScalar(700 + rand() * 200);
-      star.push(v.x, v.y, v.z);
-    }
-    const sg = new THREE.BufferGeometry();
-    sg.setAttribute('position', new THREE.Float32BufferAttribute(star, 3));
-    this.scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 3, sizeAttenuation: false, map: dotTexture(), transparent: true, depthWrite: false })));
-
-    // Candy planets far away.
-    const planets = [
-      { pos: [-320, 60, -420], r: 90, color: 0xff9fd0, ring: 0xffe47a },
-      { pos: [420, -40, 120], r: 70, color: 0x8fd8ff, ring: null },
-      { pos: [60, 260, 380], r: 55, color: 0xffc93c, ring: 0xff7eb6 },
-      { pos: [-380, -160, 300], r: 40, color: 0x9ff0c8, ring: null },
-    ];
-    for (const pl of planets) {
-      const m = new THREE.Mesh(new THREE.SphereGeometry(pl.r, 40, 28), toon(pl.color));
-      m.position.set(...pl.pos);
-      this.scene.add(m);
-      if (pl.ring) {
-        const mat = new THREE.MeshToonMaterial({ color: pl.ring, gradientMap: toon(0xffffff).gradientMap, side: THREE.DoubleSide, transparent: true, opacity: 0.8 });
-        const r = new THREE.Mesh(new THREE.RingGeometry(pl.r * 1.3, pl.r * 1.8, 64), mat);
-        r.position.copy(m.position);
-        r.rotation.set(1.2, 0.3, 0);
-        this.scene.add(r);
-      }
-    }
-
-    // Asteroids: big ones line the course, small ones drift in the lane to dodge.
-    this.rocks = [];
-    const rockMats = [toon(0xbdb8cf, { flat: true }), toon(0x9a94b2, { flat: true }), toon(0xd8c3a5, { flat: true })];
-    const geo = sharedGeo('asteroid', () => faceted(new THREE.IcosahedronGeometry(1, 1)));
-    const place = (idx, offset, r) => {
-      const tan = this.tan[idx];
-      const side = new THREE.Vector3().crossVectors(tan, UP).normalize();
-      const up = new THREE.Vector3().crossVectors(side, tan).normalize();
-      const a = rand() * Math.PI * 2;
-      const pos = this.pts[idx].clone().addScaledVector(side, Math.cos(a) * offset).addScaledVector(up, Math.sin(a) * offset);
-      if (this.gates.some((gt) => gt.pos.distanceTo(pos) < GATE_R + r + 4)) return;
-      const m = new THREE.Mesh(geo, rockMats[Math.floor(rand() * 3)]);
-      m.position.copy(pos);
-      m.scale.set(r, r * (0.7 + rand() * 0.4), r * (0.8 + rand() * 0.3));
-      m.rotation.set(rand() * 6, rand() * 6, rand() * 6);
-      this.scene.add(m);
-      this.rocks.push({ m, pos, r: r * 0.85, spin: new THREE.Vector3(rand() - 0.5, rand() - 0.5, rand() - 0.5).multiplyScalar(0.6) });
-    };
-    for (let i = 0; i < 90; i++) place(Math.floor(rand() * N), 16 + rand() * 22, 3 + rand() * 5);
-    for (let i = 0; i < 26; i++) place(Math.floor(rand() * N), 2 + rand() * 6, 1.2 + rand() * 1.3);
-  }
-
-  makeShip(p, i) {
-    const rk = makeRocket(p);
+  makeShip(p, i, pilot = new Character(p.color, { hat: p.hat })) {
+    const rk = makeRocket(p, pilot);
     this.scene.add(rk.g);
-    const row = Math.floor(i / 3), col = (i % 3) - 1;
-    const idx = (N - 25 - row * 12) % N;
-    const tan = this.tan[idx];
-    const side = new THREE.Vector3().crossVectors(tan, UP).normalize();
-    const pos = this.pts[idx].clone().addScaledVector(side, col * 4).addScaledVector(UP, row ? 2 : 0);
-    const yaw = Math.atan2(tan.x, tan.z);
-    const pitch = Math.asin(THREE.MathUtils.clamp(tan.y, -1, 1));
+    const s = { p, ...rk, cam: null, hud: null, hudCache: '', points: 0, places: [], pos: new THREE.Vector3(), vel: new THREE.Vector3(), camPos: new THREE.Vector3(), camLook: new THREE.Vector3() }; // (lineUp sets the rest)
+    if (p.bot) return s;
     const cam = new THREE.PerspectiveCamera(66, 1, 0.3, 2500);
     cam.layers.enable(1 + i);
     // Guide arrow toward the next gate; only this player's camera sees it.
@@ -251,18 +111,30 @@ export class SpaceScene extends MiniGame {
     arrow.add(shaft, head);
     arrow.traverse((o) => o.layers.set(1 + i));
     this.scene.add(arrow);
-    const hud = this.game.ui.label('kart-hud');
-    hud.style.setProperty('--c', p.css);
-    const s = {
-      p, ...rk, cam, arrow, hud, hudCache: '',
-      pos, vel: new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)).multiplyScalar(0), yaw, pitch,
-      yawRate: 0, pitchRate: 0, bank: 0, energy: 1, boostLocked: false, boosting: false, sliding: false,
-      next: 0, gatesPassed: 0, lap: 0, finished: false, finishTime: 0, place: i,
-      idx, lostT: 0, bubbleT: 0, bumpCd: 0, flash: 0,
-      camPos: new THREE.Vector3(), camLook: new THREE.Vector3(),
-    };
-    this.snapCamera(s);
+    Object.assign(s, { cam, arrow, hud: this.game.ui.label('kart-hud') });
+    s.hud.style.setProperty('--c', p.css);
     return s;
+  }
+
+  /** Everybody behind the first ring. */
+  lineUp() {
+    this.gridOrder().forEach((s, i) => {
+      const row = Math.floor(i / 3), idx = (N - 25 - row * 12) % N, tan = this.tan[idx];
+      this.beside(idx, ((i % 3) - 1) * 4, row ? 2 : 0, s.pos);
+      s.vel.set(0, 0, 0);
+      Object.assign(s, {
+        yaw: Math.atan2(tan.x, tan.z), pitch: Math.asin(THREE.MathUtils.clamp(tan.y, -1, 1)), yawRate: 0, pitchRate: 0, bank: 0, energy: 1, boostLocked: false, boosting: false, sliding: false,
+        next: 0, gatesPassed: 0, lap: 0, finished: false, finishTime: 0, place: i, idx, lostT: 0, bubbleT: 0, bumpCd: 0, flash: 0, stunT: 0, safeT: 0, shotCd: 0, streamT: 0, slingT: 0, eyeT: 0, ai: null, hudCache: '',
+      });
+      s.bubble.visible = false;
+      if (s.cam) this.snapCamera(s);
+    });
+    for (const q of this.shots) this.scene.remove(q.m);
+    this.shots = [];
+    this.finishOrder = [];
+    this.finishTimer = null;
+    this.raceTime = 0;
+    if (!this.campaign) this.drawMap();
   }
 
   forward(s, out = new THREE.Vector3()) {
@@ -296,11 +168,13 @@ export class SpaceScene extends MiniGame {
 
   updateShip(s, dt) {
     const racing = this.state === 'play' && !s.finished;
-    const d = this.input(s.p) || { x: 0, y: 0, a: false, b: false };
+    const d = (s.p.bot ? racing && this.rivalInput(s, dt) : this.input(s.p)) || { x: 0, y: 0, a: false, b: false };
     let sx = racing ? d.x : 0, sy = racing ? d.y : 0;
-    const wantBoost = racing && d.a;
+    if (s.stunT > 0) sx = sy = 0;
+    const wantBoost = racing && d.a && s.stunT <= 0;
     const slide = racing && d.b;
-    s.bumpCd -= dt; s.flash -= dt;
+    s.bumpCd -= dt; s.flash -= dt; s.stunT -= dt; s.safeT -= dt; s.shotCd -= dt; s.eyeT -= dt;
+    if (this.extra && racing && s.bubbleT <= 0 && (s.p.bot ? d.c : d.cPressed)) this.fire(s);
 
     if (s.bubbleT > 0) {
       // Floating back to the last gate in a bubble.
@@ -312,7 +186,7 @@ export class SpaceScene extends MiniGame {
         s.bubble.visible = false;
         const f = this.forward(s);
         s.vel.copy(f).multiplyScalar(SPEED * 0.6);
-        this.game.audio.play('pop');
+        if (!s.p.bot) this.game.audio.play('pop');
       }
       sx = sy = 0;
     }
@@ -335,8 +209,8 @@ export class SpaceScene extends MiniGame {
     s.energy = THREE.MathUtils.clamp(s.energy + (s.boosting ? -0.32 : 0.14) * dt, 0, 1);
     s.sliding = slide;
 
-    // Players behind get a little extra top speed.
-    const catchUp = 1 + Math.min(0.12, s.place * 0.03);
+    // Players behind get a little extra top speed (rivals do not); streams and the black hole give more.
+    const catchUp = (s.p.bot ? 0.85 + s.skill * 0.15 : 1 + Math.min(0.12, s.place * (this.campaign ? 0.03 : 0.01))) * (this.extra && racing ? this.courseForces(s, dt) : 1) * (s.eyeT > 0 ? 1.3 : 1) * (s.stunT > 0 ? 0.5 : 1);
     const f = this.forward(s, _v);
     if (s.bubbleT <= 0) {
       if (slide) {
@@ -356,6 +230,7 @@ export class SpaceScene extends MiniGame {
 
     // Asteroids bounce you off gently.
     for (const r of this.rocks) {
+      if (r.dead > 0) continue;
       const dd = s.pos.distanceTo(r.pos);
       const min = r.r + 1.1;
       if (dd < min) {
@@ -366,7 +241,7 @@ export class SpaceScene extends MiniGame {
         s.vel.multiplyScalar(0.7);
         if (s.bumpCd <= 0) {
           s.bumpCd = 0.4;
-          this.game.audio.play('bump');
+          if (!s.p.bot) this.game.audio.play('bump');
           this.puffs.burst(s.pos.clone().addScaledVector(n, -1), 0xd8d0ff, { count: 10, size: 0.6, life: 0.5 });
         }
       }
@@ -379,7 +254,7 @@ export class SpaceScene extends MiniGame {
       const after = s.pos.clone().sub(g.pos).dot(g.tan);
       if (before < 0 && after >= 0) {
         const dist = s.pos.distanceTo(g.pos);
-        if (dist < GATE_R * 2.2) this.passGate(s, g, dist < GATE_R + 0.6);
+        if (dist < GATE_R * 2.2) this.passGate(s, g, dist < GATE_R + 0.6, this.extra && dist < EYE_R);
       }
     }
 
@@ -395,13 +270,14 @@ export class SpaceScene extends MiniGame {
     s.bank += (THREE.MathUtils.clamp(s.yawRate * 0.55, -0.8, 0.8) * (slide ? 1.4 : 1) - s.bank) * Math.min(1, dt * 6);
     s.g.position.copy(s.pos);
     s.g.rotation.set(-s.pitch, s.yaw, 0, 'YXZ');
-    s.body.rotation.z = -s.bank;
+    s.body.rotation.z = -s.bank + (s.stunT > 0 ? this.time * 14 : 0);
     const fl = (s.boosting ? 1.9 : 1) * (0.85 + Math.random() * 0.3) * (s.sliding ? 0.5 : 1);
     s.flame.scale.set(1, fl, 1);
     s.flame.position.z = -1.8 - 0.8 * fl;
     s.flame.material = basic(s.boosting ? 0x7dffcf : 0xffc93c, { transparent: true, opacity: 0.85 });
     s.pilot.update(dt, {});
 
+    if (!s.cam) return;
     // Arrow to the next gate, floating above the ship.
     const tg = this.gates[s.next % GATES].pos;
     s.arrow.position.copy(s.pos).addScaledVector(UP, 2.4);
@@ -413,27 +289,32 @@ export class SpaceScene extends MiniGame {
     const back = s.sliding ? s.vel.clone().normalize().lerp(camF, 0.5).normalize() : camF;
     const wantPos = s.pos.clone().addScaledVector(back, -10 - (s.boosting ? 2 : 0)).addScaledVector(UP, 3.2);
     const wantLook = s.pos.clone().addScaledVector(camF, 12);
-    s.camPos.lerp(wantPos, Math.min(1, dt * 5));
+    s.camPos.lerp(wantPos, Math.min(1, dt * (this.extra ? 9 : 5)));
     s.camLook.lerp(wantLook, Math.min(1, dt * 8));
     s.cam.position.copy(s.camPos);
     s.cam.lookAt(s.camLook);
-    s.cam.fov += ((s.boosting ? 76 : 66) - s.cam.fov) * Math.min(1, dt * 4);
+    s.cam.fov += ((s.boosting || s.streamT > 0 || s.eyeT > 0 ? 76 : 66) - s.cam.fov) * Math.min(1, dt * 4);
   }
 
-  passGate(s, g, clean) {
+  passGate(s, g, clean, eye) {
     s.gatesPassed++;
     s.next = (s.next + 1) % GATES;
+    if (eye) { // right through the middle: a full tank and a push
+      s.energy = 1;
+      s.eyeT = 0.8;
+      if (!s.p.bot) { this.tell(s, 'sc.bull'); this.game.audio.play('star'); }
+    }
     if (clean) {
       s.energy = Math.min(1, s.energy + 0.25);
-      this.game.audio.play('coin');
+      if (!s.p.bot) this.game.audio.play('coin');
       this.confetti.burst(g.pos.clone(), 0, { count: 16, speed: 6, colors: [s.p.color, COLORS.gold], life: 0.8 });
-    } else {
+    } else if (!s.p.bot) {
       this.game.audio.play('select');
     }
     if (g.i === 0 && s.gatesPassed > 1) {
       s.lap++;
       if (s.lap >= this.laps) this.finishShip(s);
-      else this.game.audio.play('star');
+      else if (!s.p.bot) this.game.audio.play('star');
     }
   }
 
@@ -441,9 +322,9 @@ export class SpaceScene extends MiniGame {
     s.finished = true;
     s.finishTime = this.raceTime;
     this.finishOrder.push(s);
-    this.game.audio.play('fanfare');
+    this.game.audio.play(s.p.bot ? 'beep' : 'fanfare');
     this.confetti.burst(s.pos.clone(), 0, { count: 60, speed: 9, colors: PLAYER_COLORS.map((c) => c.hex) });
-    if (this.finishTimer === null) this.finishTimer = FINISH_WAIT;
+    if (this.finishTimer === null && !s.p.bot) this.finishTimer = FINISH_WAIT;
   }
 
   rescue(s) {
@@ -456,7 +337,7 @@ export class SpaceScene extends MiniGame {
     s.yaw = Math.atan2(dir.x, dir.z);
     s.pitch = THREE.MathUtils.clamp(Math.asin(dir.y), -MAX_PITCH, MAX_PITCH);
     s.yawRate = s.pitchRate = 0;
-    this.game.audio.play('trap');
+    if (!s.p.bot) this.game.audio.play('trap');
   }
 
   separate() {
@@ -469,7 +350,7 @@ export class SpaceScene extends MiniGame {
           const push = (2.6 - dd) / 2;
           a.pos.addScaledVector(n, -push);
           b.pos.addScaledVector(n, push);
-          if (a.bumpCd <= 0) { this.game.audio.play('bump'); a.bumpCd = b.bumpCd = 0.4; }
+          if (a.bumpCd <= 0) { if (!a.p.bot || !b.p.bot) this.game.audio.play('bump'); a.bumpCd = b.bumpCd = 0.4; }
         }
       }
     }
@@ -489,7 +370,7 @@ export class SpaceScene extends MiniGame {
 
   layout() {
     const W = window.innerWidth, H = window.innerHeight;
-    const n = this.ships.length;
+    const n = this.players.length;
     const cols = n <= 2 ? 1 : n <= 4 ? 2 : 3;
     const rows = n === 1 ? 1 : 2;
     const cells = [];
@@ -507,7 +388,7 @@ export class SpaceScene extends MiniGame {
     const cells = this.layout();
     renderer.setScissorTest(true);
     cells.forEach((cell, i) => {
-      const s = this.ships[i];
+      const s = i < this.players.length ? this.ships[i] : null; // (the players come first)
       const cam = s ? s.cam : this.overview;
       cam.aspect = cell.w / cell.h;
       cam.updateProjectionMatrix();
@@ -522,10 +403,11 @@ export class SpaceScene extends MiniGame {
   updateHud() {
     const cells = this.layout();
     this.ships.forEach((s, i) => {
+      if (!s.hud) return;
       const c = cells[i];
       const lap = Math.min(this.laps, s.lap + 1);
       const tank = `<div class="space-tank ${s.boostLocked ? 'locked' : ''} ${s.flash > 0 ? 'flash' : ''}"><span style="width:${Math.round(s.energy * 100)}%"></span></div>`;
-      const status = s.finished ? `<div class="kart-done">${t('kart.finished', { ord: ord(this.finishOrder.indexOf(s)) })}</div>` : '';
+      const status = s.finished ? `<div class="kart-done">${t('kart.finished', { ord: ord(this.finishOrder.indexOf(s)) })}</div>` : s.msg && this.time < s.msgT ? `<div class="kart-msg">${t(s.msg)}</div>` : '';
       const gate = `<div class="space-gate">${t('space.gate', { a: s.next + 1, b: GATES })}</div>`;
       const html = `<div class="kart-place">${ord(s.place)}</div><div class="kart-lap">${esc(s.p.name)} · ${t('kart.lap', { a: lap, b: this.laps })}</div>${s.finished ? '' : gate}${tank}${status}`;
       if (html !== s.hudCache) { s.hud.innerHTML = html; s.hudCache = html; }
@@ -544,7 +426,9 @@ export class SpaceScene extends MiniGame {
     if (this.state === 'results') return;
     this.updatePlaces();
     const ranked = [...this.ships].sort((a, b) => a.place - b.place);
-    for (const s of this.ships) s.hud.style.display = 'none';
+    if (!this.campaign && this.raceOver(ranked)) return;
+    for (const s of this.ships) if (s.hud) s.hud.style.display = 'none';
+    if (!this.campaign) { this.finish(this.cupResult()); return; }
     this.finish({
       title: this.ships.length === 1 ? t('space.solo') : t('kart.winsRace', { name: ranked[0].p.name }),
       subtitle: t('space.sub', { n: this.laps, g: GATES }),
@@ -559,21 +443,26 @@ export class SpaceScene extends MiniGame {
   update(dt) {
     if (this.state === 'vote') this.picker?.update(dt);
     if (this.state === 'play') this.raceTime += dt;
+    this.updateCourse(dt);
     for (const s of this.ships) this.updateShip(s, dt);
     this.separate();
-    for (const r of this.rocks) { r.m.rotation.x += r.spin.x * dt; r.m.rotation.y += r.spin.y * dt; }
+    if (this.extra) this.updateShots(dt);
+    this.updateMap();
     for (const g of this.gates) {
-      const isNext = this.ships.some((s) => !s.finished && s.next % GATES === g.i);
+      const isNext = this.ships.some((s) => !s.p.bot && !s.finished && s.next % GATES === g.i);
       g.ring.scale.setScalar(isNext ? 1 + Math.sin(this.time * 5) * 0.04 : 1);
     }
     if (this.updateResults(dt)) return;
     this.updatePlaces();
     this.updateHud();
+    if (!this.campaign && this.finishTimer === null) this.game.ui.setTop(this.list.length > 1 && this.state === 'play' ? `<div class="pill"><b>${t('kc.race', { n: Math.min(3, this.leg + 1) })}</b></div>` : '');
     if (this.finishTimer !== null && this.state === 'play') {
       this.finishTimer -= dt;
-      const left = this.ships.filter((s) => !s.finished).length;
+      const left = this.ships.filter((s) => !s.finished && !s.p.bot).length;
       if (left === 0 || this.finishTimer <= 0) { this.end(); return; }
       this.game.ui.setTop(left ? `<div class="pill">${t('kart.closes')} <b>${Math.ceil(this.finishTimer)}</b></div>` : '');
     }
   }
 }
+
+Object.assign(SpaceScene.prototype, Courses, SpaceCup);

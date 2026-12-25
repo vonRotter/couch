@@ -1,50 +1,30 @@
 import * as THREE from 'three';
 import { COLORS, PLAYER_COLORS, toon, sharedGeo } from '../../core/palette.js';
 import { addStrings, t } from '../../core/i18n.js';
+import { makeRaceCup, RIVAL_SKILL } from '../../core/racecup.js';
 import { makeGrumble } from '../../core/critters.js';
-import { VotePicker } from '../../core/vote.js';
-import { N, HW, TRACKS } from './tracks.js';
+import { N, HW } from './tracks.js';
 
 // Kart Party's cup: a vote (three tracks, or one of them), grumbles in the empty places on the grid who drive by the
 // same rules as the players, the map, and the points: 10, 7, 5, 3, 2, 1.
 
 addStrings({
   en: {
-    'kc.what': 'What do you race?', 'kc.cup': 'The whole cup', 'kc.track.0': 'Party Park', 'kc.track.1': 'Red Canyon', 'kc.track.2': 'Starlight Road',
-    'kc.race': 'Race {n}/3', 'kc.after': 'After {n} of 3', 'kc.win': '{name} wins the Kart Cup!', 'kc.sub': 'Points: 10, 7, 5, 3, 2, and 1', 'kc.pts': '{n} points', 'kc.places': 'Places: {a}',
+    'kc.win': '{name} wins the Kart Cup!', 'kc.track.0': 'Party Park', 'kc.track.1': 'Red Canyon', 'kc.track.2': 'Starlight Road',
     'kc.start': 'Zoom start!', 'kc.trick': 'Trick!', 'kc.fell': 'Oops! Back on the road', 'kc.blocked': 'Blocked!',
     'kart.item.shield': 'Shield', 'kart.item.horn': 'Honk',
-    'kc.r0': 'Rusty', 'kc.r1': 'Pip', 'kc.r2': 'Mog', 'kc.r3': 'Dot', 'kc.r4': 'Biscuit',
   },
   no: {
-    'kc.what': 'Hva skal dere kjøre?', 'kc.cup': 'Hele cupen', 'kc.track.0': 'Festparken', 'kc.track.1': 'Røde kløft', 'kc.track.2': 'Stjerneveien',
-    'kc.race': 'Løp {n}/3', 'kc.after': 'Etter {n} av 3', 'kc.win': '{name} vinner gokartcupen!', 'kc.sub': 'Poeng: 10, 7, 5, 3, 2 og 1', 'kc.pts': '{n} poeng', 'kc.places': 'Plasser: {a}',
+    'kc.win': '{name} vinner gokartcupen!', 'kc.track.0': 'Festparken', 'kc.track.1': 'Røde kløft', 'kc.track.2': 'Stjerneveien',
     'kc.start': 'Turbostart!', 'kc.trick': 'Triks!', 'kc.fell': 'Oi! Tilbake på veien', 'kc.blocked': 'Blokkert!',
     'kart.item.shield': 'Skjold', 'kart.item.horn': 'Tut',
-    'kc.r0': 'Rusten', 'kc.r1': 'Pip', 'kc.r2': 'Mons', 'kc.r3': 'Prikk', 'kc.r4': 'Kjeks',
   },
 });
 
-const POINTS = [10, 7, 5, 3, 2, 1];
-const SKILL = [0.92, 0.7, 0.5, 0.3, 0.12];
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export const KartCup = {
-  voteTrack(go) {
-    this.state = 'vote';
-    this.picker = new VotePicker(this, {
-      title: () => t('game.kart'),
-      vote: { question: () => t('kc.what'), def: 'cup', options: [{ value: 'cup', label: () => t('kc.cup') }, ...TRACKS.map((_, i) => ({ value: i, label: () => t(`kc.track.${i}`) }))] },
-      onDone: (v) => { this.picker = null; this.state = 'intro'; this.setCup(v); go(); },
-    });
-  },
-
-  setCup(v) {
-    this.choice = v;
-    this.list = v === 'cup' ? [0, 1, 2] : [v];
-    this.leg = 0;
-    if (this.list[0] !== this.trackNo) { this.loadTrack(this.list[0]); this.lineUp(); }
-  },
+  ...makeRaceCup({ list: 'karts', game: 'game.kart', course: 'kc.track', win: 'kc.win' }),
 
   /** The grid always has six karts, as long as there are fewer players than that. */
   addRivals() {
@@ -54,15 +34,14 @@ export const KartCup = {
       cap.position.y = 0.62; stripe.position.y = 1.08;
       g.add(cap, stripe);
       const k = this.makeKart({ bot: true, color: c.hex, css: c.css, colorIndex: c.i, name: t(`kc.r${n}`) }, this.karts.length, { group: g, update() {} });
-      k.skill = SKILL[n];
+      k.skill = RIVAL_SKILL[n];
       this.karts.push(k);
     });
   },
 
   /** Everybody on the grid: whoever has most points starts at the back. */
   lineUp() {
-    const order = [...this.karts].sort((a, b) => a.points - b.points || (a.p.bot ? 1 : 0) - (b.p.bot ? 1 : 0));
-    order.forEach((k, i) => {
+    this.gridOrder().forEach((k, i) => {
       const row = Math.floor(i / 2), idx = (N - 8 - row * 7) % N, p = this.pts[idx].clone().addScaledVector(this.side[idx], (i % 2 ? 1 : -1) * 2.8), heading = Math.atan2(this.tan[idx].x, this.tan[idx].z);
       Object.assign(k, {
         x: p.x, z: p.z, abs: p.y, y: 0, vy: 0, heading, camH: heading, speed: 0, idx, safeIdx: idx, lap: 0, halfway: true, finished: false, finishTime: 0, place: i, item: null, rollT: 0, boostT: 0, spinT: 0,
@@ -78,59 +57,7 @@ export const KartCup = {
     this.drawMap();
   },
 
-  /** Points after a race. True if the cup goes on to the next track. */
-  raceOver(ranked) {
-    ranked.forEach((k, i) => { k.points += POINTS[i] || 0; k.places.push(i + 1); });
-    this.leg++;
-    if (this.leg >= this.list.length) return false;
-    this.state = 'between';
-    const order = [...this.karts].sort((a, b) => b.points - a.points);
-    this.game.ui.banner(t('kc.after', { n: this.leg }), order.map((k) => `${k.p.name} ${k.points}`).join(' · '), 2800);
-    this.game.audio.play('fanfare');
-    this.later(3.2, () => {
-      if (this.state !== 'between') return;
-      this.game.ui.wipe(() => {
-        if (this.state !== 'between' || this.game.current !== this) return;
-        this.loadTrack(this.list[this.leg]);
-        this.lineUp();
-        this.game.ui.banner(t('kc.race', { n: this.leg + 1 }), t(`kc.track.${this.trackNo}`), 1600);
-        this.later(2, async () => { await this.game.ui.countdown(this.game.audio, 500); if (this.game.current === this && this.state === 'between') this.state = 'play'; });
-      });
-    });
-    return true;
-  },
-
-  cupResult() {
-    const ranked = [...this.karts].sort((a, b) => b.points - a.points || a.place - b.place), top = ranked[0], whole = this.list.length > 1;
-    return {
-      title: t(whole ? 'kc.win' : 'kart.winsRace', { name: top.p.name }),
-      subtitle: whole ? t('kc.sub') : t(`kc.track.${this.trackNo}`),
-      rows: ranked.map((k, i) => ({
-        css: k.p.css, name: k.p.name, crown: i === 0, value: whole ? t('kc.pts', { n: k.points }) : t(`ord.${i}`),
-        detail: whole ? t('kc.places', { a: k.places.join(', ') }) : k.finished ? `${k.finishTime.toFixed(1)} s` : t('kart.lapShort', { n: Math.max(1, Math.min(this.laps, k.lap)) }),
-      })),
-      stars: top.p.bot ? 2 : whole ? 5 : 3,
-    };
-  },
-
-  // ---------- the map ----------
-
-  drawMap() {
-    this.map ??= this.game.ui.label('kart-map');
-    const xs = this.pts.map((p) => p.x), zs = this.pts.map((p) => p.z), x0 = Math.min(...xs) - 12, z0 = Math.min(...zs) - 12, w = Math.max(...xs) + 12 - x0, h = Math.max(...zs) + 12 - z0;
-    const d = this.pts.filter((_, i) => i % 9 === 0).map((p, i) => `${i ? 'L' : 'M'}${(p.x - x0).toFixed(0)} ${(p.z - z0).toFixed(0)}`).join('') + 'Z', a = this.pts[0], s = this.side[0];
-    this.map.innerHTML = `<svg viewBox="0 0 ${w.toFixed(0)} ${h.toFixed(0)}"><path d="${d}" fill="none" stroke="#2b2640" stroke-width="13" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round"/><path d="M${a.x - x0 - s.x * 9} ${a.z - z0 - s.z * 9}L${a.x - x0 + s.x * 9} ${a.z - z0 + s.z * 9}" stroke="#ff5d73" stroke-width="5"/>${[...this.karts].reverse().map((k) => `<circle r="${k.p.bot ? 6.5 : 9}" fill="${k.p.css}" stroke="#2b2640" stroke-width="2.5"/>`).join('')}</svg>`;
-    this.mapDots = [...this.map.querySelectorAll('circle')].reverse();
-    this.mapAt = { x0, z0 };
-  },
-
-  updateMap() {
-    const n = this.players.length, H = window.innerHeight, size = Math.min(H * 0.24, 230);
-    this.karts.forEach((k, i) => this.mapDots[i]?.setAttribute('transform', `translate(${(k.x - this.mapAt.x0).toFixed(1)} ${(k.z - this.mapAt.z0).toFixed(1)})`));
-    this.map.style.width = this.map.style.height = `${size}px`;
-    this.map.style.transform = n === 1 ? `translate(${window.innerWidth - size - 12}px, ${H - size - 12}px)` : `translate(${n === 2 ? window.innerWidth - size - 150 : window.innerWidth / 2 - size / 2}px, ${H / 2 - size / 2}px)`;
-    this.map.style.display = this.state === 'results' || this.state === 'vote' ? 'none' : '';
-  },
+  mapSpot: (k) => [k.x, k.z],
 
   // ---------- the rivals ----------
 

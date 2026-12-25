@@ -576,11 +576,15 @@ white walls; walk into one to come out of the other. Anyone can use anyone's por
 Buttons open doors while someone (or a box) stands on them. Push boxes, even through
 portals. Everyone has to reach the gold exit. Hold C (or A+B) to reset a room. Each player's portal pair has its own symbol as well as a color (star, heart, moon, drop, lightning bolt, diamond), also drawn on the floor in front of the portal; standing next to a portal shows a trail of symbols to its partner.
 
-**Space Race** (split-screen 3D, laps by vote, 14 rings per lap). Every rocket has its pilot bean in a
-glass dome. The flight model borrows the feel of Tachyon-style arcade flight: turn rates ease in
-and out with a little inertia, the velocity chases the nose, and holding **B** slides, which keeps
-your momentum while the nose swings freely (handy for lining up the next ring). Hold **A** to boost
-from a tank that refills on its own; flying cleanly through a ring tops it up.
+**Space Race** (split-screen 3D; `src/scenes/space.js` and `src/scenes/space/`). Vote on the **Star Cup** (three courses of 14 rings, two laps
+each) or one course: the Candy Belt, the Black Hole (its pull slings you if you dare to pass close, and swallows you if you go closer), and the
+Old Station (tunnels, turning bars, and rings that move). Six rockets fly: grumble pilots take the empty places. The flight model borrows the feel
+of arcade flight: turn rates ease in and out with a little inertia, the velocity chases the nose, and holding **B** slides, which keeps your
+momentum while the nose swings freely. Hold **A** to boost from a tank that refills on its own; flying cleanly through a ring tops it up, and the
+gold ring in the middle fills it and gives a push. **C** fires a star shot, which costs a little of the tank: it breaks small asteroids (and pays
+the tank back) and makes a rival tumble; nobody can be hit again for five seconds. Star streams beside the course carry you faster. The cup's
+points, grid, results, and map are shared with Kart Party (`src/core/racecup.js`). The story's flight is the plain first course, alone or with
+your friends. Tests: `tests/games/spacecup.test.mjs`.
 Pitch is limited and the ship never rolls upside down, so nobody gets lost. A small arrow
 (only on your own screen) points to your next ring. Asteroids bounce you off gently, and if you
 drift too far from the course you float back to the last ring in a bubble. Players further back
