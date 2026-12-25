@@ -370,8 +370,8 @@ tokens, so they name what each player presses (their device, their remapping) an
   wall 4 tiles high that only a double jump climbs, a 6-high wall with the spring alone (hold [A] while
   bouncing, or jump again in the air), one grumble in a little pen (stomp it or hop over), pits, then a pit,
   a double-jump wall and a grumble together, and clouds last. No moving platforms or crumbly blocks in level
-  1. A sign names each new thing (shown as you come near, read aloud once). Same checkpoints; levels 2-4
-  unchanged. Skipped: no signs. Done when someone reaches the flag.
+  1. A sign names each new thing (shown as you come near, read aloud once). Same checkpoints; each later level
+  has a sign for its new thing (blocks and the ground pound, wind, wall jumps). Skipped: no signs. Done when someone reaches the flag.
 - **Crystal Caves:** the card names the goal; each player then gets one prompt above their bean: jump, throw
   a rope (free), climb it, a pop bomb (free), then the hearts. Each moves on when that player does it (a
   wrong button does not count), with a short "Nice!".
@@ -465,14 +465,19 @@ a bubble for a moment. Mash buttons to escape, or a friend can touch you to free
 The gap in the floor wraps you to the top. 3 waves; if a wave drags on, the last grumbles
 fall asleep.
 
-**Sky Hop** (co-op platformer, 4 levels). Sunny Meadow, Candy Clouds, Autumn Woods and
-Sunset Castle, picked from a level select (finish one to unlock the next). Double jump,
+**Sky Hop** (co-op platformer, 6 levels). Sunny Meadow, Candy Clouds, Autumn Woods,
+Sunset Castle, Starlight Cliffs, and Thunder Run, picked from a level select (finish one to unlock the next). Double jump,
 springy mushrooms, moving platforms, lifts, crumbling blocks and clouds you can jump up
 through (down + A drops through). Stand on friends' heads. If you fall or get left behind,
 you float back to the group in a bubble (never behind the last of the level's three checkpoint posts). Bump into a grumble and you are only pushed back;
 stomp it for gems. Once someone reaches the flag, everyone else has 12 seconds. After a
 level: A for the next level, B for the island. Level 1 teaches one new thing at a time with signs (see
 *Onboarding (tutorials)*); moving platforms, lifts and crumbling blocks start in level 2.
+Moves: double jump, **wall jump** (each wall once until you touch the ground or the wall across), and **ground pound** (down in the
+air; breaks brick blocks, knocks out what stands beside you). Winds carry you up; there are winged, hopping, and spiky grumbles.
+In Thunder Run a storm, Stormhead, chases you to his nest and turns to fight there. Every level has three medals: all the big stars,
+nine of ten gems, and no falls. Files: `skyhop/moves.js` (movement rules, also used by the search in `tests/games/skyhop.test.mjs`
+that proves each level can be finished), `skyhop/more.js`, `skyhop/storm.js`.
 
 **Paint Party** (free-for-all, 60 seconds). Walk to paint the floor. A dashes (and shoves),
 B lobs a paint bomb. Grab the golden paint can for a Mega Brush. Most floor wins. Grumble painters smear grey mud over the floor (yours too), and mud has to be painted over again. Dash into a grumble or hit it with a paint bomb to make it dizzy and drop its brush. There are more grumbles with more players, and more join during the match.

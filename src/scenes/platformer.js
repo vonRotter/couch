@@ -3,11 +3,13 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { MiniGame } from '../core/minigame.js';
 import { t } from '../core/i18n.js';
 import { Character } from '../core/character.js';
-import { makeGrumble } from '../core/critters.js';
 import { COLORS, PLAYER_COLORS, toon, sharedGeo } from '../core/palette.js';
 import { addLights, skyTexture, makeCloud, makeTree, makeFlower, makeBush, makeGem, makeStar, makeMushroom, seeded } from '../core/world.js';
-import { moveBody, platformerControl, solidAt, boxesTouch, overlaps } from '../core/physics2d.js';
+import { moveBody, solidAt, boxesTouch, overlaps } from '../core/physics2d.js';
 import { SKYHOP_LEVELS } from './skyhop-levels.js';
+import { PHYS, SPRING, SUPER_SPRING, skyControl } from './skyhop/moves.js';
+import { SkyMore } from './skyhop/more.js';
+import { Storm } from './skyhop/storm.js';
 import { esc } from '../core/ui.js';
 import { addStrings } from '../core/i18n.js';
 import { timingScale, struggle, overcame, markSkipped, isSkipped, invulnBlink } from '../core/assist.js';
@@ -36,11 +38,6 @@ addStrings({
   },
 });
 
-const PHYS = {
-  speed: 7.5, accel: 60, airAccel: 40, jump: 15.5, jump2: 12.5, doubleJump: true,
-  gravity: 38, fallMul: 1.5, coyote: 0.14, buffer: 0.16, maxFall: -20,
-};
-const SPRING = 24;
 const FINISH_TIME = 12;
 const ROWS = 14;
 const GEM_COLORS = PLAYER_COLORS.map((c) => c.hex);
@@ -67,6 +64,8 @@ export class PlatformerScene extends MiniGame {
     this.springs = [];
     this.gems = [];
     this.enemies = [];
+    this.bricks = [];
+    this.gates = [];
     this.totalGems = 0;
     this.teamGems = 0;
     this.finishTimer = null;
@@ -79,6 +78,8 @@ export class PlatformerScene extends MiniGame {
     this.buildLevel();
     this.buildSigns();
     this.buildBackdrop();
+    this.buildWind();
+    this.buildSky();
 
     this.ents = this.players.map((p, i) => {
       const ch = new Character(p.color, { hat: p.hat });
@@ -97,6 +98,7 @@ export class PlatformerScene extends MiniGame {
       };
     });
     this.addCheckpoints();
+    if (this.level.storm) this.storm = new Storm(this);
 
     this.camX = this.spawn.x + 6;
     this.updateCamera(1);
@@ -110,7 +112,8 @@ export class PlatformerScene extends MiniGame {
    * (core/tutorial.js; "I know how to play" leaves the signs out). Reaching the flag counts it as done.
    */
   async startIntro() {
-    if (this.signs.length) {
+    this.signsOn = true;
+    if (this.signs.length && this.levelIndex === 0) {
       this.state = 'intro';
       const ans = await this.game.askTutorial({ id: 'skyhop', title: `${t('game.platformer')} 1: ${this.levelName()}`, players: this.players });
       if (this.game.current !== this) return;
@@ -158,12 +161,12 @@ export class PlatformerScene extends MiniGame {
       const locked = i > this.unlocked;
       const [top, bottom] = lv.theme.sky;
       return `<div class="level-card ${i === this.selection ? 'selected' : ''} ${locked ? 'locked' : ''}" style="background:linear-gradient(${top}, ${bottom})">
-        <div class="level-num">${i + 1}</div><div class="level-name">${locked ? t('sky.locked') : esc(this.levelName(i))}</div>${isSkipped(this.game.roster.progress, 'skyhop', i) ? `<div class="level-skip">↷ ${t('assist.skipped')}</div>` : ''}</div>`;
+        <div class="level-num">${i + 1}</div><div class="level-name">${locked ? t('sky.locked') : esc(this.levelName(i))}</div>${locked ? '' : `<div class="level-medals">${this.medalRow(i)}</div>`}${isSkipped(this.game.roster.progress, 'skyhop', i) ? `<div class="level-skip">↷ ${t('assist.skipped')}</div>` : ''}</div>`;
     }).join('');
     this.pickerEl.innerHTML = `<div class="results-title">${t('game.platformer')}</div>
       <div class="results-sub">${t('sky.pick')}</div>
       <div class="level-row">${cards}</div>
-      <div class="results-footer">${t('sky.unlock')}</div>`;
+      <div class="results-footer">${t('sky.unlock')}<br>${t('sky.medalKey')}</div>`;
   }
 
   updatePicker() {
@@ -241,7 +244,9 @@ export class PlatformerScene extends MiniGame {
         else if (ch === 'M') this.addMover(c, ROWS - r, 'x');
         else if (ch === 'V') this.addMover(c, ROWS - r, 'y');
         else if (ch === 'C') this.addCrumble(c, y);
-        else if (ch === 'e') this.addEnemy(x, y);
+        else if ('ewhs'.includes(ch)) this.addEnemy(x, y, ch);
+        else if (ch === 'B') this.addBrick(c, y);
+        else if (ch === 'X') this.addGate(c, y);
         else if (ch === 'S') this.spawn = { x, y };
         else if (ch === 'F') this.addFlag(x, y);
       }
@@ -351,10 +356,19 @@ export class PlatformerScene extends MiniGame {
     this.gems.push({ x, y, mesh, big, value, taken: false });
   }
 
-  addEnemy(x, y) {
-    const mesh = makeGrumble(this.theme.enemy);
+  /** The storm's gate (level 6): solid until he is beaten (skyhop/storm.js). */
+  addGate(c, y) {
+    this.solids.push({ x: c, y, w: 1, h: 1, gate: true });
+    const m = new THREE.Mesh(sharedGeo('skyGate', () => new THREE.SphereGeometry(0.72, 14, 10)), toon(y % 2 ? 0x59607c : 0x6a7292));
+    m.position.set(c + 0.5, y + 0.5, 0);
+    this.scene.add(m);
+    this.gates.push(m);
+  }
+
+  addEnemy(x, y, kind = 'e') {
+    const mesh = this.makeEnemy(kind);
     this.scene.add(mesh);
-    this.enemies.push({ mesh, dir: -1, body: { x, y, w: 0.8, h: 0.85, vx: 0, vy: 0 }, alive: true, squash: 0 });
+    this.enemies.push({ mesh, kind, home: { x, y }, dir: -1, body: { x, y, w: 0.8, h: 0.85, vx: 0, vy: 0 }, alive: true, squash: 0 });
   }
 
   /**
@@ -541,6 +555,7 @@ export class PlatformerScene extends MiniGame {
     }
     for (let i = 0; i < 18; i++) {
       const c = makeCloud(rand, 1.2 + rand() * 1.6);
+      if (th.cloud) c.traverse((o) => { if (o.isMesh) o.material = toon(th.cloud); });
       c.position.set(rand() * (this.width + 30) - 15, 12 + rand() * 8, -18 - rand() * 12);
       s.add(c);
     }
@@ -603,14 +618,21 @@ export class PlatformerScene extends MiniGame {
         ent.ch.spin = 0;
         const ctrl = this.state === 'play' && ent.stun <= 0 ? inp : { x: 0, y: 0, a: false, aPressed: false };
         ent.stun -= dt;
-        const j = platformerControl(b, ctrl, dt, ent.phys);
-        if (j) { ent.ch.squash(1.3); this.game.audio.play(j === 2 ? 'doubleJump' : 'jump'); }
-        if (Math.abs(ctrl.x) > 0.2) ent.facing = Math.sign(ctrl.x);
+        const j = skyControl(b, ctrl, dt, ent.phys, this.windAt(b));
+        if (j) { ent.ch.squash(1.3); this.game.audio.play(j === 4 ? 'whoosh' : j === 2 ? 'doubleJump' : 'jump'); }
+        if (j === 3) this.puffs.burst(new THREE.Vector3(b.x - Math.sign(b.vx) * 0.35, b.y + 0.4, 0.4), 0xffffff, { count: 6, size: 0.25 });
+        if (b.lock > 0) ent.facing = Math.sign(b.vx);
+        else if (Math.abs(ctrl.x) > 0.2) ent.facing = Math.sign(ctrl.x);
+        const pounding = !!b.pound;
         moveBody(b, dt, this.solids.concat(this.headTops(ent)));
+        this.afterMove(ent, pounding);
+        ent.ch.spin = pounding ? Math.min(1, ent.ch.spin + dt * 8) : 0;
         if (b.justLanded) ent.ch.squash(0.75);
         const g = b.grounded ? b.ground : null;
         if (g?.spring && b.vy <= 0) {
-          b.vy = SPRING;
+          b.vy = pounding ? SUPER_SPRING : SPRING;
+          b.pound = 0;
+          b.lastWall = 0;
           b.grounded = false;
           g.squish = 1;
           ent.ch.squash(1.45);
@@ -620,7 +642,7 @@ export class PlatformerScene extends MiniGame {
           const cr = this.crumbles.find((k) => k.solid === g);
           if (cr && cr.state === 'idle') { cr.state = 'shake'; cr.t = 0.45; }
         }
-        if (g && !g.oneWay && !g.head && !g.spring && !g.crumble) ent.lastSafe = { x: b.x, y: b.y };
+        if (g && !g.oneWay && !g.head && !g.spring && !g.crumble && !g.brick) ent.lastSafe = { x: b.x, y: b.y };
         b.x = THREE.MathUtils.clamp(b.x, 0.4, this.width - 0.4);
         if (b.y < -3) {
           this.bubbleUp(ent);
@@ -655,7 +677,7 @@ export class PlatformerScene extends MiniGame {
 
   reachFlag(ent) {
     ent.state = 'done';
-    if (this.signsOn) markTutorial(this.game, [ent.p], 'skyhop'); // level 1's signs: done
+    if (this.signsOn && this.levelIndex === 0) markTutorial(this.game, [ent.p], 'skyhop'); // level 1's signs: done
     overcame(this, `sky.${this.levelIndex}`);
     this.finishOrder = (this.finishOrder || 0) + 1;
     ent.place = this.finishOrder;
@@ -746,13 +768,17 @@ export class PlatformerScene extends MiniGame {
         en.squash += dt * 3;
         en.mesh.scale.set(1 + en.squash, Math.max(0.05, 1 - en.squash * 2), 1 + en.squash);
         if (en.squash > 0.5 && en.mesh.parent) this.scene.remove(en.mesh);
+        this.reviveEnemy(en, dt);
         continue;
       }
       const b = en.body;
       if (Math.abs(b.x - this.camX) > 30) continue;
-      b.vx = en.dir * 2;
-      b.vy = Math.max(-16, b.vy - 34 * dt);
-      moveBody(b, dt, this.solids);
+      const own = this.moveSpecial(en, dt);
+      if (!own) {
+        b.vx = en.dir * 2;
+        b.vy = Math.max(-16, b.vy - 34 * dt);
+        moveBody(b, dt, this.solids);
+      }
       if (b.wallHit) en.dir = -b.wallHit;
       if (b.grounded && !solidAt(this.solids, b.x + en.dir * 0.5, b.y - 0.1)) en.dir = -en.dir;
       if (b.y < -4) { en.alive = false; continue; }
@@ -764,26 +790,7 @@ export class PlatformerScene extends MiniGame {
         if (e.state !== 'play' || e.invuln > 0) continue;
         const pb = e.body;
         if (!boxesTouch(pb, b, -0.05)) continue;
-        if (pb.vy < 0 && pb.y > b.y + 0.35) {
-          en.alive = false;
-          pb.vy = 12;
-          pb.jumps = 0;
-          e.stomps++;
-          e.gems += 2;
-          this.teamGems += 2;
-          e.ch.squash(1.3);
-          this.game.audio.play('boing');
-          this.puffs.burst(new THREE.Vector3(b.x, b.y + 0.4, 0.4), 0xffffff, { count: 10, size: 0.35 });
-          this.confetti.burst(new THREE.Vector3(b.x, b.y + 0.6, 0.4), 0, { count: 12, speed: 5, colors: GEM_COLORS });
-          break;
-        } else {
-          const dir = Math.sign(pb.x - b.x) || 1;
-          pb.vx = dir * 9;
-          pb.vy = 7;
-          e.stun = 0.45;
-          e.invuln = 1.4;
-          this.game.audio.play('bump');
-        }
+        if (pb.vy < 0 && pb.y > b.y + 0.35 && en.kind !== 's') { this.bopEnemy(en, e); break; } else this.knock(e, b.x);
       }
     }
   }
@@ -823,7 +830,7 @@ export class PlatformerScene extends MiniGame {
     this.hasNext = !this.campaign && finished > 0 && this.levelIndex + 1 < SKYHOP_LEVELS.length;
     this.finish({
       title: finished === this.ents.length ? t('sky.allMade') : t('sky.youMade'),
-      subtitle: t('sky.sub', { level: this.levelName(), a: this.teamGems, b: this.totalGems }),
+      subtitle: `${esc(this.levelName())} · ${finished > 0 ? this.saveMedals() : ''}`,
       rows: ranked.map((e, i) => ({
         css: e.p.css, name: e.p.name, value: t('sky.gems', { n: e.gems }),
         detail: e.place === 1 ? t('sky.first') : t('sky.stomps', { n: e.stomps }),
@@ -871,6 +878,7 @@ export class PlatformerScene extends MiniGame {
     if (this.state === 'leaving') return;
     this.updatePlayers(dt);
     this.updateCamera(dt);
+    this.updateMore(dt);
     this.updateSigns();
     if (this.updateResults(dt)) return;
     this.updateGems(dt);
@@ -887,8 +895,10 @@ export class PlatformerScene extends MiniGame {
     }
     if (this.state !== 'intro' && this.state !== 'results') {
       const timer = this.finishTimer !== null && this.ents.length > 1 ? `<div class="pill">${t('sky.flagCloses')} <b class="big-num" style="font-size:1.3em">${Math.ceil(this.finishTimer)}</b></div>` : '';
-      this.game.ui.setTop(`<div class="pill hud-title">${esc(this.levelName())}</div><div class="pill">${t('sky.hudGems')} <b>${this.teamGems}</b> / ${this.totalGems}</div>${timer}`);
+      this.game.ui.setTop(`<div class="pill hud-title">${esc(this.levelName())}</div><div class="pill">${t('sky.hudGems')} <b>${this.teamGems}</b> / ${this.totalGems}</div>${this.storm?.nest && !this.storm.beaten ? `<div class="pill">${t('sky.nest')} <span style="display:inline-block;width:min(260px,26vw);height:14px;border-radius:99px;background:#e4dff0;overflow:hidden;vertical-align:middle"><i style="display:block;height:100%;width:${Math.round((100 * this.storm.hp) / this.storm.max)}%;background:#59607c;border-radius:99px"></i></span></div>` : ''}${timer}`);
     }
     this.game.ui.bar(this.players, (p) => this.ents.find((e) => e.p === p)?.gems ?? 0);
   }
 }
+
+Object.assign(PlatformerScene.prototype, SkyMore);

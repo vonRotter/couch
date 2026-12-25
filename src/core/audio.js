@@ -145,6 +145,9 @@ export class AudioEngine {
       case 'dizzy': this.tone(700, 0.4, { type: 'triangle', vol: 0.1, slide: 0.5 }); break;
       case 'rescue': [0, 7, 12].forEach((n, i) => this.tone(NOTE(72 + n), 0.12, { type: 'square', vol: 0.06, delay: i * 0.05 })); break;
       case 'splat': this.noise(0.18, { vol: 0.22, freq: 700, q: 0.7, type: 'lowpass' }); this.tone(140 * r, 0.12, { type: 'sine', vol: 0.15, slide: 0.5 }); break;
+      case 'thud': this.noise(0.3, { vol: 0.24, freq: 180, q: 0.6, type: 'lowpass' }); this.tone(85, 0.28, { type: 'sine', vol: 0.24, slide: 0.45 }); break;
+      case 'break': this.noise(0.14, { vol: 0.16, freq: 1300, q: 0.7 }); this.tone(230 * r, 0.1, { type: 'square', vol: 0.05, slide: 0.5 }); break;
+      case 'zap': this.noise(0.22, { vol: 0.16, freq: 4200, q: 0.6 }); this.tone(1500 * r, 0.2, { type: 'sawtooth', vol: 0.05, slide: 0.15 }); break;
       case 'dash': this.noise(0.15, { vol: 0.1, freq: 1800, q: 0.6 }); break;
       case 'whoosh': this.noise(0.45, { vol: 0.16, freq: 900, q: 0.5 }); break;
       case 'beep': this.tone(660, 0.12, { type: 'square', vol: 0.08 }); break;
