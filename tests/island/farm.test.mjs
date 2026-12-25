@@ -125,7 +125,7 @@ await test('growing over a night and days: slow at night outside, the soil dries
   await island(page, (I) => I.selectItem('carrotSeed'));
   await useHere(0.5);
   await setTime(page, at(2026, 11, 21, 12, 30));
-  await sim(page, 1.2);
+  await sim(page, 3.5, 0.1); // (a new day: long enough for its Today board to be up, so useHere puts it away first)
   assert((await stage(1, 5)) === 0, `left dry: still a seed (${await stage(1, 5)})`);
   // watered at 12:30: wet until 18:30, and it grows again
   await island(page, (I) => I.selectItem('zipzap'));
