@@ -755,6 +755,10 @@ to the island. Progress is saved; retry from the pause menu keeps the stage sett
 each round. Before each round a card explains it and everyone taps jump when ready.
 Each round gives placement points (4, 3, 2, then 1 for everyone else, ties share the higher
 number). Nobody is ever knocked out of a round.
+In free play whoever is in last place picks the next round from three, the last ordinary round is golden (double points), and the party
+ends with the **Cake Dash** (`src/scenes/party/finale.js`): a race along the top of a cake (jump the rolls, duck under the arches, go around
+the cream) where the points are a head start and the first one at the candle wins. Alone you race two grumbles for up to five stars.
+The story and the school keep their fixed rounds and have no finale. `tests/games/partyfinale.test.mjs`.
 
 - **Count the Critters**: grumbles run past; count only the color on the sign, then dial in
   your guess with the stick. Closest wins.
