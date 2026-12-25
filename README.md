@@ -908,6 +908,28 @@ leads back to the island (its button, or Select held on a controller). They get 
 cannot lead the page away, and tell the island nothing, so their door promises no prize. Only games in the list can be
 opened that way. Tests: `tests/arcade/guesthouse.test.mjs`.
 
+### The guest games' own places
+
+Every guest game can also be started at a place of its own on the island (the owner's idea; `SITES` in `map.js`, what
+they do in `solo/sites.js`, the models in `solo/sitemodels.js`). The Guest House stays as the quick way in. Each place
+sleeps until you come within 7.5 m and then does something of its own:
+
+| Game | Where | What it does |
+| --- | --- | --- |
+| Tenning | by the road south of the Guest House | the red car starts and honks |
+| Beanopocene | by the south beach | a country no higher than you: its people stop, hop, and look up; its windows light at night |
+| Starlite | between the barn and the hollow tree | two paints push at each other; step in one and you leave coloured footprints |
+| Starhop | by the lighthouse | you weigh a third as much, so you can hop from rock to rock up onto a little round planet |
+| Soulspire | over the river, far south | the spire lights its windows one by one; its lamp burns once the last fight is won |
+| Foothold | over the river, under the cliffs | the dome opens, and the dish turns to you |
+| Tachyon | over the river, by Pillow Keep | the fighter lifts off its legs and opens its canopy |
+
+The three over the river can be walked to once the bridge is mended (their doors in the Guest House are open all the
+same). A place id is `at-<game>`, and you come back to where you went in; having been in by the door counts for the place,
+and the other way round. They give nothing and save nothing. Islands from before get one letter about them (from Pip).
+A new one needs a line in `SITES` and a `MAKE` in sitemodels.js; keep it clear of paths, stalls, the villagers' projects,
+and dig spots (the test checks). Tests: `tests/guests/sites.test.mjs`.
+
 ## Learning games (LÆRING)
 
 Three educational games in Norwegian (bokmål), marked with a green **LÆRING** badge on the
@@ -1885,7 +1907,8 @@ src/
                      and doors and their pace; models10.js: the doors, the lock, the prizes; gfxlook.js: the
                      graphics looks on the island: glow marks, grade, wind, foam, rim light, contact shading;
                      worlds.js, emberpup.js, cliffpaint.js, models12.js: things from the guest games; guesthouse.js:
-                     the Guest House and what is painted behind its doors)
+                     the Guest House and what is painted behind its doors; sites.js, sitemodels.js: the guest games' own
+                     places)
     arcade/          the Game Hall's classic games: defs.js (the nine), runner.js (one game in its own board
                      view: tutorial, assists, cards, high scores, passport; a scene or over the island),
                      scene.js (a cabinet's scene), scores.js (per child), emblems.js, strings.js, and

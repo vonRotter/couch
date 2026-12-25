@@ -224,7 +224,7 @@ await test('an old save (from before this round) opens: the hall, the puzzles fr
   await startIsland(page, { time: await puzzleDayOf(D0), raw: OLD });
   await sim(page, 3);
   const r = await island(page, (I, S, G) => ({
-    cabs: I.map.places.filter((p) => p.cabinet !== undefined).length, guests: I.map.places.filter((p) => p.guest).map((p) => p.id).join(),
+    cabs: I.map.places.filter((p) => p.cabinet !== undefined).length, guests: I.map.places.filter((p) => p.guest && !p.site).map((p) => p.id).join(),
     pz: S.puzzles && S.puzzles.cur, arcade: G.roster.progress.arcade || null, coins: S.coins,
   }));
   assert(r.cabs === 16 && r.guests === 'starlite,beanopocene,foothold,soulspire,starhop,tachyon,tenning' && r.pz === 'cliffdoor' && r.coins === 200, JSON.stringify(r));

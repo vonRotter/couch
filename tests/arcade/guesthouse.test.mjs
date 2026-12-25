@@ -15,7 +15,7 @@ await test('every guest game has a door here, with the place id it always had, a
   const r = await island(page, async (I) => {
     const { hasView, paintView } = await import('/src/scenes/solo/guesthouse.js');
     const doors = I.map.places.filter((p) => p.room === 'guesthouse');
-    return { ids: doors.map((p) => p.id), guests: I.map.places.filter((p) => p.guest).length, models: I.map.guesthouse.userData.cabinets.map((c) => c.key), views: doors.every((p) => hasView(p.key)), different: new Set(doors.map((p) => paintView(p.key).toDataURL())).size };
+    return { ids: doors.map((p) => p.id), guests: I.map.places.filter((p) => p.guest && !p.site).length, models: I.map.guesthouse.userData.cabinets.map((c) => c.key), views: doors.every((p) => hasView(p.key)), different: new Set(doors.map((p) => paintView(p.key).toDataURL())).size };
   });
   assert(r.ids.join() === GUESTS.join() && r.models.join() === GUESTS.join() && r.guests === GUESTS.length, JSON.stringify(r));
   assert(r.views && r.different === GUESTS.length, JSON.stringify(r));

@@ -13,6 +13,7 @@ import { isle2Height, ISLE2_SPOTS } from './isle2geo.js';
 import { makeGarage } from './models5.js';
 import { POND, inKeepClear, CLIFF_WALLS, WALL_R, PUZZLE_DOORS } from './hopdata.js';
 import { makeGuestHouse } from './guesthouse.js';
+import { makeSite } from './sitemodels.js';
 import { makeSchool } from './school.js';
 import { makeFerry } from '../ferry-model.js';
 import { ARCADE } from '../arcade/defs.js';
@@ -70,6 +71,22 @@ export const GUEST_DOORS = ['starlite', 'beanopocene', 'foothold', 'soulspire', 
   const x = (i - 3) * 1.9, z = -GUESTHOUSE.d / 2;
   return { key, x, z, rot: 0, door: { x, z: z + 1.25 }, face: { x: 0, z: 1 } };
 });
+/**
+ * The guest games' own places (sites.js, sitemodels.js): each game can also be started where it belongs. key: the
+ * game; r: kept free of the random trees and spawns; dz: how far south of the middle you stand to go in. The three on
+ * the west bank are over the river (lock: the bridge); their doors in the Guest House are open all the same. Spots:
+ * free of the villagers' projects, the dig spots, the things to zap, the stalls, and the paths (tests/guests/sites).
+ */
+export const SITES = [
+  { key: 'tenning', x: 20.4, z: 19.2, r: 4.2, dz: 1.9 },
+  { key: 'beanopocene', x: 18, z: 34, r: 3.6, dz: 3.8 },
+  { key: 'starlite', x: -10.6, z: 18.1, r: 3.9, dz: 1.1 },
+  { key: 'starhop', x: 34, z: 27.4, r: 4.6, dx: 2.2, dz: 2.6 },
+  { key: 'soulspire', x: -42, z: 30.5, r: 5.4, dz: 3.4, lock: 'bridge' },
+  { key: 'foothold', x: -34, z: -27, r: 4.4, dz: 2.6, lock: 'bridge' },
+  { key: 'tachyon', x: -34, z: 7, r: 4.2, dz: 2.9, lock: 'bridge' },
+];
+const inSite = (x, z) => SITES.some((s) => Math.hypot(x - s.x, z - s.z) < s.r);
 // where the guest games' cabinets stood in the Game Hall until they got a house: the random trees still keep clear of
 // these (buildNature), so every other tree on the island stays where it was
 const OLD_GUEST_AT = [[-1, 0.45], [-1, 1.85], [1, 0.45], [1, 1.85], [1, -0.95], [-1, -0.95]].map(([s, z]) => ({ x: HALL.x + s * 4.72, z: HALL.z + z, r: 5.5 }));
@@ -109,6 +126,8 @@ export const PLACES = [
     id: q.key, key: q.key, guest: q.key, room: 'guesthouse',
     x: GUESTHOUSE.x + q.x, z: GUESTHOUSE.z + q.z, door: { x: GUESTHOUSE.x + q.door.x, z: GUESTHOUSE.z + q.door.z }, face: q.face, cabinet: i,
   })),
+  // their own places, after their doors (a game's name still finds its door first)
+  ...SITES.map((s) => ({ id: `at-${s.key}`, key: s.key, guest: s.key, site: true, x: s.x, z: s.z, door: { x: s.x + (s.dx || 0), z: s.z + s.dz }, ...(s.lock ? { lock: s.lock } : {}) })),
 ];
 
 // Paths (smoothed): dirt roads between the places. NPCs walk on these.
@@ -361,6 +380,7 @@ function footprints(root) {
   root.updateMatrixWorld(true);
   const out = [], b = new THREE.Box3();
   for (const o of root.children) {
+    if (o.userData.feet) { out.push(...o.userData.feet); continue; } // (a wide open place: each thing in it has its own)
     b.setFromObject(o);
     if (b.isEmpty()) continue;
     const w = b.max.x - b.min.x, d = b.max.z - b.min.z, h = b.max.y - b.min.y;
@@ -1140,7 +1160,7 @@ export class IslandMap {
       const tr = makeTree(r, s, leaf);
       const rot = r() * 6;
       trees.push({ x, z });
-      if (inKeepClear(x, z)) return; // (made all the same, so the random trees after it stay where they were)
+      if (inKeepClear(x, z) || inSite(x, z)) return; // (made all the same, so the random trees after it stay where they were)
       this.put(tr, x, z, rot);
       this.circObs(x, z, 0.45 * s); // (the trees on the cliff tops too: scenery round the grove and the lookout)
     };
@@ -1165,7 +1185,7 @@ export class IslandMap {
       if (!ok(x, z, -1.0)) continue;
       const k = r();
       // spots kept clear for the jumping content: the same random numbers are used, nothing is placed
-      if (inKeepClear(x, z)) { const keep = this.statics; this.statics = new THREE.Group(); this.undergrowth(r, k, x, z); this.statics = keep; continue; }
+      if (inKeepClear(x, z) || inSite(x, z)) { const keep = this.statics; this.statics = new THREE.Group(); this.undergrowth(r, k, x, z); this.statics = keep; continue; }
       this.undergrowth(r, k, x, z);
     }
     // reeds along the river
@@ -1180,6 +1200,22 @@ export class IslandMap {
       this.put(g, x, z, r() * 3, heightAt(x, z) - 0.2);
     }
     this.buildSpread();
+    this.buildSites();
+  }
+
+  /** The guest games' own places: what stands still here, what moves is sites.js's (this.sites[key] = the model). */
+  buildSites() {
+    this.sites = {};
+    for (const s of SITES) {
+      const m = this.sites[s.key] = makeSite(s.key), y = heightAt(s.x, s.z);
+      this.put(m.props, s.x, s.z, 0, y);
+      this.live(m.live, s.x, s.z, 0, y);
+      const at = (o) => { const q = { ...o }; for (const k of ['x', 'ax', 'bx']) if (k in q) q[k] += s.x; for (const k of ['z', 'az', 'bz']) if (k in q) q[k] += s.z; for (const k of ['top', 'bottom']) if (k in q) q[k] += y; return q; };
+      m.props.userData.feet = m.obs.map(at).map((o) => (o.ax !== undefined ? { x: (o.ax + o.bx) / 2, z: (o.az + o.bz) / 2, w: Math.abs(o.bx - o.ax) + o.r * 2, d: Math.abs(o.bz - o.az) + o.r * 2 } : { x: o.x, z: o.z, w: (o.hw || o.r) * 2, d: (o.hd || o.r) * 2 })).filter((q) => Math.max(q.w, q.d) >= 0.6);
+      for (const o of m.obs) this.obstacles.push(at(o));
+      m.plats = (m.plats || []).map((o) => this.platform(at(o)));
+      this.addKeepOut(s.x, s.z, s.r, `site:${s.key}`);
+    }
   }
 
   /**

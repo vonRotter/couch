@@ -114,6 +114,8 @@ Each file prints `PASS name` / `FAIL name: why` per test and exits with 1 if any
   each look in the dive, the Game Hall's and the cottage's looks. `tests/underwater/edges.test.mjs`: no invisible
   stops on the island (edges.mjs walks round every obstacle; `DETAIL=1 node tests/underwater/edges.mjs` lists them).
   `compare.mjs` and `cost.mjs` are not tests: the owner's before/after shots and the dive's drawing cost.
+- `tests/guests/sites.test.mjs`: the guest games' own places (solo/sites.js): you can walk to each and go in, nothing
+  else has its spot there, what each does when you come, and the climb onto Starhop's little planet with real jumps.
 - `tests/guests/worlds.test.mjs`: what the guest games tell the island (core/guestlink.js, solo/worlds.js): broken and
   unknown data, everything at once (one letter, one look), never twice, home from a guest game, every thing's place
   (reached on foot without the bridge, clear of paths and doors, not on your yard pieces), what each does over the days,

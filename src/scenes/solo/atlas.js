@@ -85,7 +85,8 @@ const CURSOR_SPEED = 0.55; // of the map's width per second
 const SNAP = 4.2; // world units: the cursor picks the nearest marker this close
 const READ_AFTER = 0.45; // seconds the cursor rests on a marker before its name is read
 
-const PLACE_ICON = { lighthouse: '🗼', ship: '🏴‍☠️', tent: '🎪', balloon: '🎈', mine: '⛏️', keep: '🏰', castle: '🏯', burrow: '🕳️', garage: '🤖', school: '🏫' };
+const PLACE_ICON = { lighthouse: '🗼', ship: '🏴‍☠️', tent: '🎪', balloon: '🎈', mine: '⛏️', keep: '🏰', castle: '🏯', burrow: '🕳️', garage: '🤖', school: '🏫',
+  'at-soulspire': '🔮', 'at-foothold': '🛰️', 'at-tachyon': '🛸', 'at-starhop': '🪐', 'at-starlite': '🖌️', 'at-beanopocene': '🔍', 'at-tenning': '🚗' };
 const NPC_FACE = { hazel: '👵', rosa: '🌸', bram: '🧔', grumbleton: '🏴‍☠️', pip: '🔧', mumble: '🐾', hoot: '🦉', shelby: '🐚', coach: '📣' };
 
 const CSS = `
@@ -243,7 +244,7 @@ export class IslandAtlas {
   markers(region = this.region) {
     const host = this.host, S = this.S, out = [];
     const add = (m) => { if (isIsle(m.z) === (region === 'isle')) out.push({ tx: m.x, tz: m.z, r: 3, ...m }); };
-    const visited = (id) => !!S.visited?.[id];
+    const visited = (id) => !!S.visited?.[id] || (id.startsWith('at-') && !!S.visited?.[id.slice(3)]); // (a guest game's own place: also when you went in by its door)
     if (region === 'main') {
       // the games
       for (const pl of host.map.places) {

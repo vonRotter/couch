@@ -29,7 +29,7 @@ import { askedBy, growsNow, standIn } from './asks.js';
 const HEAR_R = 7;
 const CHAT_GAP = 28; // days before a heard topic can come back
 const SLOTS = [[9.5, 11.5], [13, 15], [16.5, 18.5]];
-const PROJECTS = {
+export const PROJECTS = {
   gazebo: { who: 'bram', x: 30, z: 24 },
   garden: { who: 'hazel', x: -8, z: 12 },
   lookout: { who: 'pip', x: 36, z: -22 },

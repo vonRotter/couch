@@ -66,6 +66,7 @@ import { Surprises } from './surprise.js';
 import { TodayBoard, rv } from './today.js';
 import './strings14.js';
 import { Village } from './village.js';
+import { Sites } from './sites.js';
 import { OtherWorlds } from './worlds.js';
 import { IslandEvents } from './events.js';
 import { musicFor, ambienceFor } from './soundscape.js';
@@ -305,6 +306,7 @@ export class SoloIslandScene extends BaseScene {
     this.events = new IslandEvents(this); // rare weather events and the seasonal mystery (events.js)
     this.robot = new Robot(this); // Bolt, Pip's chore robot after the greenhouse (robot.js)
     this.odd = new Odd(this); // the odd-adventure round: behaviour modes, the magic ball and what comes slowly after (odd.js)
+    this.sites = this.odd.add(new Sites(this)); // the guest games' own places (sites.js)
     this.worlds = this.odd.add(new OtherWorlds(this)); // what you did in the guest games shows on the island (worlds.js)
     this.todayBoard = new TodayBoard(this); // the Today board and the tomorrow hooks (today.js)
     this.games = new IslandGames(this); // skipping stones, kites, hide-and-seek, snowballs, leaf piles
@@ -375,6 +377,7 @@ export class SoloIslandScene extends BaseScene {
     // place labels (game names on their signs)
     this.placeTags = this.map.places.map((pl) => {
       const el = this.game.ui.label('label isl-tag');
+      if (pl.site) return { pl, el, pos: new THREE.Vector3(pl.door.x, heightAt(pl.door.x, pl.door.z), pl.door.z + 2.1) }; // (on the ground before it: the place itself stays in view)
       return { pl, el, pos: new THREE.Vector3(pl.door.x, heightAt(pl.door.x, pl.door.z) + (pl.cabinet !== undefined ? 3.8 : 2.6), pl.door.z) };
     });
     this.markEl = this.game.ui.label('label isl-mark');
@@ -1272,7 +1275,7 @@ export class SoloIslandScene extends BaseScene {
     this.launching = true;
     const S = this.save;
     S.last = { place: pl.id, at: now() };
-    S.visited = { ...(S.visited || {}), [pl.id]: true };
+    S.visited = { ...(S.visited || {}), [pl.id]: true, ...(pl.guest ? { [pl.guest]: true, [`at-${pl.guest}`]: true } : {}) }; // (a guest game's door and its own place are one game)
     this.dirty = true;
     this.flush();
     if (pl.guest) this.game.launchGuest(pl.guest);
@@ -1631,7 +1634,7 @@ export class SoloIslandScene extends BaseScene {
       P.coyote = Math.max(0, (P.coyote || 0) - dt);
       P.buffer = Math.max(0, (P.buffer || 0) - dt);
       const prev = P.fy;
-      P.vy -= GRAVITY * dt;
+      P.vy -= GRAVITY * (this.sites?.gravity(P) ?? 1) * dt; // (light round Starhop's little planet)
       P.fy += P.vy * dt;
       P.peak = Math.max(P.peak ?? P.fy, P.fy);
       const s = map.supportAt(P.x, P.z, Math.max(prev, P.fy), st);
