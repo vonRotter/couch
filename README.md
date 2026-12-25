@@ -1219,7 +1219,9 @@ night match yours and crops grow while you are away.
   seeds for Rosa), the Summer Beach Day (find 4 shells for Pip), the Harvest Fair or Lantern Night. Months are
   not whole weeks, so the third weekend's season moves on: every season's festival comes round two to four
   times a year. The time machine's "next festival" finds them.
-  In winter you can ride a sled down kite hill (hot cocoa for the first ride each winter week), and
+  In winter you can ride a sled down kite hill (hot cocoa for the first ride each winter week; the hill is new for every
+  ride and gets more on it as you get better: snowmen whose hats you can take from a snow bump, flakes up in the air, spins,
+  and a snowball that rolls after you), and
   snowy days water the crops like rain. The calendar board colors the weeks by season.
 - **The island grows:** the museum east of the square (donate fish, sea finds and crystals to Curator
   Hoot; 46 pieces: 22 fish, 13 sea finds and treasures, 6 crystals and a **Crab friends** wall of 5 that
@@ -1458,7 +1460,7 @@ night match yours and crops grow while you are away.
   | Decorate | turn (hold: next thing) | place or pick up | done |
   | Photo mode | gamepad: click | click | back |
   | Lighthouse top and telescope | gamepad: as use | telescope / look closer | climb down / back |
-  | Sled | – (stick steers) | – | close the result |
+  | Sled | hop, ride again | spin in the air | get off |
   | Diving | kick (swim faster for a moment) | pick up, open, help or wave to a crab, climb out, or the bubble net | swim up to the boat |
   | Hop trail | jump | (at the sign: start, race) | keyboard: the menu |
   | Skipping stones | – | throw (when the bar is green) | stop |

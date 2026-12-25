@@ -2390,13 +2390,15 @@ export class SoloIslandScene extends BaseScene {
       // serving at the café: down to the counter, so the guests, the food and the gull are easy to follow
       const cw = this.mode === 'service' ? 1 : 0, c = this.cafeCam = dt ? (this.cafeCam || 0) + (cw - (this.cafeCam || 0)) * Math.min(1, dt * 3) : cw;
       const h = this.hallCam, up0 = CAM_UP + (HALL_UP - CAM_UP) * h, back0 = CAM_BACK + (HALL_BACK - CAM_BACK) * h;
-      const up = up0 + (4.6 - up0) * c, back = back0 + (6.4 - back0) * c;
+      // on the sled: closer, and a little ahead of it
+      const dw = this.mode === 'sled' ? 1 : 0, sl = this.sledCam = dt ? (this.sledCam || 0) + (dw - (this.sledCam || 0)) * Math.min(1, dt * 2.5) : dw;
+      const up1 = up0 + (4.6 - up0) * c, back1 = back0 + (6.4 - back0) * c, up = up1 + (12.2 - up1) * sl, back = back1 + (4.6 - back1) * sl;
       for (const R of ROOMS) {
         const roof = this.map[R.id]?.userData.roof, on = h < 0.5 || this.room !== R.id;
         if (roof && roof[0].visible !== on) for (const r of roof) r.visible = on;
       }
-      this.camTarget.lerp(new THREE.Vector3(P.x + ox, P.y + 0.5 * c, P.z + oz - 1.2 * c), k);
-      this.camPos.lerp(new THREE.Vector3(P.x + ox, P.y + up, P.z + oz + back), k);
+      this.camTarget.lerp(new THREE.Vector3(P.x + ox + 2.6 * sl, (dw ? P.fy : P.y) + 0.5 * c, P.z + oz - 1.2 * c), k);
+      this.camPos.lerp(new THREE.Vector3(P.x + ox + 2.6 * sl, (dw ? P.fy : P.y) + up, P.z + oz + back), k);
     }
     this.camera.position.copy(this.camPos);
     this.camera.lookAt(this.camTarget.x, this.camTarget.y + 0.6 + HALL_LOOK * (this.hallCam || 0), this.camTarget.z);

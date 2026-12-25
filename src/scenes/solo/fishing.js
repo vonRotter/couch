@@ -281,7 +281,7 @@ export class Fishing {
     const R = this.reel ?? { need: 3, gold: 0 };
     give(S, id, R.big ? 2 : 1); // (a big one is two meals)
     // how long it is: a clean pull with gold hits lands the longer ones
-    const cm = Math.max(1, Math.round((FISH[id].cm ?? 30) * (0.72 + Math.random() * 0.38 + Math.min(0.2, R.gold * 0.07)) * (R.big ? 1.45 : 1)));
+    const cm = Math.max(1, Math.round((FISH[id].cm ?? 30) * (0.72 + Math.random() * 0.38 + Math.min(0.2, R.gold * 0.07)) * (R.big ? 1.85 : 1))); // (a big one is always longer than any other)
     const best = (S.sea.size ??= {})[id] || 0, record = cm > best;
     if (record) S.sea.size[id] = cm;
     host.markDirty();

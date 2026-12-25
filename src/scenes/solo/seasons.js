@@ -179,8 +179,10 @@ export class Seasons {
       s = { ...s, sun: new THREE.Color(s.sun).lerp(new THREE.Color(0xffc890), 0.25).getHex() };
     }
     if (!this.rainy || away || this.host.odd?.wizard?.sunny) return s; // Shell Isle is sunny whatever the weather at home (and the sun spell clears it: wizard.js)
-    const gray = (c, k) => new THREE.Color(c).lerp(new THREE.Color(0x8a94a8), k).getHex();
-    return { ...s, hemi: gray(s.hemi, 0.4), sun: gray(s.sun, 0.5), fog: gray(s.fog, 0.6), water: gray(s.water, 0.35), hi: s.hi * 0.8, si: s.si * 0.45 };
+    // a snowy day is soft and pale, not dark: the snow on the ground lights it up
+    const snow = this.season === 'winter', to = snow ? 0xd3deec : 0x8a94a8;
+    const gray = (c, k) => new THREE.Color(c).lerp(new THREE.Color(to), k).getHex();
+    return { ...s, hemi: gray(s.hemi, 0.4), sun: gray(s.sun, 0.5), fog: gray(s.fog, 0.6), water: gray(s.water, 0.35), hi: s.hi * (snow ? 1.02 : 0.8), si: s.si * (snow ? 0.7 : 0.45) };
   }
 
   update(dt) {
