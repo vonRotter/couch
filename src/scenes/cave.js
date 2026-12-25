@@ -8,8 +8,9 @@ import { addLights, skyTexture, makeGem, makeMushroom, makeStar, seeded } from '
 import { moveBody, platformerControl } from '../core/physics2d.js';
 import { esc } from '../core/ui.js';
 import { makeGrumble } from '../core/critters.js';
-import { blinkOn, invulnBlink } from '../core/assist.js';
+import { blinkOn, invulnBlink, shakeScale } from '../core/assist.js';
 import { StepTeacher } from '../core/tutorial.js';
+import { CaveMore, gearIcons, campLevel, escapeLevel, hideTreasure } from './cavemore.js';
 
 addStrings({
   en: {
@@ -24,7 +25,7 @@ addStrings({
     'cave.step.bomb': '[C]: a pop bomb breaks dirt (this one is free)',
     'cave.step.hearts': '3 hearts each: spikes, goo, critters and long falls cost one. Hop on critters!',
     'cave.ghost': '{name} is a ghost until the next cave!',
-    'cave.allGhosts': 'Everyone is a ghost!', 'cave.tryAgain': 'A fresh cave and full hearts. Try again!',
+    'cave.allGhosts': 'Everyone is a ghost!',
     'cave.revive': 'The ghosts are back with full hearts!',
     'cave.heart': '{name}: +1 heart',
     'cave.crateHeart': '{name}: +2 ropes, +2 bombs, +1 heart',
@@ -58,7 +59,7 @@ addStrings({
     'cave.step.bomb': '[C]: en poppbombe knuser jord (denne er gratis)',
     'cave.step.hearts': '3 hjerter hver: pigger, slim, kryp og lange fall koster ett. Hopp på krypene!',
     'cave.ghost': '{name} er et spøkelse til neste grotte!',
-    'cave.allGhosts': 'Alle er spøkelser!', 'cave.tryAgain': 'Ny grotte og fulle hjerter. Prøv igjen!',
+    'cave.allGhosts': 'Alle er spøkelser!',
     'cave.revive': 'Spøkelsene er tilbake med fulle hjerter!',
     'cave.heart': '{name}: +1 hjerte',
     'cave.crateHeart': '{name}: +2 tau, +2 bomber, +1 hjerte',
@@ -307,7 +308,7 @@ export function caveMoves(q, c, r, emit) {
 }
 
 /** Breadth-first search over the movement model. Returns { prev, act, seen }. */
-function caveSearch(q, from, stopAt = -1) {
+export function caveSearch(q, from, stopAt = -1) {
   const n = q.W * q.H;
   const seen = new Uint8Array(n);
   const prev = new Int32Array(n).fill(-1);
@@ -453,7 +454,7 @@ export function generateCave(seed, depth = 0, players = 1) {
         placeDangers(lv, players);
         const fin = checkCave(lv);
         decorate(lv, fin.seen, players);
-        return lv;
+        return hideTreasure(lv, seed);
       }
     }
     if (!best || res.trapped < best.trapped) { best = lv; best.seen = res.seen; }
@@ -710,11 +711,11 @@ const SPRING = 20;
 const DIZZY_FALL = 6.5; // tiles
 const ROPES = 4, BOMBS = 3, MAX_ITEMS = 9;
 const ROPE_LEN = 7;
-const BOMB_FUSE = 1.6, BOMB_R = 1.65;
+const BOMB_FUSE = 1.6, BOMB_R = 1.65, BIG_BOMB_R = 2.4;
 const HONEY_TIME = 1.5;
 const EXIT_WAIT = 12;
-const HINT_TIME = 75; // seconds into a depth before the sparkle trail shows the way
-const RESCUE_TIME = 180; // seconds into a depth before everyone floats to the exit
+const HINT_TIME = 100; // seconds into a depth before the sparkle trail shows the way
+const RESCUE_TIME = 330; // seconds into a depth before everyone floats to the exit
 const PUPPY_BONUS = 15;
 const GEM_COLORS = PLAYER_COLORS.map((c) => c.hex);
 const NO_INPUT = { x: 0, y: 0, a: false, b: false, c: false, aPressed: false, bPressed: false, cPressed: false };
@@ -728,7 +729,7 @@ const BAT_SPEED = [5, 5.8, 6.6];
 const GRUMBLE_SPEED = [1.6, 2.1, 2.6];
 const PLANT_PERIOD = [3.4, 2.9, 2.4], PEA_SPEED = [4.5, 5.2, 6];
 const BOULDER_SPEED = [3.4, 3.9, 4.4];
-const GOO_COLORS = [0xff7a3d, 0x4fb6ff, 0xff4f9a]; // hot goo, icy water, hot pink goo
+export const GOO_COLORS = [0xff7a3d, 0x4fb6ff, 0xff4f9a]; // hot goo, icy water, hot pink goo
 const PEA_COLORS = [0x7ad65a, 0xffffff, 0xff7eb6];
 const GRUMBLE_COLORS = [0x7b6cf6, 0x4f7bd8, 0xd64f9a];
 const STAL_COLORS = [0x9d93b5, 0xd8f0ff, 0xe0a8ff];
@@ -783,7 +784,7 @@ function makePuppy() {
   return g;
 }
 
-function makeHeart(color = 0xff5d73, emissive = 0x330011) {
+export function makeHeart(color = 0xff5d73, emissive = 0x330011) {
   const g = new THREE.Group();
   const m = toon(color, { emissive });
   part(g, geo.sph(0.13), m, -0.09, 0.05, 0);
@@ -877,6 +878,8 @@ function makeSpikes(down) {
   return g;
 }
 
+const CAMP_THEME = { ...THEMES[0], name: 'cave.camp', dirt: [0xb98262, 0xab7454], top: 0xe0b872, wall: 0x6a4a6a };
+
 export class CaveScene extends MiniGame {
   constructor(game, opts = {}) {
     super(game, opts);
@@ -895,6 +898,9 @@ export class CaveScene extends MiniGame {
     this._near = [];
     const lights = addLights(this.scene, { size: 22 });
     this.sun = lights.sun;
+    this.maxItems = MAX_ITEMS;
+    this.stalls = [];
+    this.setupLight(lights);
     this.ents = this.players.map((p, i) => this.makeExplorer(p, i));
     this.buildDepth(0);
     this.updateCamera(1, true);
@@ -936,6 +942,9 @@ export class CaveScene extends MiniGame {
   retryOptions() {
     return { key: this.key };
   }
+
+  dispose() { this.clearTags(); super.dispose?.(); }
+  makePuppy() { return makePuppy(); }
 
   onStart() {
     if (this.teach?.active) return; // (the tutorial's last step says it)
@@ -1010,7 +1019,7 @@ export class CaveScene extends MiniGame {
     // Hearts that pop up over your head when you get hurt or heal.
     const heartRow = new THREE.Group();
     const heartSlots = [];
-    for (let k = 0; k < MAX_HEARTS; k++) {
+    for (let k = 0; k < MAX_HEARTS + 1; k++) {
       const full = makeHeart(), empty = makeHeart(0x6d6a80, 0x000000);
       for (const h of [full, empty]) { h.position.x = (k - (MAX_HEARTS - 1) / 2) * 0.36; heartRow.add(h); }
       heartSlots.push({ full, empty });
@@ -1023,11 +1032,15 @@ export class CaveScene extends MiniGame {
       facing: 1, state: 'play', t: 0, climbing: false, climbCol: 0, regrab: 0,
       dizzy: 0, stun: 0, invuln: 0, sticky: 0, knock: 0, peakY: 0, lastSafe: { x: 0, y: 0 },
       hearts: MAX_HEARTS, heartShow: 0, hits: 0, ghosts: 0,
+      gear: new Set(), phys: PHYS, maxHearts: MAX_HEARTS, purse: 0, hatFresh: false, cling: 0, floating: false, brolly: null,
       gems: 0, ropes: ROPES, bombs: BOMBS, ropesUsed: 0, bombsUsed: 0, pups: 0, toExit: false, order: i,
     };
   }
 
-  buildDepth(d) {
+  /** Build a stage: 'cave' (one of the three), 'camp' (before cave d) or 'escape' (the way up, after the last). */
+  buildDepth(d, kind = 'cave') {
+    this.clearTags();
+    this.kind = kind;
     if (this.levelGroup) {
       this.scene.remove(this.levelGroup);
       this.levelGroup.traverse((o) => {
@@ -1036,9 +1049,10 @@ export class CaveScene extends MiniGame {
       });
     }
     this.depth = d;
-    this.theme = THEMES[d];
+    this.theme = kind === 'camp' ? CAMP_THEME : THEMES[d];
     // After an all-ghost restart the same depth gets a brand new layout.
-    this.lv = generateCave(this.seed + this.restarts * 7777, d, this.players.length);
+    const seed = this.seed + this.restarts * 7777;
+    this.lv = kind === 'camp' ? campLevel(seed, d) : kind === 'escape' ? escapeLevel(seed) : generateCave(seed, d, this.players.length);
     if (this.scene.background?.dispose) this.scene.background.dispose();
     this.scene.background = skyTexture(...this.theme.sky);
     this.levelGroup = new THREE.Group();
@@ -1066,6 +1080,11 @@ export class CaveScene extends MiniGame {
     this.buildDecor();
     this.buildThings();
     this.buildDangers();
+    this.key3 = this.chest = this.heart3 = this.tide = null;
+    this.debris = [];
+    if (kind === 'camp') this.buildCamp();
+    else if (kind === 'escape') this.buildEscape();
+    else this.buildTreasure();
     this.computeDist();
 
     const en = this.lv.entrance;
@@ -1081,7 +1100,8 @@ export class CaveScene extends MiniGame {
       e.dizzy = e.stun = e.sticky = e.knock = 0;
       e.invuln = 0;
       // Everyone (ghosts too) starts each cave alive with full hearts.
-      e.hearts = MAX_HEARTS;
+      e.hearts = e.maxHearts;
+      e.hatFresh = true;
       e.heartShow = 0;
       e.ghost.visible = false;
       e.peakY = sy;
@@ -1251,7 +1271,9 @@ export class CaveScene extends MiniGame {
     const th = this.theme;
     const rand = seeded(this.seed + this.depth * 31 + 7);
     const g = this.levelGroup;
-    for (let r = 1; r < H - 1; r++) {
+    this.buildBackdrop(seeded(this.seed + this.depth * 77 + 3));
+    const calm = this.kind === 'camp';
+    for (let r = 1; r < H - 1 && !calm; r++) {
       for (let c = 1; c < W - 1; c++) {
         if (this.tile(c, r) !== TL.EMPTY) continue;
         const x = c + 0.5, y = this.bottomOf(r);
@@ -1267,6 +1289,7 @@ export class CaveScene extends MiniGame {
           }
           cl.position.set(x + (rand() - 0.5) * 0.4, y, -0.75);
           g.add(cl);
+          this.addGlow(cl.position.x, y + 0.45, color, 2.4, 0.32, -0.9);
         } else if (SOLID[this.tile(c, r - 1)] && rand() < 0.12) {
           const st = part(g, geo.cone('stal', 0.14, 1, 6), toon(th.rock), x + (rand() - 0.5) * 0.5, y + 0.8, -0.7);
           st.scale.y = 0.3 + rand() * 0.4;
@@ -1298,6 +1321,8 @@ export class CaveScene extends MiniGame {
       cr.rotation.z = (1 - k) * 0.35;
     }
     g.add(door);
+    this.addGlow(xc, xy + 1.1, 0xfff0b0, 5.5, 0.55, -0.92);
+    this.addGlow(ex + 0.9, ey + 1.6, 0xffd9a0, 2.6, 0.5, -0.4);
     this.door = { group: door, glow, x: xc, y: xy };
   }
 
@@ -1478,7 +1503,7 @@ export class CaveScene extends MiniGame {
       e.heartRow.visible = e.heartShow > 0 && e.state === 'play';
       if (e.heartRow.visible) {
         e.heartRow.position.set(b.x, b.y + 1.38, 0.6);
-        e.heartSlots.forEach((h, k) => { h.full.visible = k < e.hearts; h.empty.visible = k >= e.hearts; });
+        e.heartSlots.forEach((h, k) => { h.full.visible = k < e.hearts; h.empty.visible = k >= e.hearts && k < e.maxHearts; h.full.position.x = h.empty.position.x = (k - (e.maxHearts - 1) / 2) * 0.36; });
         const pop = Math.min(1, (2.2 - e.heartShow) * 6);
         e.heartRow.scale.setScalar(0.8 * Math.max(0.01, pop));
       }
@@ -1489,6 +1514,11 @@ export class CaveScene extends MiniGame {
       if (e.stars.visible) {
         e.stars.position.set(b.x, b.y + 1.15, 0);
         e.stars.rotation.y += dt * 6;
+      }
+      if (e.brolly) {
+        e.brolly.visible = e.floating && e.state === 'play';
+        e.brolly.position.set(b.x + e.facing * 0.12, b.y + 1.5, 0.1);
+        e.brolly.rotation.z = -b.vx * 0.03;
       }
       e.honey.visible = e.sticky > 0 && e.state === 'play';
       if (e.honey.visible) e.honey.position.set(b.x, b.y + 0.95, 0.15);
@@ -1546,9 +1576,10 @@ export class CaveScene extends MiniGame {
     if (e.climbing) this.climb(e, dt, ctrl, slow);
     else {
       const keepVx = b.vx;
-      const j = platformerControl(b, { x: ctrl.x * slow, y: ctrl.y, a: ctrl.a, aPressed: ctrl.aPressed }, dt, PHYS);
+      const j = platformerControl(b, { x: ctrl.x * slow, y: ctrl.y, a: ctrl.a, aPressed: ctrl.aPressed }, dt, e.phys);
       if (e.knock > 0) b.vx = keepVx; // a knockback push carries you for a moment
       if (j) { e.ch.squash(1.3); this.game.audio.play('jump'); this.teach?.did(e.p, 'jump'); }
+      if (e.gear.size && !j && this.gearMove(e, ctrl)) { e.ch.squash(1.3); this.game.audio.play('jump'); }
       moveBody(b, dt, this.solidsNear(b));
       if (!b.grounded) e.peakY = Math.max(e.peakY, b.y);
       if (b.justLanded) {
@@ -1583,7 +1614,7 @@ export class CaveScene extends MiniGame {
         }
       }
     }
-    if (free && e.state === 'play') {
+    if (free && e.state === 'play' && this.kind !== 'camp') {
       if (ctrl.cPressed) this.throwBomb(e, ctrl);
       else if (ctrl.bPressed) this.throwRope(e, ctrl);
     }
@@ -1611,7 +1642,7 @@ export class CaveScene extends MiniGame {
       // Jump off (down + A just lets go).
       e.climbing = false;
       e.regrab = 0.3;
-      b.vy = ctrl.y < -0.5 ? 0 : PHYS.jump;
+      b.vy = ctrl.y < -0.5 ? 0 : e.phys.jump;
       b.vx = ctrl.x * PHYS.speed;
       b.buffer = 0;
       b.coyote = 0;
@@ -1747,12 +1778,13 @@ export class CaveScene extends MiniGame {
     const cx = bomb.body.x, cy = bomb.body.y + 0.2;
     this.levelGroup.remove(bomb.mesh);
     let broke = 0;
-    for (let r = this.rowAt(cy + 2); r <= this.rowAt(cy - 2); r++) {
-      for (let c = Math.floor(cx - 2); c <= Math.floor(cx + 2); c++) {
+    const reach = bomb.owner.gear.has('bigbomb') ? BIG_BOMB_R : BOMB_R, span = Math.ceil(reach);
+    for (let r = this.rowAt(cy + span); r <= this.rowAt(cy - span); r++) {
+      for (let c = Math.floor(cx - span); c <= Math.floor(cx + span); c++) {
         if (r <= 0 || c <= 0 || r >= H - 1 || c >= W - 1) continue;
         const i = r * W + c;
         if (!BREAKABLE[this.lv.grid[i]] || this.protect.has(i)) continue;
-        if (Math.hypot(c + 0.5 - cx, this.bottomOf(r) + 0.5 - cy) > BOMB_R) continue;
+        if (Math.hypot(c + 0.5 - cx, this.bottomOf(r) + 0.5 - cy) > reach) continue;
         this.breakTile(i, bomb.owner);
         broke++;
       }
@@ -1850,7 +1882,7 @@ export class CaveScene extends MiniGame {
         if (Math.abs(b.x - pk.x) < 0.6 && pk.y > b.y - 0.3 && pk.y < b.y + b.h + 0.3) {
           if (pk.heart) {
             // Hearts are only picked up by someone who is missing one.
-            if (e.hearts >= MAX_HEARTS) continue;
+            if (e.hearts >= e.maxHearts) continue;
             pk.taken = true;
             this.levelGroup.remove(pk.mesh);
             e.hearts++;
@@ -1862,8 +1894,7 @@ export class CaveScene extends MiniGame {
           }
           pk.taken = true;
           this.levelGroup.remove(pk.mesh);
-          e.gems += pk.value;
-          this.teamGems += pk.value;
+          this.earn(e, pk.value);
           this.game.audio.play('coin');
           this.confetti.burst(new THREE.Vector3(pk.x, pk.y, 0.4), 0, { count: pk.gem ? 12 : 6, speed: 4, size: 0.11, colors: pk.gem ? GEM_COLORS : [COLORS.gold, COLORS.white] });
           break;
@@ -1877,7 +1908,7 @@ export class CaveScene extends MiniGame {
     this.levelGroup.remove(cr.mesh);
     e.ropes = Math.min(MAX_ITEMS, e.ropes + 2);
     e.bombs = Math.min(MAX_ITEMS, e.bombs + 2);
-    const heal = e.state === 'play' && e.hearts < MAX_HEARTS;
+    const heal = e.state === 'play' && e.hearts < e.maxHearts;
     if (heal) { e.hearts++; e.heartShow = 2.2; }
     this.game.audio.play('star');
     this.puffs.burst(new THREE.Vector3(cr.x, cr.y + 0.4, 0.4), 0xc98a4a, { count: 10, size: 0.35 });
@@ -2003,10 +2034,10 @@ export class CaveScene extends MiniGame {
   }
 
   /** Costs a heart (unless still blinking from the last hit) and pushes you away in direction dir. */
-  hurt(e, dir, vy = 9, push = 5.5) {
+  hurt(e, dir, vy = 9, push = 5.5, goo = false) {
     if (e.state !== 'play' || e.invuln > 0 || this.state !== 'play') return false;
     const b = e.body;
-    e.hearts = Math.max(0, e.hearts - 1);
+    if (goo || !this.hatTakes(e)) e.hearts = Math.max(0, e.hearts - 1);
     e.hits++;
     e.invuln = HURT_INVULN;
     e.climbing = false;
@@ -2038,6 +2069,8 @@ export class CaveScene extends MiniGame {
     e.ghost.visible = true;
     b.vx = 0;
     b.vy = 2.5;
+    this.dropKey(e);
+    e.floating = false;
     // A ghost can't carry the puppy: it waits where its carrier last stood safely.
     const pup = this.puppy;
     if (pup && pup.carrier === e && !pup.saved) {
@@ -2402,14 +2435,16 @@ export class CaveScene extends MiniGame {
     if (this.restarting || this.cleared) return;
     this.restarting = true;
     this.game.audio.play('dizzy');
-    this.game.ui.banner(t('cave.allGhosts'), t('cave.tryAgain'), 1700);
+    const up = this.kind === 'escape';
+    if (!up) for (const e of this.ents) e.purse = Math.floor(e.purse / 2);
+    this.game.ui.banner(t('cave.allGhosts'), t(up ? 'cave.again' : 'cave.lostGems'), 2000);
     this.later(1.7, () => {
       if (this.state === 'results') return;
       this.state = 'between';
       this.game.ui.wipe();
       this.later(0.45, () => {
         this.restarts++;
-        this.buildDepth(this.depth);
+        this.buildDepth(this.depth, this.kind);
         this.updateCamera(1, true);
         this.state = 'play';
         this.restarting = false;
@@ -2435,8 +2470,7 @@ export class CaveScene extends MiniGame {
       pup.mesh.visible = false;
       e.pups++;
       this.puppiesSaved++;
-      this.teamGems += PUPPY_BONUS;
-      e.gems += Math.ceil(PUPPY_BONUS / 3);
+      this.earn(e, PUPPY_BONUS);
       this.game.audio.play('rescue');
       this.game.ui.toast(t('cave.puppySaved', { n: PUPPY_BONUS }), 2000);
     }
@@ -2461,21 +2495,25 @@ export class CaveScene extends MiniGame {
   depthCleared() {
     if (this.cleared) return;
     this.cleared = true;
-    this.depthsDone = this.depth + 1;
+    if (this.kind === 'cave') this.depthsDone = this.depth + 1;
     this.exitTimer = null;
+    // cave, camp, cave, camp, cave, the way up
+    const next = this.kind === 'escape' ? null : this.kind === 'camp' ? [this.depth, 'cave'] : this.depth + 1 < DEPTHS.length ? [this.depth + 1, 'camp'] : [this.depth, 'escape'];
+    if (!next) this.game.ui.banner(t('cave.out'), '', 1600);
     this.later(1.1, () => {
       if (this.state === 'results') return;
-      if (this.depth + 1 >= DEPTHS.length) { this.end(); return; }
+      if (!next) { this.end(); return; }
       this.state = 'between';
       this.game.ui.wipe();
       this.later(0.45, () => {
         const hadGhosts = this.ents.some((e) => e.state === 'ghost');
         this.restarts = 0;
-        this.buildDepth(this.depth + 1);
+        this.buildDepth(...next);
         this.updateCamera(1, true);
         this.state = 'play';
         this.game.audio.play('go');
-        this.game.ui.banner(`${t('cave.depth', { n: this.depth + 1, total: DEPTHS.length })}`, t(this.theme.name), 1600);
+        if (this.kind === 'camp') { this.game.ui.banner(t('cave.camp'), t('cave.campSub'), 1800); this.later(1.9, () => this.game.ui.toast(t('cave.campTip'), 3600)); } else if (this.kind === 'escape') this.game.ui.banner(t('cave.escape'), t('cave.escapeSub'), 1800);
+        else this.game.ui.banner(`${t('cave.depth', { n: this.depth + 1, total: DEPTHS.length })}`, t(this.theme.name), 1600);
         if (hadGhosts) this.later(1.8, () => this.game.ui.toast(t('cave.revive'), 2000));
       });
     });
@@ -2489,6 +2527,7 @@ export class CaveScene extends MiniGame {
       this.exitTimer -= dt;
       if (this.exitTimer <= 0) { this.exitTimer = 0; this.gatherToExit(); }
     }
+    if (this.kind !== 'cave') return;
     if (this.depthTime > this.hintTime) this.updateHint(dt);
     if (!this.rescueOn && this.depthTime > this.rescueTime) {
       this.rescueOn = true;
@@ -2547,9 +2586,9 @@ export class CaveScene extends MiniGame {
     const want = THREE.MathUtils.clamp(this.fitDistance(maxX - minX + 9, maxY - minY + 7), minDist, maxDist);
     this.camDist = snap ? want : THREE.MathUtils.lerp(this.camDist, want, Math.min(1, dt * 2));
     const half = this.viewHalfSize(this.camDist);
-    let cx = (minX + maxX) / 2, cy = (minY + maxY) / 2 - 1.2; // look a little below: we're heading down
+    let cx = (minX + maxX) / 2, cy = (minY + maxY) / 2 + (this.kind === 'escape' ? 1.6 : -1.2); // look a little below: we're heading down
     // If the group is too spread out, follow whoever is furthest along.
-    if (lead && (maxX - minX > half.w * 2 - 3 || maxY - minY > half.h * 2 - 3)) { cx = lead.body.x; cy = lead.body.y - 1.2; }
+    if (lead && (maxX - minX > half.w * 2 - 3 || maxY - minY > half.h * 2 - 3)) { cx = lead.body.x; cy = lead.body.y + (this.kind === 'escape' ? 1.6 : -1.2); }
     const { W, H } = this.lv;
     cx = W > half.w * 2 ? THREE.MathUtils.clamp(cx, half.w, W - half.w) : W / 2;
     cy = H > half.h * 2 ? THREE.MathUtils.clamp(cy, half.h, H - half.h) : H / 2;
@@ -2558,7 +2597,9 @@ export class CaveScene extends MiniGame {
     this.camY = THREE.MathUtils.lerp(this.camY, cy, snap ? 1 : Math.min(1, dt * (cy < this.camY ? 6 : 3)));
     // Never let whoever is in front drop out of the bottom of the screen.
     if (lead) this.camY = Math.min(this.camY, Math.max(lead.body.y + half.h - 2.2, cy));
-    this.camera.position.set(this.camX, this.camY + 0.6, this.camDist);
+    const quake = this.kind === 'escape' && this.tide?.on ? shakeScale() * (0.03 + (this.shakeT || 0) * 0.12) : 0;
+    this.camera.position.set(this.camX + Math.sin(this.time * 47) * quake, this.camY + 0.6 + Math.sin(this.time * 39) * quake, this.camDist);
+    this.updateLight(snap ? 1 : dt, lead);
     this.camera.lookAt(this.camX, this.camY, 0);
     this.sun.position.set(this.camX - 12, this.camY + 24, 22);
     this.sun.target.position.set(this.camX, this.camY, 0);
@@ -2585,8 +2626,10 @@ export class CaveScene extends MiniGame {
   }
 
   hudHtml() {
-    const parts = [`<div class="pill hud-title">${t('cave.depth', { n: this.depth + 1, total: DEPTHS.length })} · ${esc(t(this.theme.name))}</div>`,
+    const where = this.kind === 'camp' ? t('cave.camp') : this.kind === 'escape' ? t('cave.escape') : `${t('cave.depth', { n: this.depth + 1, total: DEPTHS.length })} · ${esc(t(this.theme.name))}`;
+    const parts = [`<div class="pill hud-title">${where}</div>`,
       `<div class="pill">${t('cave.team')} <b>${this.teamGems}</b></div>`];
+    if (this.kind === 'escape' && this.tide?.on) { const l = this.leader(); if (l) parts.push(`<div class="pill"><b>${t('cave.hud.up', { n: Math.max(0, Math.round(this.door.y - l.body.y)) })}</b></div>`); }
     if (this.puppy?.carrier && !this.puppy.saved) parts.push(`<div class="pill">${t('cave.puppyHud', { name: esc(this.puppy.carrier.p.name) })}</div>`);
     if (this.exitTimer !== null && !this.cleared && this.ents.length > 1) parts.push(`<div class="pill">${t('cave.closes')} <b class="big-num" style="font-size:1.3em">${Math.ceil(this.exitTimer)}</b></div>`);
     return parts.join('');
@@ -2595,8 +2638,9 @@ export class CaveScene extends MiniGame {
   chip(e) {
     const rope = '<span style="display:inline-block;width:0.32em;height:0.95em;border-radius:0.2em;background:#e8c07a;margin:0 0.2em 0 0.5em;vertical-align:-0.1em"></span>';
     const bomb = '<span style="display:inline-block;width:0.75em;height:0.75em;border-radius:50%;background:#ff7eb6;margin:0 0.2em 0 0.5em"></span>';
-    const life = e.state === 'ghost' ? GHOST_SVG : Array.from({ length: MAX_HEARTS }, (_, k) => heartSvg(k < e.hearts ? '#ff5d73' : 'rgba(0,0,0,0.22)')).join('');
-    return `${life} ${e.gems}${rope}${e.ropes}${bomb}${e.bombs}`;
+    const life = e.state === 'ghost' ? GHOST_SVG : Array.from({ length: e.maxHearts }, (_, k) => heartSvg(k < e.hearts ? '#ff5d73' : 'rgba(0,0,0,0.22)')).join('');
+    const gem = '<svg viewBox="0 0 10 10" style="width:0.8em;height:0.85em;vertical-align:-0.08em;margin:0 0.12em 0 0.3em"><path d="M5 .4 9 5 5 9.6 1 5z" fill="#2fb5d8"/></svg>';
+    return `${life}${gem}${e.purse}${rope}${e.ropes}${bomb}${e.bombs}${gearIcons(e)}`;
   }
 
   end() {
@@ -2632,7 +2676,11 @@ export class CaveScene extends MiniGame {
       this.updateBombs(dt);
       this.updateSnowballs(dt);
       this.updateDangers(dt);
+      this.pullGems(dt);
       this.updatePickups(dt);
+      if (this.kind === 'cave') this.updateTreasure(dt);
+      else if (this.kind === 'camp') this.updateCamp(dt);
+      else this.updateEscape(dt);
       this.updateCrates(dt);
       this.updateFlow(dt);
     }
@@ -2642,3 +2690,5 @@ export class CaveScene extends MiniGame {
     }
   }
 }
+
+Object.assign(CaveScene.prototype, CaveMore);

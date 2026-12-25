@@ -627,7 +627,7 @@ out of the island and push beans; the wetter a bean, the further it slides. A be
 the sea gives the other team 2 points and floats straight back home in a bubble, and walking never
 takes you into the water. Grumble bots even out the teams; solo is you against two bots. Walking climbs small steps on its own and hops onto low walls; jump goes forward when you hold a direction. The active bean glows and the top bar shows that player's keys.
 
-**Crystal Caves** (co-op cave run, Spelunky style, three depths). Every run is a new cave stitched
+**Crystal Caves** (co-op cave run, Spelunky style: three depths, camps between them, and a climb out). Every run is a new cave stitched
 from hand-made rooms, and each one is checked to be passable without ropes or bombs before you see it.
 Run, jump (A) and climb ladders, vines and ropes. B shoots a rope up (down+B hangs it over a ledge),
 and C drops a pop bomb that breaks dirt and only bounces players. Collect gold and gems, and carry
@@ -635,7 +635,13 @@ the lost puppy on your head to the exit for a team bonus. Hazards are soft: boun
 sticky honey and rolling snowballs; a long fall only makes you dizzy. Stragglers float to the leader
 in a bubble, sparkles show the way after a while, and nobody is ever out. The first time, the buttons come
 one at a time above each bean (jump, rope, climb, bomb, hearts; skippable). The entrance is a safe start: no
-snowball rolls at it, no stalactite hangs over it and bats roost out of swooping reach. Dangers: spikes, hot goo (icy water in the frost cave), crumbly floors, falling stalactites (they shake first), swooping bats, patrolling grumbles, pea plants and rolling boulders. Each player has 3 hearts; jumping on a bat or grumble makes it dizzy instead. At zero hearts you become a ghost who floats along with the others until the next depth, where you come back with 3 hearts. If everyone becomes a ghost, the depth restarts with a new layout.
+snowball rolls at it, no stalactite hangs over it and bats roost out of swooping reach. Dangers: spikes, hot goo (icy water in the frost cave), crumbly floors, falling stalactites (they shake first), swooping bats, patrolling grumbles, pea plants and rolling boulders. Each player has 3 hearts; jumping on a bat or grumble makes it dizzy instead. At zero hearts you become a ghost who floats along with the others until the next depth, where you come back with 3 hearts. If everyone becomes a ghost, the depth restarts with a new layout, and half of the gems each of you
+carried are gone. Between the caves lies **Digby's camp** (`src/scenes/cavemore.js`): the mole sells three of seven pieces of
+gear (frog boots, an umbrella to float with, climbing gloves for clinging to walls, a magnet, a hard hat, a fourth heart,
+bigger bombs) and bundles of ropes and bombs, paid with the gems you carried out yourself; gear lasts for the run. Every cave
+hides a key and, well away from it, a locked chest with a piece of gear in it. Under the third cave lies the Crystal Heart:
+take it, and the goo rises. The way up is a shaft put together from hand-made pieces (every pair is tested to fit), with
+rocks coming down and the goo at your heels.
 
 **Story** (co-op campaign, a place on the shared island: the golden book pad). A map of four floating lands
 (Sunny Meadow, Frosty Peaks, Castle Kitchen and Starry Space). Each land has three stages built from
