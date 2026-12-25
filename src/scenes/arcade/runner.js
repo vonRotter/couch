@@ -9,6 +9,7 @@ import { seeded } from '../../core/world.js';
 import { Particles } from '../../core/particles.js';
 import { refreshOutlines } from '../../core/outline.js';
 import { arcadeDef } from './defs.js';
+import { paintScreen } from './screens.js';
 import { recordScore, bestOf, familyBests, arcadeOf } from './scores.js';
 import { GAME_CLASSES } from './games/index.js';
 import './strings.js';
@@ -120,9 +121,16 @@ export class ArcadeRunner {
     const sc = this.scene;
     this.lights = new THREE.Group();
     const hemi = new THREE.HemisphereLight(0xffffff, 0x8a7ab8, 1.6);
-    const sun = new THREE.DirectionalLight(0xfff2dd, 1.6);
-    sun.position.set(-6, 14, 8);
-    this.lights.add(hemi, sun);
+    const sun = new THREE.DirectionalLight(0xfff2dd, 1.8);
+    sun.position.set(-7, 16, 5);
+    // what stands on the board throws a shadow on it (not with simple graphics)
+    sun.castShadow = !this.game.gfx?.simple;
+    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.bias = -0.0006;
+    sun.shadow.normalBias = 0.03;
+    sun.shadow.radius = 3;
+    this.sun = sun;
+    this.lights.add(hemi, sun, sun.target);
     sc.add(this.lights);
     this.puffs = new Particles(sc, { max: 300, shape: 'puff' });
     this.confetti = new Particles(sc, { max: 400, shape: 'box' });
@@ -145,6 +153,17 @@ export class ArcadeRunner {
       const tex = new THREE.CanvasTexture(c);
       tex.colorSpace = THREE.SRGBColorSpace;
       sc.background = tex;
+      // the game's own picture (the one on its cabinet's screen), very large and dim, far below the board
+      const cv = paintScreen(this.key);
+      if (cv) {
+        const map = new THREE.CanvasTexture(cv);
+        map.colorSpace = THREE.SRGBColorSpace; map.magFilter = THREE.NearestFilter;
+        const pic = new THREE.Mesh(new THREE.PlaneGeometry(66, 53), new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0.2, depthWrite: false }));
+        pic.rotation.x = -Math.PI / 2;
+        pic.position.set(0, -18, -5);
+        pic.renderOrder = -3;
+        sc.add(pic);
+      }
       // little twinkles far behind (still: no blinking)
       const geo = new THREE.SphereGeometry(0.12, 6, 4);
       const mat = new THREE.MeshBasicMaterial({ color: 0xfff4b8 });
@@ -176,27 +195,49 @@ export class ArcadeRunner {
       bolt.position.set(sx * (w / 2 + b / 2), -0.05, sz * (h / 2 + b / 2));
       g.add(bolt);
     }
+    g.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
     this.frameG = g;
     this.root.add(g);
   }
 
-  /** Fit the camera to the board (room for the HUD on top and the keys line below). */
-  fit() {
+  /**
+   * Fit the camera to the board: as large as it goes between the HUD on top and the keys line below, with a band kept
+   * free under it while the tutorial's tips are up. now: jump there (else the camera glides, update()).
+   */
+  fit(now = true) {
     const G = this.g;
     if (!G) return;
-    const w = G.w + 1.6, h = G.h + 1.6;
     const cam = this.camera;
     cam.aspect = window.innerWidth / window.innerHeight;
     cam.fov = 40;
+    cam.updateProjectionMatrix();
     const tan = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
-    const H = h * Math.cos(TILT * 0.6) + 4.2; // seen a little tilted; a band below for the tutorial's tips
-    const dist = Math.max(H / 2 / tan, w / 2 / (tan * cam.aspect)) * (this.embedded ? 1.12 : 1.04);
-    this.look = new THREE.Vector3(0, 0, 1.1); // (the board sits a little high: the tips go below it)
-    this.camBase = new THREE.Vector3(0, Math.cos(TILT) * dist, Math.sin(TILT) * dist + 1.1);
+    const tips = this.fitTips = this.tipsUp;
+    const top = 1 - 2 * 0.085, low = -1 + 2 * (tips ? 0.2 : 0.075), side = 0.95;
+    const hw = G.w / 2 + 0.5, hh = G.h / 2 + 0.5, S = Math.sin(TILT), C = Math.cos(TILT);
+    // a point (x, 0, z) of the board seen from a camera that looks at (0, 0, z0) from this distance
+    const ndc = (x, z, z0, d) => { const v = z - z0, depth = d - v * S; return [x / (depth * tan * cam.aspect), (-v * C) / (depth * tan)]; };
+    let d = 30, z0 = 0;
+    for (let i = 0; i < 30; i++) {
+      const [, far] = ndc(0, -hh, z0, d), [sx, near] = ndc(hw, hh, z0, d);
+      d *= Math.max((far - near) / (top - low), sx / side);
+      const y0 = ndc(0, -hh, z0, d)[1], y1 = ndc(0, hh, z0, d)[1];
+      z0 += ((top + low) / 2 - (y0 + y1) / 2) * d * tan / C;
+    }
+    d = Math.max(d, 15); // (a small board does not fill the screen: its walls and lanterns stand up)
+    const at = this.camTo = { base: new THREE.Vector3(0, C * d, S * d + z0), look: new THREE.Vector3(0, 0, z0) };
+    if (now || !this.camBase) { this.camBase = at.base.clone(); this.look = at.look.clone(); }
     cam.position.copy(this.camBase);
     cam.lookAt(this.look);
-    cam.updateProjectionMatrix();
+    if (this.sun) {
+      const c = this.sun.shadow.camera, R = Math.hypot(hw, hh) + 1;
+      c.left = -R; c.right = R; c.top = R; c.bottom = -R; c.near = 1; c.far = 60;
+      c.updateProjectionMatrix();
+    }
   }
+
+  /** Are the tutorial's tips (or its first card) up? Then a band under the board stays free. */
+  get tipsUp() { return this.state === 'tut' || !!this.teach?.active; }
 
   resize() { this.fit(); }
 
@@ -232,7 +273,7 @@ export class ArcadeRunner {
     G.root = root;
     this.g = G;
     this.frame(G.w, G.h);
-    this.fit();
+    this.fit(!this.camBase);
     if (this.game.contrastOn) refreshOutlines(this.scene, true);
     this.levelT = 0;
   }
@@ -361,6 +402,11 @@ export class ArcadeRunner {
     this.confetti.update(dt);
     const G = this.g;
     const I = this.frameInput(dt);
+    // the board grows into the tips' place when the tutorial is over
+    if (this.fitTips !== this.tipsUp) this.fit(false);
+    const near = 1 - Math.exp(-4 * dt);
+    this.camBase.lerp(this.camTo.base, near);
+    this.look.lerp(this.camTo.look, near);
     // camera shake (none with "Reduce flashing and shake")
     if (this.shakeT > 0) this.shakeT = Math.max(0, this.shakeT - dt * 2.5);
     const s = this.shakeT * 0.35 * shakeScale();
@@ -442,7 +488,7 @@ export class ArcadeRunner {
     if (G.poorGame ? G.poorGame() : score < 3) this.fail(G.failKind || 'timing');
     else overcame(this.host, this.part);
     this.game.roster.addStars(score > 0 ? 1 : 0);
-    this.panel({ title: G.overTitle?.() || t('arc.over'), score, best: rec, items: ['again', 'back'] });
+    this.panel({ title: G.overTitle?.() || t('arc.over'), sub: G.overSub?.() || '', score, best: rec, items: ['again', 'back'] });
   }
 
   levelDone() {

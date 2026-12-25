@@ -13,6 +13,7 @@ export const TOR = (r, t) => sharedGeo(`arc-tor${r}|${t}`, () => new THREE.Torus
 export function M(geo, color, x = 0, y = 0, z = 0) {
   const m = new THREE.Mesh(geo, typeof color === 'number' ? toon(color) : color);
   m.position.set(x, y, z);
+  m.castShadow = m.receiveShadow = !m.material.isMeshBasicMaterial;
   return m;
 }
 export const glow = (color, emissive) => toon(color, { emissive });
@@ -37,6 +38,7 @@ export function checker(cols, rows, a, b, { line = null } = {}) {
   tex.magFilter = THREE.NearestFilter;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(cols, rows), new THREE.MeshToonMaterial({ map: tex }));
   m.rotation.x = -Math.PI / 2;
+  m.receiveShadow = true;
   return m;
 }
 
