@@ -8,6 +8,7 @@ import { dayIndex, weekIndex, dayRand, freeDay, dayMs } from './calendar.js';
 import { heightAt } from './map.js';
 import { makePuzzleDoor, makePuzzleLock } from './models10.js';
 import { PUZZLE_DOORS } from './hopdata.js';
+import { CRATE_LEVELS } from '../arcade/games/cratelevels.js';
 
 // Puzzles in the world (the classic games round): some of the hidden areas' treasure chests get a puzzle lock,
 // and three new doors stand around the island (in the cliff behind Aunt Hazel's, in a mossy boulder on the east
@@ -25,8 +26,10 @@ import { PUZZLE_DOORS } from './hopdata.js';
 //
 // Solving it opens the chest or the door: coins, a keepsake for the yard (and seeds or a little something). After a
 // few tries a skip is offered ("Help me play" offers): skipped, the lock opens anyway, the reward is given, it is
-// marked skipped (the parent page lists it) and it can be played again. Every lock can be played again later.
-// The last one also brings the puzzle trophy to the shelf. Saved in save.puzzles = { week, cur, at, done }.
+// marked skipped (the parent page lists it) and it can be played again. Every lock can be played again later, and
+// turns itself into a harder one each time you solve it again (harder(): five steps, a few coins for each; all eight
+// at the top: 300 coins).
+// The last one also brings the puzzle trophy to the shelf. Saved in save.puzzles = { week, cur, at, done, lv }.
 
 export const PUZZLES = [
   { id: 'cliffdoor', door: 'cliff', game: 'maze', maze: { w: 5, h: 4 }, seed: 31, reward: { coins: 60, deco: 'minerLamp', items: [['stone', 4]] } },
@@ -40,6 +43,27 @@ export const PUZZLES = [
 ];
 export const PUZZLE_IDS = PUZZLES.map((p) => p.id);
 export const puzzleById = (id) => PUZZLES.find((p) => p.id === id) || null;
+
+export const TOP = 5;
+const BONK = [['112211', '111111'], ['.1221.', '112211', '111111'], ['121121', '112211', '.1111.'], ['2.11.2', '122221', '112211'], ['221122', '1.22.1', '221122', '111111']];
+
+/** The same lock made harder: k = 1 to TOP (how many times it was solved again, and one). */
+export function harder(p, k) {
+  if (!k) return p;
+  const i = Math.min(TOP, k), out = { ...p };
+  if (p.game === 'maze') { out.maze = [{ w: 6, h: 5 }, { w: 8, h: 5 }, { w: 9, h: 6 }, { w: 10, h: 7 }, { w: 12, h: 7 }][i - 1]; out.seed = p.seed + i * 7; }
+  if (p.game === 'lights') {
+    const n = i < 3 ? 4 : 5, all = Array.from({ length: n * n }, (_, c) => [c % n, Math.floor(c / n)]);
+    out.lights = { n, taps: all.map((c, j) => [dayRand(`pz:${i}:${j}`), c]).sort((a, b) => a[0] - b[0]).slice(0, 4 + i).map((x) => x[1]) };
+  }
+  if (p.game === 'simon') out.goal = { notes: p.goal.notes + i };
+  if (p.game === 'crates') { const L = CRATE_LEVELS[[2, 4, 11, 16, 13][i - 1]], w = Math.max(...L.map((l) => l.length)); out.crates = L.map((l) => [...l.padEnd(w)].reverse().join('')); } // (mirrored: not the hall's own)
+  if (p.game === 'blocks') { out.goal = { lines: p.goal.lines + 2 * i }; out.rows = 14; out.garbage = p.garbage + Math.floor(i / 2); }
+  if (p.game === 'bonk') out.wall = BONK[i - 1];
+  if (p.game === 'snake') { out.goal = { eat: p.goal.eat + 3 * i }; out.pace = 0.24 - 0.014 * i; }
+  if (p.game === 'rocks') out.goal = { rocks: p.goal.rocks + Math.ceil(i / 2), kinds: [null, 'ice', i > 2 ? 'iron' : null, i > 3 ? 'ice' : null, i > 4 ? 'iron' : null] };
+  return out;
+}
 
 /** The three doors (hopdata.js: map.js keeps their spots clear). */
 export const DOORS = PUZZLE_DOORS;
@@ -57,7 +81,8 @@ addStrings({
     'pz.h.try': '[B] try the puzzle lock', 'pz.h.again': '[B] play the puzzle lock again', 'pz.h.locked': 'Locked tight. There is a picture on the lock...',
     'pz.h.open': 'Open: you found what was inside', 'pz.map': 'Puzzle lock: {game}',
     'pz.t.solved': 'The lock clicks open!', 'pz.t.skipped': 'Skipped: the lock opens anyway. You can play it again any time.',
-    'pz.t.replayed': 'Solved again! (The prize was already yours.)', 'pz.t.all': 'Every puzzle lock is open! A trophy for your shelf.',
+    'pz.t.replayed': 'Solved again!', 'pz.t.harder': 'Solved! The lock turns itself into a harder one: step {n} of 5.', 'pz.t.top': 'The hardest one, solved! This lock has no more secrets.',
+    'pz.t.allTop': 'Every lock on the island, solved at its hardest! What a puzzle master!', 'pz.h.step': '[B] play the puzzle lock again (step {n} of 5)', 'pz.t.all': 'Every puzzle lock is open! A trophy for your shelf.',
     'pz.reward': 'Inside: {prize}', 'pz.rewardSkip': 'The lock opens: {prize}',
     'isl.d.minerLamp': 'old miner\'s lamp', 'isl.d.sleepyLantern': 'sleepy lantern', 'isl.d.bellChime': 'bell chime', 'isl.d.shipBottle': 'ship in a bottle',
     'isl.d.blockTower': 'toy block tower', 'isl.d.acornLamp': 'acorn lamp', 'isl.d.wormPlush': 'wiggle worm plush', 'isl.d.spaceRock': 'glowing space rock',
@@ -74,7 +99,8 @@ addStrings({
     'pz.h.try': '[B] prøv gåtelåsen', 'pz.h.again': '[B] spill gåtelåsen igjen', 'pz.h.locked': 'Godt låst. Det er et bilde på låsen...',
     'pz.h.open': 'Åpen: du fant det som var inni', 'pz.map': 'Gåtelås: {game}',
     'pz.t.solved': 'Låsen klikker opp!', 'pz.t.skipped': 'Hoppet over: låsen åpner seg likevel. Du kan spille den igjen når du vil.',
-    'pz.t.replayed': 'Løst igjen! (Premien var allerede din.)', 'pz.t.all': 'Alle gåtelåsene er åpne! Et trofé til hylla di.',
+    'pz.t.replayed': 'Løst igjen!', 'pz.t.harder': 'Løst! Låsen gjør seg om til en vanskeligere: trinn {n} av 5.', 'pz.t.top': 'Den vanskeligste er løst! Denne låsen har ingen flere hemmeligheter.',
+    'pz.t.allTop': 'Alle låsene på øya, løst på det vanskeligste! For en gåtemester!', 'pz.h.step': '[B] spill gåtelåsen igjen (trinn {n} av 5)', 'pz.t.all': 'Alle gåtelåsene er åpne! Et trofé til hylla di.',
     'pz.reward': 'Inni: {prize}', 'pz.rewardSkip': 'Låsen åpner seg: {prize}',
     'isl.d.minerLamp': 'gammel gruvelampe', 'isl.d.sleepyLantern': 'søvnig lykt', 'isl.d.bellChime': 'bjelleklokkespill', 'isl.d.shipBottle': 'skip i flaske',
     'isl.d.blockTower': 'lekeklosstårn', 'isl.d.acornLamp': 'eikenøttlampe', 'isl.d.wormPlush': 'vrikkeorm-kosedyr', 'isl.d.spaceRock': 'lysende romstein',
@@ -250,7 +276,7 @@ export class Puzzles {
       if (Math.hypot(P.x - d.stand.x, P.z - d.stand.z) > 1.3) continue;
       const id = d.p.id;
       if (this.Z.cur === id) out.b = { text: nm('pz.h.try'), fn: () => this.start(id) };
-      else if (this.Z.done[id]) out.b = { text: nm('pz.h.again'), fn: () => this.start(id) };
+      else if (this.Z.done[id]) out.b = { text: this.againText(id, nm), fn: () => this.start(id) };
       else out.b = { text: t('pz.h.locked'), fn: () => this.host.game.audio.play('bump') };
       return true;
     }
@@ -262,11 +288,15 @@ export class Puzzles {
     const p = PUZZLES.find((x) => x.chest === chestId);
     if (!p) return false;
     if (this.Z.cur === p.id) { out.b = { text: nm('pz.h.try'), fn: () => this.start(p.id) }; return true; }
-    if (this.Z.done[p.id] && !full) { out.b = { text: nm('pz.h.again'), fn: () => this.start(p.id) }; return true; }
+    if (this.Z.done[p.id] && !full) { out.b = { text: this.againText(p.id, nm), fn: () => this.start(p.id) }; return true; }
     return false;
   }
 
   // ---------- playing one ----------
+
+  /** Solved again so many times (0 to TOP). */
+  step(id) { return this.Z.lv?.[id] || 0; }
+  againText(id, nm) { return this.step(id) < TOP ? nm('pz.h.step', { n: this.step(id) + 1 }) : nm('pz.h.again'); }
 
   get active() { return !!this.runner; }
   get holds() { return this.runner ? arcadeDef(this.runner.key)?.holds || [] : []; }
@@ -274,8 +304,8 @@ export class Puzzles {
   start(id) {
     const host = this.host;
     if (this.runner || host.mode !== 'walk') return;
-    const p = puzzleById(id);
     const replay = !!this.Z.done[id] && this.Z.cur !== id;
+    const p = harder(puzzleById(id), replay ? Math.min(TOP, this.step(id) + 1) : 0);
     this.playing = { id, replay };
     host.mode = 'puzzle';
     host.hud.setCinema(true);
@@ -309,8 +339,21 @@ export class Puzzles {
     host.hud.setCinema(false);
     host.game.input.clearLatches?.();
     if (!r.solved && !r.skipped) return;
-    if (replay) { if (r.solved) { markDone(this.S, id); host.game.ui.toast(t('pz.t.replayed'), 2600); host.markDirty(); } return; }
+    if (replay) { if (r.solved) this.again(id); return; }
     this.reward(id, { skipped: !!r.skipped });
+  }
+
+  /** Solved again: the next step, a few coins, and at last the top. */
+  again(id) {
+    const host = this.host, Z = this.Z, n = this.step(id) + 1;
+    markDone(this.S, id);
+    host.markDirty();
+    if (n > TOP) { host.game.ui.toast(t('pz.t.replayed'), 2600); return; }
+    (Z.lv ||= {})[id] = n;
+    host.game.audio.play('fanfare');
+    host.game.ui.toast(t(n === TOP ? 'pz.t.top' : 'pz.t.harder', { n }), 3000);
+    host.grant({ coins: n === TOP ? 50 : 10 + 5 * n });
+    if (PUZZLES.every((x) => this.step(x.id) >= TOP)) host.later(1.2, () => { host.game.ui.toast(t('pz.t.allTop'), 3600); host.grant({ coins: 300 }); });
   }
 
   /** Open it: the prize, the chest's lid or the door, and the trophy after the last one. */

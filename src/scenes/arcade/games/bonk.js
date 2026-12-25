@@ -38,8 +38,8 @@ export const WALLS = [
 ];
 const LOOP = 4; // after the last wall it goes on from this one, faster
 
-export function bonkWall(n, small = false) {
-  const rows = small ? ['111111', '111111'] : WALLS[n < WALLS.length ? n : LOOP + (n - WALLS.length) % (WALLS.length - LOOP)];
+export function bonkWall(n, small = false, own = null) {
+  const rows = own || (small ? ['111111', '111111'] : WALLS[n < WALLS.length ? n : LOOP + (n - WALLS.length) % (WALLS.length - LOOP)]);
   const out = [], cols = rows[0].length;
   rows.forEach((row, r) => [...row].forEach((ch, c) => {
     if (ch === '.') return;
@@ -116,7 +116,7 @@ export class BonkGame {
     this.brickG.clear();
     this.fallG.clear();
     this.falls = [];
-    const wall = bonkWall(this.walls, this.puzzle);
+    const wall = bonkWall(this.walls, this.puzzle, this.kit.puzzle?.wall);
     this.boss = wall.boss ? { x: 0, z: -6.1, w: 1.5, h: 0.75, hp: this.walls > 4 ? 12 : 8, of: this.walls > 4 ? 12 : 8, t: 0, throwT: 3, hurt: 0 } : null;
     this.bricks = wall.map((b) => {
       const m = new THREE.Group();

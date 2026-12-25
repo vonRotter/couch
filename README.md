@@ -1350,7 +1350,9 @@ night match yours and crops grow while you are away.
     some with seeds or coconuts; the last one also brings the **puzzle trophy** to the shelf. Help me play
     applies (forgiving timing, game speed...) and after a few tries a **skip** is offered: the lock opens
     anyway with the reward, it is marked skipped (the parent page lists it) and it can be played again, like
-    every lock. Measured over 8 simulated weeks (tests/arcade/puzzles.test.mjs): eight puzzles, one a week,
+    every lock. A lock played again **turns harder** each time it is solved, in five steps (a bigger maze, more lanterns,
+    longer tunes, stone bricks, ice and iron rocks, mirrored crate boards), with coins for each step and 300 for all eight
+    at the top. Measured over 8 simulated weeks (tests/arcade/puzzles.test.mjs): eight puzzles, one a week,
     3 to 11 days apart (7 on average), all on quiet days, none while one waited.
   - **Hop trails with a timer:** the **Stump Hop** (easy, the meadow east of the launch pad), the **Barrel
     Run** (crates, barrels and a wobbly plank by the dock; its start flag stands beside the beach road) and the **Cliff Climb** (tricky: rock by rock up

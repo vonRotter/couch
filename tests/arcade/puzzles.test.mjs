@@ -4,6 +4,7 @@
 // trophy after the last, and old saves.
 import { open, close, startIsland, island, sim, at, setTime, test, assert, done, press, dismiss, clearToday, DAY } from '../lively/helper.mjs';
 import { R, answerOffer, setAssist } from './arcade.mjs';
+import { solveCrates } from './cratesolver.mjs';
 
 const page = await open();
 const D0 = at(2026, 11, 16, 12); // a Monday
@@ -172,6 +173,31 @@ await test('every puzzle starts over the island with its goal on screen, and [C]
     await sim(page, 0.2);
     assert(await island(page, (I) => I.mode) !== 'puzzle', `${id}: left`);
   }
+});
+
+await test('solved again, a lock turns harder five times: every step of every lock starts, is not solved yet, and can be solved', async () => {
+  const defs = await page.evaluate(async () => { const Z = await import('/src/scenes/solo/puzzles.js'); return Z.PUZZLES.flatMap((p) => [0, 1, 2, 3, 4, 5].map((k) => ({ k, ...Z.harder(p, k) }))); });
+  const by = (g) => defs.filter((d) => d.game === g);
+  const grows = (a) => a.every((x, i) => !i || x > a[i - 1]);
+  assert(grows(by('maze').map((d) => d.maze.w * d.maze.h)) && grows(by('lights').slice(1).map((d) => d.lights.taps.length)) && grows(by('simon').map((d) => d.goal.notes)) && grows(by('blocks').map((d) => d.goal.lines)) && grows(by('snake').map((d) => d.goal.eat)), 'each step asks for more');
+  for (const d of by('crates')) { const r = solveCrates(d.crates); assert(r && r.moves > 5, `crates step ${d.k}: ${JSON.stringify(r)}`); }
+  for (const d of by('lights')) { const n = d.lights.n, on = Array(n * n).fill(false); for (const [c, r] of d.lights.taps) for (const [x, y] of [[c, r], [c + 1, r], [c - 1, r], [c, r + 1], [c, r - 1]]) if (x >= 0 && y >= 0 && x < n && y < n) on[y * n + x] = !on[y * n + x]; assert(on.filter(Boolean).length >= 3, `lights step ${d.k} is awake`); }
+  const r = await island(page, (I, S) => {
+    const Z = I.puzzles, bad = [], was = JSON.stringify(S.puzzles), out = {}; Z.Z.cur = null;
+    for (const p of ['cliffdoor', 'hollow', 'rockdoor', 'islet', 'grove', 'treedoor', 'ledge', 'roof']) {
+      Z.Z.done[p] = { at: 1, skipped: false }; (Z.Z.lv ||= {})[p] = 0;
+      for (let k = 1; k <= 5; k++) {
+        I.mode = 'walk'; Z.start(p); const R = Z.runner; if (!R) { bad.push(`${p} ${k} did not start`); continue; }
+        for (let i = 0; i < 20; i++) Z.update(0.05);
+        if (R.g && R.g.state === 'won') bad.push(`${p} ${k} is solved from the start`);
+        const c = S.coins; Z.finish(p, { solved: true }); if (Z.step(p) !== k || S.coins - c !== (k === 5 ? 50 : 10 + 5 * k)) bad.push(`${p} ${k}: ${Z.step(p)} ${S.coins - c}`);
+      }
+    }
+    const c = S.coins; Z.start('cliffdoor'); Z.finish('cliffdoor', { solved: true }); out.over = S.coins - c; Z.start('cliffdoor'); Z.finish('cliffdoor', { skipped: true }); out.skip = S.coins - c;
+    out.text = [Z.againText('cliffdoor', (k) => k), (Z.Z.lv.roof = 2, Z.againText('roof', (k, v) => `${k} ${v?.n}`))];
+    S.puzzles = JSON.parse(was); I.mode = 'walk'; return { bad, ...out };
+  });
+  assert(!r.bad.length && r.over === 0 && r.skip === 0 && r.text[0] === 'pz.h.again' && r.text[1] === 'pz.h.step 3', JSON.stringify(r));
 });
 
 await test('the last one brings the puzzle trophy to the shelf', async () => {

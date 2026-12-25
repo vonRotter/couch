@@ -141,7 +141,7 @@ export class RocksGame {
       let x, z;
       do { x = (this.kit.rng() - 0.5) * W; z = (this.kit.rng() - 0.5) * H; } while (Math.hypot(x - this.s.x, z - this.s.z) < 6);
       // from the second wave some are ice, from the third some are iron
-      const kind = this.puzzle || king ? null : this.wave >= 3 && i === 1 ? 'iron' : this.wave >= 2 && i === 0 ? 'ice' : this.wave >= 6 && i === 2 ? 'iron' : null;
+      const kind = this.puzzle ? this.puzzle.goal?.kinds?.[i] || null : king ? null : this.wave >= 3 && i === 1 ? 'iron' : this.wave >= 2 && i === 0 ? 'ice' : this.wave >= 6 && i === 2 ? 'iron' : null;
       this.addRock(3, x, z, this.kit.rng() * Math.PI * 2, kind);
     }
   }

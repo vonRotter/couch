@@ -26,7 +26,7 @@ export class SnakeGame {
     this.rows = P?.rows || 13;
     this.w = this.cols; this.h = this.rows;
     this.goal = P?.goal?.eat || 0;
-    this.base = P ? 0.24 : 0.2;
+    this.base = P ? P.pace || 0.24 : 0.2;
     const root = kit.root;
     const floor = checker(this.cols, this.rows, '#9fdc6a', '#8fd05a');
     floor.position.y = -0.02;
