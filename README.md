@@ -469,8 +469,8 @@ changes hat once).
 **Votes before a game.** Several games start with a quick vote: everyone moves to an option
 with the stick and taps jump. Most votes wins; a tie, or a winning "Random", picks at random.
 Space Race and Kart Party vote on laps (1, 2, 3 or 5), Mega Ball, Ice Hockey and Snowball Fort
-on match length (1:30, 2:30 or 4:00), Party Mix on rounds (3, 5 or 7) and Bean Golf on the course
-(3 or 6). Retry from the pause menu keeps the choice.
+on match length (1:30, 2:30 or 4:00), Party Mix on rounds (3, 5 or 7) and Bean Golf on the course.
+Retry from the pause menu keeps the choice.
 
 **Bubble Buddies** (co-op arena, Bubble Bobble style). Blow bubbles (B) to trap the
 grumbles, then pop the bubbles for fruit. Jump on empty bubbles to bounce higher. Popping
@@ -635,12 +635,16 @@ and C uses a gift: giant snowball, triple throw, speed boots, instant fort or fr
 makes a player slip for a moment and drop a flag they carry; nobody is knocked out. Helper bots
 even out the teams and play each objective.
 
-**Garden Hide & Seek** (one seeker per round). While the seeker looks away from the screen for
-9 seconds, everyone else turns into a garden prop (gnome, pumpkin, bush, flower pot, watering can)
-next to identical decoys. Then the seeker has 45 seconds to check props with A; a decoy just
-says boing. Hidden players wobble when they move, and now and then one giggles. Everyone seeks
-once (up to 4 rounds); with 5–6 players the final score evens out who got to seek. Solo play is
-you seeking grumble bots.
+**Hide & Seek** (one seeker per round, a new place each round). While the seeker looks away from the screen for
+9 seconds, everyone else turns into a prop next to identical decoys. Then the seeker has 45 seconds to check props with A;
+a wrong one says boing and costs two seconds. B listens: hot, warm, or cold. Hidden players wobble when they move, now and then
+one giggles, and C whistles for a point but gives away roughly where. A found player can shake a prop to fool the seeker.
+The places (`src/scenes/hideseek/places.js`): the garden, the toy room, where a train shakes everything beside its track (a good
+moment to move) and bumps whoever stands on it, and the museum at night, where the seeker carries the only light. Everyone seeks
+once (two players twice, up to 4 rounds); with 5–6 players the final score evens out who got to seek. Alone you take turns with
+Detective Grumble (`hideseek/tricks.js`), who goes by what he sees and hears: props that shuffle, whistles, and what he has not
+checked yet. Five stars alone for finding everybody in both your rounds and staying hidden in both of his.
+`tests/games/hideplaces.test.mjs`.
 
 **Knights & Builders** (two teams, match length by vote; a kid-friendly take on King Arthur's
 Gold). A side-view map with terrain you can dig and build, and a stone fort with a flag for each team.

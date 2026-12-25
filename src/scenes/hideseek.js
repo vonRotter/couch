@@ -1,22 +1,24 @@
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { MiniGame } from '../core/minigame.js';
 import { t, addStrings } from '../core/i18n.js';
 import { esc } from '../core/ui.js';
 import { Character } from '../core/character.js';
 import { makeGrumble } from '../core/critters.js';
-import { COLORS, toon, sharedGeo, faceted, symbolOf } from '../core/palette.js';
-import { addLights, skyTexture, makeTree, makeFlower, makeRock, makeStar, seeded } from '../core/world.js';
+import { COLORS, toon, symbolOf } from '../core/palette.js';
+import { addLights, makeStar, seeded } from '../core/world.js';
+import { geo, cylinder, part, makeProp } from './hideseek/props.js';
+import { HW, HD, SEATS_Z, onTrack } from './hideseek/places.js';
+import { Tricks, WRONG_COST } from './hideseek/tricks.js';
 
-// Garden Hide & Seek: prop-hunt on one shared screen.
+// Hide & Seek: prop-hunt on one shared screen. The places are in hideseek/places.js, the tricks in hideseek/tricks.js.
 // Each round one player seeks. First the seeker looks away from the screen (honor system) while
 // everyone else runs off and turns into a garden prop. Then the seeker checks props with a
 // magnifying glass: decoys just go "boing", hidden players pop out and go cheer behind the fence.
 
 addStrings({
   en: {
-    'game.hideseek': 'Garden Hide & Seek',
-    'hideseek.intro': 'Hide as a garden prop, or find the friends who did!',
+    'game.hideseek': 'Hide & Seek',
+    'hideseek.intro': 'Turn into a prop and hide, or find the ones who did!',
     'hideseek.round': 'Round {n} of {total}',
     'hideseek.seekerIs': '{name} is the seeker',
     'hideseek.lookAway': '{name}, look away!',
@@ -44,7 +46,7 @@ addStrings({
     'hideseek.next': 'press jump for the next round',
     'hideseek.final': 'press jump for the final results',
     'hideseek.solo': 'Super seeking!',
-    'hideseek.finalSub': '{n} rounds in the garden',
+    'hideseek.finalSub': '{n} rounds of hide and seek',
     'hideseek.statSeek': 'found {n}',
     'hideseek.statHide': 'hid {s} s',
     'hideseek.place.1': '1st', 'hideseek.place.2': '2nd', 'hideseek.place.3': '3rd',
@@ -53,8 +55,8 @@ addStrings({
     'hideseek.prop.pot': 'flower pot', 'hideseek.prop.can': 'watering can',
   },
   no: {
-    'game.hideseek': 'Gjemsel i hagen',
-    'hideseek.intro': 'Gjem deg som en ting i hagen, eller finn vennene som gjorde det!',
+    'game.hideseek': 'Gjemsel',
+    'hideseek.intro': 'Bli til en ting og gjem deg, eller finn dem som gjorde det!',
     'hideseek.round': 'Runde {n} av {total}',
     'hideseek.seekerIs': '{name} skal lete',
     'hideseek.lookAway': '{name}, se bort!',
@@ -82,7 +84,7 @@ addStrings({
     'hideseek.next': 'trykk hopp for neste runde',
     'hideseek.final': 'trykk hopp for sluttresultatet',
     'hideseek.solo': 'Supert lett!',
-    'hideseek.finalSub': '{n} runder i hagen',
+    'hideseek.finalSub': '{n} runder med gjemsel',
     'hideseek.statSeek': 'fant {n}',
     'hideseek.statHide': 'gjemt {s} s',
     'hideseek.place.1': '1. plass', 'hideseek.place.2': '2. plass', 'hideseek.place.3': '3. plass',
@@ -92,7 +94,6 @@ addStrings({
   },
 });
 
-const HW = 12.5, HD = 8; // garden half width / depth (inside the fence)
 const PR = 0.42; // body radius for collisions
 const SPEED = 5.5; // walking (undisguised hiders, seeker)
 const SEEK_SPEED = 5.2;
@@ -110,108 +111,10 @@ const FIND_PTS = 4; // seeker, per hider found
 const SURVIVE_EVERY = 5; // hiders: +1 point per this many seconds hidden
 const SAFE_BONUS = 3; // hiders: bonus for never being found
 const MAX_ROUNDS = 4;
-const SOLO_ROUNDS = 2;
 
-const PROP_KEYS = ['gnome', 'pumpkin', 'bush', 'pot', 'can'];
 const DECOYS_PER_TYPE = 6;
 const BOT_COLORS = [0x7b6cf6, 0xff9f43, 0x4cc9f0];
 
-// Solid things in the garden (axis-aligned boxes and circles).
-const SHED = { x: -9.3, z: -5.7, hw: 2.2, hd: 1.6 };
-const BOXES = [
-  SHED,
-  { x: 2.6, z: -5.3, hw: 3, hd: 0.5, kind: 'hedge' },
-  { x: -4.4, z: 2.6, hw: 0.5, hd: 2.3, kind: 'hedge' },
-  { x: 5.6, z: -0.6, hw: 0.5, hd: 1.7, kind: 'hedge' },
-  { x: -8.9, z: 4, hw: 1.9, hd: 1.0, kind: 'bed' },
-  { x: 1.6, z: 5.9, hw: 2.4, hd: 0.75, kind: 'bed' },
-];
-const POND = { x: 8.6, z: 4.4, r: 2.3 };
-const SEEKER_START = { x: -9.3, z: -3.35 };
-const SEATS_Z = -HD - 1.25; // found players cheer from behind the back fence
-
-// ---------- props (decoys and disguises share these builders, so they look identical) ----------
-
-const geo = (key, make) => sharedGeo(`hs-${key}`, make);
-const sphere = (r, w = 14, h = 10) => geo(`sph${r}|${w}`, () => new THREE.SphereGeometry(r, w, h));
-const cylinder = (key, rt, rb, h, seg = 16) => geo(key, () => new THREE.CylinderGeometry(rt, rb, h, seg));
-
-function part(g, geometry, color, x = 0, y = 0, z = 0) {
-  const m = new THREE.Mesh(geometry, toon(color));
-  m.position.set(x, y, z);
-  m.castShadow = true;
-  g.add(m);
-  return m;
-}
-
-const PROP_BUILDERS = {
-  gnome(g) {
-    part(g, cylinder('gnBoots', 0.3, 0.3, 0.1), 0x6b4a32, 0, 0.05, 0);
-    part(g, cylinder('gnCoat', 0.24, 0.33, 0.46), 0x3a86ff, 0, 0.32, 0);
-    part(g, cylinder('gnBelt', 0.26, 0.27, 0.07), 0x5a3a22, 0, 0.36, 0);
-    part(g, sphere(0.2), 0xffd2b0, 0, 0.66, 0);
-    const beard = part(g, geo('gnBeard', () => new THREE.ConeGeometry(0.2, 0.36, 14)), COLORS.white, 0, 0.5, 0.1);
-    beard.rotation.x = Math.PI;
-    part(g, sphere(0.06), COLORS.blush, 0, 0.64, 0.2);
-    for (const s of [-1, 1]) part(g, sphere(0.03, 8, 6), COLORS.ink, s * 0.08, 0.71, 0.17);
-    const hat = part(g, geo('gnHat', () => new THREE.ConeGeometry(0.22, 0.56, 14)), 0xff4d5e, 0, 1.0, -0.02);
-    hat.rotation.x = -0.12;
-  },
-  pumpkin(g) {
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2;
-      const lobe = part(g, sphere(0.26), 0xff8c2a, Math.cos(a) * 0.15, 0.26, Math.sin(a) * 0.15);
-      lobe.scale.set(0.85, 0.95, 0.85);
-    }
-    part(g, sphere(0.3), 0xff9a3c, 0, 0.27, 0).scale.set(1, 0.92, 1);
-    const stem = part(g, cylinder('pkStem', 0.04, 0.06, 0.2, 8), 0x6b8e23, 0.02, 0.58, 0);
-    stem.rotation.z = -0.2;
-    const leaf = part(g, sphere(0.12), COLORS.leaf, -0.12, 0.53, 0.05);
-    leaf.scale.set(1.2, 0.3, 0.8);
-    leaf.rotation.z = 0.4;
-  },
-  bush(g) {
-    const blobs = [[0, 0.42, 0, 0.5, COLORS.leaf], [0.32, 0.3, 0.1, 0.36, COLORS.leafLight], [-0.3, 0.3, -0.05, 0.38, COLORS.leaf], [0.05, 0.62, -0.08, 0.32, COLORS.leafLight]];
-    for (const [x, y, z, r, c] of blobs) {
-      const b = part(g, geo('bushBlob', () => faceted(new THREE.IcosahedronGeometry(1, 1))), c, x, y, z);
-      b.scale.setScalar(r);
-    }
-    for (const [x, y, z] of [[0.2, 0.7, 0.3], [-0.3, 0.55, 0.3], [0.45, 0.45, 0.25]]) part(g, sphere(0.06, 8, 6), 0xff7eb6, x, y, z);
-  },
-  pot(g) {
-    part(g, cylinder('potBody', 0.3, 0.22, 0.42), 0xd9714a, 0, 0.21, 0);
-    part(g, cylinder('potRim', 0.34, 0.34, 0.1), 0xe88a5f, 0, 0.43, 0);
-    part(g, cylinder('potSoil', 0.29, 0.29, 0.04), 0x6b4a32, 0, 0.47, 0);
-    const rand = seeded(9); // fixed seed: every pot gets the same flowers
-    for (const [x, z, s] of [[0, 0, 1.4], [0.14, 0.1, 1.15], [-0.13, 0.08, 1.2]]) {
-      const f = makeFlower(rand);
-      f.position.set(x, 0.46, z);
-      f.scale.setScalar(s);
-      g.add(f);
-    }
-  },
-  can(g) {
-    part(g, cylinder('canBody', 0.25, 0.27, 0.44), 0x3ddc97, 0, 0.22, 0);
-    part(g, cylinder('canTop', 0.2, 0.25, 0.08), 0x2fbf7f, 0, 0.48, 0);
-    const spout = part(g, cylinder('canSpout', 0.035, 0.055, 0.52, 8), 0x3ddc97, 0.36, 0.42, 0);
-    spout.rotation.z = -0.95;
-    const rose = part(g, cylinder('canRose', 0.09, 0.05, 0.08, 10), 0xffd23f, 0.57, 0.58, 0);
-    rose.rotation.z = -0.95;
-    const handle = part(g, geo('canHandle', () => new THREE.TorusGeometry(0.17, 0.04, 8, 16, Math.PI)), 0x2fbf7f, -0.06, 0.5, 0);
-    handle.rotation.z = 0.15;
-  },
-};
-
-const PROP_SCALE = 1.2;
-
-function makeProp(type) {
-  const g = new THREE.Group();
-  const inner = new THREE.Group(); // scaled inside, so boing squash can use g.scale freely
-  inner.scale.setScalar(PROP_SCALE);
-  PROP_BUILDERS[PROP_KEYS[type]](inner);
-  g.add(inner);
-  return g;
-}
 
 /** Grumble stand-in with the same tiny interface as Character (for bot hiders). */
 class GrumbleBody {
@@ -242,13 +145,11 @@ export class HideSeekScene extends MiniGame {
   constructor(game, opts) {
     super(game, opts);
     this.camera.fov = 40;
-    this.scene.background = skyTexture('#9fe0ff', '#fff4dc');
-    addLights(this.scene, { size: 20, dir: new THREE.Vector3(-0.45, 1, 0.55) });
+    this.lights = addLights(this.scene, { size: 20, dir: new THREE.Vector3(-0.45, 1, 0.55) });
 
     this.solo = this.players.length === 1;
     this.rand = seeded(1000 + Math.floor(Math.random() * 1e6));
-    this.buildGarden();
-    this.buildDecoys();
+    this.setPlace(0);
 
     // Everyone gets a body and one copy of every prop (only the current disguise is visible).
     this.ents = this.players.map((p, i) => this.makeEnt(p, i));
@@ -256,7 +157,9 @@ export class HideSeekScene extends MiniGame {
     for (let i = 0; i < bots; i++) this.ents.push(this.makeEnt(null, i));
 
     const humans = this.ents.filter((e) => !e.bot);
-    this.seekers = this.solo ? [humans[0], humans[0]] : humans.slice(0, MAX_ROUNDS);
+    // Alone you take turns with a grumble detective; two players seek twice each.
+    this.seekers = this.solo ? [humans[0], this.ents[3], humans[0], this.ents[3]] : humans.length === 2 ? [...humans, ...humans] : humans.slice(0, MAX_ROUNDS);
+    for (const e of this.ents) if (e.bot) e.name = this.botName(e);
     this.roundIdx = -1;
     this.phase = 'idle';
     this.phaseT = 0;
@@ -291,18 +194,12 @@ export class HideSeekScene extends MiniGame {
     const body = p ? new Character(p.color, { hat: p.hat }) : new GrumbleBody(BOT_COLORS[i % BOT_COLORS.length]);
     root.add(body.group);
     const propWrap = new THREE.Group();
-    const props = PROP_KEYS.map((_, k) => {
-      const m = makeProp(k);
-      m.visible = false;
-      propWrap.add(m);
-      return m;
-    });
     root.add(propWrap);
     this.scene.add(root);
     const label = this.game.ui.label('label player-tag');
     if (p) label.dataset.sym = symbolOf(p); // the player's symbol (core/palette.js)
-    return {
-      p, bot: !p, body, root, propWrap, props, label,
+    const e = {
+      p, bot: !p, body, root, propWrap, props: [], label,
       name: p ? p.name : t('hideseek.grumble'),
       css: p ? p.css : '#7b6cf6',
       color: p ? p.color : BOT_COLORS[i % BOT_COLORS.length],
@@ -311,8 +208,16 @@ export class HideSeekScene extends MiniGame {
       found: false, reveal: -1, revealFrom: null, seat: null,
       giggle: 0, stun: 0, checkCd: 0, poke: 0, cheer: Math.random() * 6,
       total: 0, roundPts: 0, roundStat: '', finds: 0, hidTime: 0, survived: 0, seekPts: 0, hidePts: 0, hideRounds: 0, seekRounds: 0,
-      bot_target: null,
+      bot_target: null, whistles: 0, whistleCd: 0, listenCd: 0, trickCd: 0, think: 0,
     };
+    this.dressEnt(e);
+    return e;
+  }
+
+  /** One copy of each prop of this place, ready to turn into. */
+  dressEnt(e) {
+    e.propWrap.clear();
+    e.props = this.place.props.map((k) => { const m = makeProp(k); m.visible = false; e.propWrap.add(m); return m; });
   }
 
   makeMagnifier() {
@@ -345,223 +250,15 @@ export class HideSeekScene extends MiniGame {
     this.frame();
   }
 
-  lawnTexture() {
-    const c = document.createElement('canvas');
-    c.width = 512; c.height = 512;
-    const g = c.getContext('2d');
-    // Mowed stripes.
-    for (let i = 0; i < 10; i++) {
-      g.fillStyle = i % 2 ? '#79d45a' : '#86de66';
-      g.fillRect(i * 51.2, 0, 51.2, 512);
-    }
-    const rand = seeded(4);
-    g.fillStyle = 'rgba(255,255,255,0.18)';
-    for (let i = 0; i < 160; i++) g.fillRect(rand() * 512, rand() * 512, 3, 6);
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
-  }
-
-  buildGarden() {
-    const s = this.scene;
-    const rand = seeded(17);
-
-    const outer = new THREE.Mesh(new THREE.CircleGeometry(90, 40), toon(COLORS.grassDark));
-    outer.rotation.x = -Math.PI / 2;
-    outer.position.y = -0.02;
-    outer.receiveShadow = true;
-    s.add(outer);
-    const lawn = new THREE.Mesh(new THREE.PlaneGeometry(HW * 2 + 0.6, HD * 2 + 0.6), new THREE.MeshToonMaterial({ map: this.lawnTexture(), gradientMap: toon(0xffffff).gradientMap }));
-    lawn.rotation.x = -Math.PI / 2;
-    lawn.receiveShadow = true;
-    s.add(lawn);
-
-    // Stepping stones from the gate to the shed.
-    for (let i = 0; i < 9; i++) {
-      const k = i / 8;
-      const x = THREE.MathUtils.lerp(0, -8.4, k) + Math.sin(k * 5) * 1.2;
-      const z = THREE.MathUtils.lerp(HD - 0.4, -3.9, k);
-      const st = new THREE.Mesh(cylinder('stone', 0.42, 0.45, 0.06, 12), toon(0xe6dfd0));
-      st.position.set(x, 0.03, z);
-      st.scale.set(1, 1, 0.8);
-      st.receiveShadow = true;
-      s.add(st);
-    }
-
-    this.buildFence();
-    this.buildShed();
-
-    // Hedges and raised flower beds.
-    for (const b of BOXES) {
-      if (b.kind === 'hedge') {
-        const h = new THREE.Mesh(new RoundedBoxGeometry(b.hw * 2, 1.0, b.hd * 2, 3, 0.3), toon(0x3fae5a));
-        h.position.set(b.x, 0.5, b.z);
-        h.castShadow = h.receiveShadow = true;
-        s.add(h);
-        const n = Math.round(Math.max(b.hw, b.hd) * 2);
-        for (let i = 0; i < n; i++) {
-          const k = (i + 0.5) / n - 0.5;
-          const bump = new THREE.Mesh(geo('hedgeBump', () => faceted(new THREE.IcosahedronGeometry(0.4, 1))), toon(0x4cc46a));
-          bump.position.set(b.x + (b.hw > b.hd ? k * b.hw * 2 : 0), 0.95, b.z + (b.hw > b.hd ? 0 : k * b.hd * 2));
-          bump.castShadow = true;
-          s.add(bump);
-        }
-      } else if (b.kind === 'bed') {
-        const frame = new THREE.Mesh(new RoundedBoxGeometry(b.hw * 2, 0.34, b.hd * 2, 2, 0.08), toon(0xb87a48));
-        frame.position.set(b.x, 0.17, b.z);
-        frame.castShadow = frame.receiveShadow = true;
-        const soil = new THREE.Mesh(new THREE.BoxGeometry(b.hw * 2 - 0.25, 0.05, b.hd * 2 - 0.25), toon(0x7a5236));
-        soil.position.set(b.x, 0.34, b.z);
-        s.add(frame, soil);
-        const cols = Math.round(b.hw * 2.2), rows = Math.max(1, Math.round(b.hd * 2));
-        for (let i = 0; i < cols; i++) {
-          for (let j = 0; j < rows; j++) {
-            const f = makeFlower(rand);
-            f.position.set(b.x - b.hw + 0.4 + (i / Math.max(1, cols - 1)) * (b.hw * 2 - 0.8), 0.34, b.z - b.hd + 0.4 + (rows > 1 ? (j / (rows - 1)) * (b.hd * 2 - 0.8) : b.hd - 0.4));
-            f.scale.setScalar(1.3);
-            s.add(f);
-          }
-        }
-      }
-    }
-
-    // The pond with a rocky rim, lily pads and a rubber duck.
-    const water = new THREE.Mesh(cylinder('pond', POND.r, POND.r, 0.06, 32), toon(COLORS.water));
-    water.position.set(POND.x, 0.03, POND.z);
-    water.receiveShadow = true;
-    const deep = new THREE.Mesh(cylinder('pondDeep', POND.r * 0.55, POND.r * 0.55, 0.07, 28), toon(COLORS.waterDeep));
-    deep.position.set(POND.x + 0.2, 0.035, POND.z - 0.1);
-    s.add(water, deep);
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * Math.PI * 2;
-      const r = makeRock(rand, 0.38);
-      r.position.set(POND.x + Math.cos(a) * (POND.r + 0.1), 0.08, POND.z + Math.sin(a) * (POND.r + 0.1));
-      s.add(r);
-    }
-    for (const [x, z] of [[-0.9, 0.6], [0.8, -0.9], [-0.3, -1.2]]) {
-      const pad = new THREE.Mesh(cylinder('lily', 0.32, 0.32, 0.03, 14), toon(0x58b947));
-      pad.position.set(POND.x + x, 0.08, POND.z + z);
-      s.add(pad);
-    }
-    this.duck = new THREE.Group();
-    part(this.duck, sphere(0.26), COLORS.candyYellow, 0, 0.18, 0).scale.set(1.2, 0.8, 1);
-    part(this.duck, sphere(0.16), COLORS.candyYellow, 0.18, 0.4, 0);
-    part(this.duck, sphere(0.07), 0xff8c42, 0.34, 0.38, 0).scale.set(1.4, 0.6, 1);
-    part(this.duck, sphere(0.03, 8, 6), COLORS.ink, 0.27, 0.45, 0.09);
-    part(this.duck, sphere(0.03, 8, 6), COLORS.ink, 0.27, 0.45, -0.09);
-    this.duck.position.set(POND.x, 0.05, POND.z);
-    s.add(this.duck);
-
-    // Trees and bushes outside the fence.
-    for (let i = 0; i < 16; i++) {
-      const x = -HW - 2 + (i / 15) * (HW * 2 + 4) + (rand() - 0.5) * 1.2;
-      const tr = makeTree(rand, 1.1 + rand() * 0.5);
-      tr.position.set(x, 0, -HD - 3.4 - rand() * 2.5);
-      s.add(tr);
-    }
-    for (const sx of [-1, 1]) {
-      for (let i = 0; i < 4; i++) {
-        const tr = makeTree(rand, 1 + rand() * 0.4);
-        tr.position.set(sx * (HW + 2.6 + rand() * 1.5), 0, -HD + 1 + i * 4.5);
-        s.add(tr);
-      }
-    }
-  }
-
-  buildFence() {
-    const s = this.scene;
-    const spots = [];
-    const step = 0.62;
-    for (let x = -HW; x <= HW + 0.01; x += step) {
-      spots.push([x, -HD - 0.35]);
-      if (Math.abs(x) > 1.3) spots.push([x, HD + 0.35]); // gate gap in the front
-    }
-    for (let z = -HD + step; z < HD; z += step) { spots.push([-HW - 0.35, z]); spots.push([HW + 0.35, z]); }
-    const picket = new THREE.InstancedMesh(geo('picket', () => new THREE.BoxGeometry(0.16, 0.8, 0.08)), toon(COLORS.white), spots.length);
-    const tip = new THREE.InstancedMesh(geo('picketTip', () => new THREE.ConeGeometry(0.115, 0.18, 4)), toon(COLORS.white), spots.length);
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1);
-    spots.forEach(([x, z], i) => {
-      const side = Math.abs(z) < HD; // side fences face along x
-      q.setFromEuler(new THREE.Euler(0, side ? Math.PI / 2 : 0, 0));
-      m.compose(new THREE.Vector3(x, 0.4, z), q, one);
-      picket.setMatrixAt(i, m);
-      q.setFromEuler(new THREE.Euler(0, Math.PI / 4 + (side ? Math.PI / 2 : 0), 0));
-      m.compose(new THREE.Vector3(x, 0.89, z), q, new THREE.Vector3(1, 1, 0.5));
-      tip.setMatrixAt(i, m);
-    });
-    picket.castShadow = tip.castShadow = true;
-    s.add(picket, tip);
-    const rail = (x, z, w, d) => {
-      for (const y of [0.25, 0.6]) {
-        const r = new THREE.Mesh(new THREE.BoxGeometry(w, 0.08, d), toon(0xf3ede0));
-        r.position.set(x, y, z);
-        s.add(r);
-      }
-    };
-    rail(0, -HD - 0.4, HW * 2 + 0.8, 0.05);
-    rail(-(HW + 1.3) / 2, HD + 0.4, HW - 1.3, 0.05);
-    rail((HW + 1.3) / 2, HD + 0.4, HW - 1.3, 0.05);
-    rail(-HW - 0.4, 0, 0.05, HD * 2 + 0.8);
-    rail(HW + 0.4, 0, 0.05, HD * 2 + 0.8);
-    // Gate posts.
-    for (const sx of [-1, 1]) part(s, cylinder('gatePost', 0.14, 0.14, 1.2, 10), 0xffffff, sx * 1.4, 0.6, HD + 0.35);
-  }
-
-  buildShed() {
-    const s = this.scene;
-    const g = new THREE.Group();
-    const w = SHED.hw * 2, d = SHED.hd * 2;
-    const walls = new THREE.Mesh(new RoundedBoxGeometry(w, 2.1, d, 2, 0.08), toon(0xc98b5a));
-    walls.position.y = 1.05;
-    walls.castShadow = walls.receiveShadow = true;
-    g.add(walls);
-    // Roof: two slanted panels.
-    for (const sz of [-1, 1]) {
-      const panel = new THREE.Mesh(new RoundedBoxGeometry(w + 0.5, 0.14, d / 2 + 0.55, 2, 0.05), toon(0xff5d73));
-      panel.position.set(0, 2.55, sz * (d / 4 + 0.05));
-      panel.rotation.x = sz * 0.55;
-      panel.castShadow = true;
-      g.add(panel);
-    }
-    // Triangular gable that fills the space under the roof.
-    const tri = new THREE.Shape();
-    tri.moveTo(-d / 2, 0); tri.lineTo(d / 2, 0); tri.lineTo(0, 0.95); tri.closePath();
-    const gGeo = new THREE.ExtrudeGeometry(tri, { depth: w - 0.1, bevelEnabled: false });
-    gGeo.translate(0, 0, -(w - 0.1) / 2);
-    const gable = new THREE.Mesh(gGeo, toon(0xd9a06a));
-    gable.rotation.y = Math.PI / 2;
-    gable.position.y = 2.08;
-    g.add(gable);
-    const door = new THREE.Mesh(new RoundedBoxGeometry(0.95, 1.6, 0.1, 2, 0.04), toon(0x8a5a36));
-    door.position.set(0.7, 0.8, d / 2 + 0.03);
-    const knob = new THREE.Mesh(sphere(0.06), toon(COLORS.gold));
-    knob.position.set(0.35, 0.8, d / 2 + 0.1);
-    const win = new THREE.Mesh(new RoundedBoxGeometry(0.85, 0.7, 0.08, 2, 0.04), toon(0xbfe9ff));
-    win.position.set(-0.9, 1.25, d / 2 + 0.03);
-    const frameV = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.75, 0.1), toon(COLORS.white));
-    frameV.position.set(-0.9, 1.25, d / 2 + 0.06);
-    const frameH = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.07, 0.1), toon(COLORS.white));
-    frameH.position.set(-0.9, 1.25, d / 2 + 0.06);
-    const box = new THREE.Mesh(new RoundedBoxGeometry(1, 0.25, 0.35, 2, 0.06), toon(0xb87a48));
-    box.position.set(-0.9, 0.82, d / 2 + 0.2);
-    g.add(door, knob, win, frameV, frameH, box);
-    for (let i = 0; i < 3; i++) {
-      const f = makeFlower(seeded(40 + i));
-      f.position.set(-1.2 + i * 0.3, 0.92, d / 2 + 0.2);
-      g.add(f);
-    }
-    g.position.set(SHED.x, 0, SHED.z);
-    s.add(g);
-  }
-
   /** True if a circle at (x, z) with radius r overlaps nothing solid. */
   isFree(x, z, r, { decoys = true } = {}) {
     if (Math.abs(x) > HW - r || Math.abs(z) > HD - r) return false;
-    for (const b of BOXES) {
+    for (const b of this.place.boxes) {
       const cx = clamp(x, b.x - b.hw, b.x + b.hw), cz = clamp(z, b.z - b.hd, b.z + b.hd);
       if (Math.hypot(x - cx, z - cz) < r) return false;
     }
-    if (Math.hypot(x - POND.x, z - POND.z) < POND.r + r) return false;
+    for (const o of this.place.rounds) if (Math.hypot(x - o.x, z - o.z) < o.r + r) return false;
+    if (this.place.train && Math.abs(onTrack(x, z).off) < 0.55 + r) return false;
     if (decoys) for (const d of this.decoys) if (Math.hypot(x - d.x, z - d.z) < r + PR) return false;
     return true;
   }
@@ -570,15 +267,15 @@ export class HideSeekScene extends MiniGame {
     this.decoys = [];
     const rand = seeded(77 + Math.floor(Math.random() * 1000));
     const types = [];
-    for (let k = 0; k < PROP_KEYS.length; k++) for (let i = 0; i < DECOYS_PER_TYPE; i++) types.push(k);
+    for (let k = 0; k < this.place.props.length; k++) for (let i = 0; i < DECOYS_PER_TYPE; i++) types.push(k);
     for (const type of types) {
       for (let tries = 0; tries < 300; tries++) {
         const x = (rand() * 2 - 1) * (HW - 0.8), z = (rand() * 2 - 1) * (HD - 0.8);
         if (!this.isFree(x, z, 0.9, { decoys: false })) continue;
-        if (Math.hypot(x - SEEKER_START.x, z - SEEKER_START.z) < 2.6) continue;
+        if (Math.hypot(x - this.place.start.x, z - this.place.start.z) < 2.6) continue;
         if (Math.hypot(x, z - 0.5) < 2.2) continue; // keep the hiders' start spot clear
         if (this.decoys.some((d) => Math.hypot(d.x - x, d.z - z) < 1.7)) continue;
-        const g = makeProp(type);
+        const g = makeProp(this.place.props[type]);
         const yaw = rand() * Math.PI * 2;
         g.rotation.y = yaw;
         g.position.set(x, 0, z);
@@ -598,7 +295,7 @@ export class HideSeekScene extends MiniGame {
       e.body.face(e.x, 1);
       e.body.yaw = e.body.targetYaw;
     });
-    if (this.seeker) { this.seeker.x = SEEKER_START.x; this.seeker.z = SEEKER_START.z; }
+    if (this.seeker) { this.seeker.x = this.place.start.x; this.seeker.z = this.place.start.z; }
   }
 
   // ---------- round flow ----------
@@ -617,10 +314,14 @@ export class HideSeekScene extends MiniGame {
     this.roundIdx++;
     if (this.roundIdx >= this.roundsTotal) { this.end(); return; }
     this.seeker = this.seekers[this.roundIdx];
+    if (this.roundIdx) this.setPlace(this.roundIdx);
+    this.cleared = [];
+    this.quick = this.solo && !this.seeker.bot; // you seek alone: the grumbles hide fast
     for (const e of this.ents) {
       e.role = e === this.seeker ? 'seeker' : 'hider';
       e.found = false; e.reveal = -1; e.seat = null; e.y = 0; e.vy = 0;
       e.stun = 0; e.giggle = 0; e.roundPts = 0; e.survived = 0; e.bot_target = null;
+      Object.assign(e, { whistles: 0, whistleCd: 0, listenCd: 0, trickCd: 0, think: 0, susp: 0, goal: null });
       this.setDisguise(e, -1, 0);
     }
     if (this.magnifier.parent) this.magnifier.parent.remove(this.magnifier);
@@ -630,7 +331,7 @@ export class HideSeekScene extends MiniGame {
     this.seeker.body.yaw = this.seeker.body.targetYaw;
     this.foundCount = 0;
     this.setPhase('card');
-    this.game.ui.banner(t('hideseek.round', { n: this.roundIdx + 1, total: this.roundsTotal }), t('hideseek.seekerIs', { name: this.seeker.name }), CARD_TIME * 1000 - 200);
+    this.game.ui.banner(t(`hideseek.place.${this.place.key}`), this.seeker.bot ? t('hideseek.youHide') : t('hideseek.seekerIs', { name: this.seeker.name }), CARD_TIME * 1000 - 200);
     this.game.audio.play('whoosh');
   }
 
@@ -641,7 +342,7 @@ export class HideSeekScene extends MiniGame {
 
   startHide() {
     this.setPhase('hide');
-    this.hideLeft = this.solo ? SOLO_HIDE_TIME : HIDE_TIME;
+    this.hideLeft = this.quick ? SOLO_HIDE_TIME : HIDE_TIME;
     this.lastCount = -1;
     for (const e of this.ents) if (e.bot && e.role === 'hider') this.pickBotSpot(e);
     this.showOverlay();
@@ -663,7 +364,9 @@ export class HideSeekScene extends MiniGame {
       }
     }
     this.seeker.body.face(1, 1);
-    this.game.ui.banner(t('hideseek.ready'), t('hideseek.seekHelp'), 1900);
+    this.game.ui.banner(t('hideseek.ready'), this.seeker.bot ? t('hideseek.nose') : t('hideseek.seekHelp'), 1900);
+    const tip = this.place.key === 'garden' && this.seeker.bot ? 'hideseek.whistleTip' : `hideseek.tip.${this.place.key}`;
+    this.later(2.2, () => { if (this.phase === 'seek') this.game.ui.toast(t(tip, { n: WRONG_COST }), 4800); });
     this.game.audio.play('whoosh');
   }
 
@@ -697,12 +400,15 @@ export class HideSeekScene extends MiniGame {
     sk.seekRounds++;
     sk.finds += this.foundCount;
     sk.roundStat = t('hideseek.foundN', { n: this.foundCount });
+    if (this.foundCount === hiders.length) sk.foundAll = (sk.foundAll || 0) + 1;
     for (const e of hiders) {
-      e.roundPts = Math.floor(e.survived / SURVIVE_EVERY) + (e.found ? 0 : SAFE_BONUS);
+      e.roundPts = Math.floor(e.survived / SURVIVE_EVERY) + (e.found ? 0 : SAFE_BONUS) + e.whistles;
+      if (!e.found) e.safes = (e.safes || 0) + 1;
       e.hidePts += e.roundPts;
       e.hideRounds++;
       e.hidTime += e.survived;
       e.roundStat = e.found ? t('hideseek.hidS', { s: Math.floor(e.survived) }) : t('hideseek.safe');
+      if (e.whistles) e.roundStat += ` · ${t('hideseek.whistles', { n: e.whistles })}`;
     }
     for (const e of this.ents) e.total += e.roundPts;
   }
@@ -733,10 +439,14 @@ export class HideSeekScene extends MiniGame {
     });
   }
 
+  botName(e) {
+    return this.seekers.includes(e) ? t('hideseek.detective') : t('hideseek.grumble');
+  }
+
   onLanguage() {
     if (this.phase === 'scores' && this.scoresEl) this.renderScores();
     if (this.phase === 'hide') this.showOverlay();
-    for (const e of this.ents) if (e.bot) e.name = t('hideseek.grumble');
+    for (const e of this.ents) if (e.bot) e.name = this.botName(e);
   }
 
   end() {
@@ -761,18 +471,17 @@ export class HideSeekScene extends MiniGame {
     this.magnifier.parent?.remove(this.magnifier);
     this.placeAtStart();
     this.finish({
-      title: this.solo ? t('hideseek.solo') : leaders.length > 1 ? t('tie') : t('win', { name: leaders[0].name }),
+      title: this.solo ? t(this.soloStars(humans[0]) === 5 ? 'hideseek.soloWin' : 'hideseek.solo') : leaders.length > 1 ? t('tie') : t('win', { name: leaders[0].name }),
       subtitle: t('hideseek.finalSub', { n: this.roundsTotal }),
       rows: humans.map((e) => {
         const place = humans.filter((o) => o.total > e.total).length + 1;
-        const stats = this.solo ? t('hideseek.statSeek', { n: e.finds })
-          : `${t('hideseek.statSeek', { n: e.finds })} · ${t('hideseek.statHide', { s: Math.floor(e.hidTime) })}`;
+        const stats = `${t('hideseek.statSeek', { n: e.finds })} · ${t('hideseek.statHide', { s: Math.floor(e.hidTime) })}`;
         return {
           css: e.css, name: e.name, value: String(e.total),
           detail: `${t(`hideseek.place.${place}`)} · ${stats}`, crown: e.total === top,
         };
       }),
-      stars: 2,
+      stars: this.solo ? this.soloStars(humans[0]) : 3,
     });
   }
 
@@ -782,7 +491,7 @@ export class HideSeekScene extends MiniGame {
     this.removeOverlay();
     const el = this.game.ui.label('hs-overlay');
     const sk = this.seeker;
-    if (this.solo) {
+    if (this.quick) {
       // Solo: the grumbles hide behind a leafy curtain.
       el.style.cssText = 'position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(circle,#86de66 0%,#3fae5a 100%);text-align:center;';
       el.innerHTML = `<div class="outlined" style="font-weight:700;font-size:clamp(30px,5.5vw,86px);color:#2fa04a">${esc(t('hideseek.soloHide'))}</div>
@@ -791,10 +500,10 @@ export class HideSeekScene extends MiniGame {
     } else {
       el.style.cssText = 'position:absolute;left:50%;top:2%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;width:96vw;';
       el.innerHTML = `<div style="display:flex;align-items:center;gap:clamp(10px,2vw,30px)">
-          <div class="outlined" style="font-weight:700;font-size:clamp(28px,4.6vw,76px);line-height:1;color:${sk.css}">${esc(t('hideseek.lookAway', { name: sk.name }))}</div>
+          <div class="outlined" style="font-weight:700;font-size:clamp(28px,4.6vw,76px);line-height:1;color:${sk.css}">${esc(sk.bot ? t('hideseek.youHide') : t('hideseek.lookAway', { name: sk.name }))}</div>
           <div class="big-num hs-count" style="font-size:clamp(40px,6vw,96px)"></div>
         </div>
-        <div class="banner-sub" style="margin-top:2px;font-size:clamp(14px,1.7vw,26px)">${esc(t('hideseek.lookSub'))}</div>
+        <div class="banner-sub" style="margin-top:2px;font-size:clamp(14px,1.7vw,26px)">${esc(sk.bot ? t('hideseek.nose') : t('hideseek.lookSub'))}</div>
         <div class="pill" style="margin-top:4px">${esc(t('hideseek.hideHelp'))}</div>`;
     }
     this.overlay = el;
@@ -836,7 +545,7 @@ export class HideSeekScene extends MiniGame {
       this.game.audio.play('pop');
     }
     if (inp.bPressed) {
-      this.setDisguise(e, (e.disguise + 1) % PROP_KEYS.length, e.disguise >= 0 ? e.propYaw : Math.random() * Math.PI * 2);
+      this.setDisguise(e, (e.disguise + 1) % this.place.props.length, e.disguise >= 0 ? e.propYaw : Math.random() * Math.PI * 2);
       // Changing shape while the seeker looks gives a little puff away.
       this.puffs.burst(at, COLORS.white, { count: this.phase === 'seek' ? 8 : 10, size: 0.3, life: 0.5 });
       this.game.audio.play(this.phase === 'seek' ? 'pop' : 'select');
@@ -878,7 +587,7 @@ export class HideSeekScene extends MiniGame {
   collide(e) {
     e.x = clamp(e.x, -HW + PR, HW - PR);
     e.z = clamp(e.z, -HD + PR, HD - PR);
-    for (const b of BOXES) {
+    for (const b of this.place.boxes) {
       const cx = clamp(e.x, b.x - b.hw, b.x + b.hw), cz = clamp(e.z, b.z - b.hd, b.z + b.hd);
       const dx = e.x - cx, dz = e.z - cz, d = Math.hypot(dx, dz);
       if (d >= PR) continue;
@@ -891,7 +600,7 @@ export class HideSeekScene extends MiniGame {
       const dx = e.x - cx, dz = e.z - cz, d = Math.hypot(dx, dz);
       if (d < r && d > 1e-4) { e.x = cx + (dx / d) * r; e.z = cz + (dz / d) * r; }
     };
-    pushCircle(POND.x, POND.z, POND.r + PR);
+    for (const o of this.place.rounds) pushCircle(o.x, o.z, o.r + PR);
     for (const d of this.decoys) pushCircle(d.x, d.z, PR * 1.9);
   }
 
@@ -911,6 +620,9 @@ export class HideSeekScene extends MiniGame {
   }
 
   updateHider(e, dt) {
+    e.whistleCd -= dt;
+    e.trickCd -= dt;
+    if (e.found && e.reveal < 0 && e.p && this.phase === 'seek' && this.inputFor(e)?.aPressed) this.fool(e);
     if (e.found || e.role !== 'hider') return;
     const canAct = this.phase === 'hide' || this.phase === 'seek';
     let ix = 0, iz = 0;
@@ -925,6 +637,7 @@ export class HideSeekScene extends MiniGame {
       if (inp) {
         ix = inp.x; iz = -inp.y;
         this.disguiseInput(e, inp);
+        if (inp.cPressed && this.phase === 'seek') this.whistle(e);
       }
     }
     const speed = e.disguise >= 0 ? PROP_SPEED : e.bot ? SPEED * 0.8 : SPEED;
@@ -951,7 +664,9 @@ export class HideSeekScene extends MiniGame {
     sk.poke = Math.max(0, sk.poke - dt * 4);
     let ix = 0, iz = 0;
     const seeking = this.phase === 'seek';
-    const inp = this.inputFor(sk);
+    const inp = sk.bot ? this.botSeek(sk, dt) : this.inputFor(sk);
+    sk.listenCd -= dt;
+    if (seeking && inp?.bPressed) this.listen(sk);
     if (seeking && sk.stun <= 0 && inp) { ix = inp.x; iz = -inp.y; }
     this.move(sk, ix, iz, SEEK_SPEED, dt);
 
@@ -986,6 +701,9 @@ export class HideSeekScene extends MiniGame {
 
   boingDecoy(d, sk) {
     d.boing = 1;
+    d.checked = true;
+    this.cleared.push({ x: d.x, z: d.z });
+    this.wrongGuess(d);
     sk.stun = STUN;
     sk.vx = sk.vz = 0; // stop on the spot
     sk.body.squash(0.7);
@@ -1012,14 +730,14 @@ export class HideSeekScene extends MiniGame {
     this.puffs.burst(new THREE.Vector3(e.x, 0.6, e.z), COLORS.white, { count: 14, size: 0.4, life: 0.6 });
     this.game.ui.toast(t('hideseek.found', { name: e.name }));
     sk.body.squash(1.25);
+    if (e.p && !this.solo) this.later(2.2, () => { if (this.phase === 'seek') this.game.ui.toast(t('hideseek.trick'), 3200); });
   }
 
-  popText(text, x, z, color) {
+  popText(text, x, z, color, life = 0.8) {
     const el = this.game.ui.label('label');
     el.textContent = text;
     el.style.color = color;
     const pos = new THREE.Vector3(x, 1.4, z);
-    let life = 0.8;
     const tick = (dt) => {
       life -= dt;
       pos.y += dt * 1.5;
@@ -1075,7 +793,7 @@ export class HideSeekScene extends MiniGame {
     // Disguised players wobble while moving (a hint!), and giggle now and then.
     if (e.disguise >= 0) {
       e.wob = (e.wob || 0) + dt * 16;
-      const m = Math.min(1, e.speed / PROP_SPEED);
+      const m = Math.max(this.shakeAt(e.x, e.z), Math.min(1, e.speed / PROP_SPEED));
       e.giggle = Math.max(0, e.giggle - dt);
       const g = e.giggle > 0 ? Math.sin(e.giggle * 30) * 0.12 : 0;
       e.propWrap.rotation.set(Math.cos(e.wob) * 0.1 * m, e.propYaw + g, Math.sin(e.wob) * 0.14 * m + g);
@@ -1092,10 +810,10 @@ export class HideSeekScene extends MiniGame {
       const ph = this.phase;
       if (this.state === 'intro' || ph === 'card') html = e.bot ? '' : esc(e.name);
       if (e.role === 'seeker' && ph !== 'scores') {
-        const sub = ph === 'hide' ? t('hideseek.counting', { n: Math.max(1, Math.ceil((this.solo ? SOLO_HIDE_TIME : HIDE_TIME) - this.hideLeft)) }) : t('hideseek.seeker');
+        const sub = ph === 'hide' ? t('hideseek.counting', { n: Math.max(1, Math.ceil((this.quick ? SOLO_HIDE_TIME : HIDE_TIME) - this.hideLeft)) }) : t('hideseek.seeker');
         html = `${esc(e.name)}<small>${esc(sub)}</small>`;
       } else if (e.role === 'hider' && ph === 'hide' && !e.bot) {
-        html = e.disguise >= 0 ? `${esc(e.name)}<small>${esc(t(`hideseek.prop.${PROP_KEYS[e.disguise]}`))}</small>` : esc(e.name);
+        html = e.disguise >= 0 ? `${esc(e.name)}<small>${esc(t(`hideseek.prop.${this.place.props[e.disguise]}`))}</small>` : esc(e.name);
       } else if (e.role === 'hider' && ph === 'reveal' && !e.found && e.disguise < 0) {
         html = `${esc(e.name)}<small>${esc(t('hideseek.safe'))}</small>`;
       } else if (e.found && e.reveal >= 0) {
@@ -1129,10 +847,20 @@ export class HideSeekScene extends MiniGame {
   }
 
   update(dt) {
-    // Ambient: duck bobbing, decoy boings, floating texts.
-    this.duck.position.set(POND.x + Math.cos(this.time * 0.4) * 1.1, 0.05 + Math.sin(this.time * 3) * 0.03, POND.z + Math.sin(this.time * 0.4) * 1.1);
-    this.duck.rotation.y = -this.time * 0.4;
+    // Ambient: duck bobbing, the train, decoy boings, floating texts.
+    const { duck } = this.live;
+    if (duck) {
+      const pond = this.place.rounds[0];
+      duck.position.set(pond.x + Math.cos(this.time * 0.4) * 1.1, 0.05 + Math.sin(this.time * 3) * 0.03, pond.z + Math.sin(this.time * 0.4) * 1.1);
+      duck.rotation.y = -this.time * 0.4;
+    }
+    this.updateTrain();
+    this.updateLantern();
     for (const d of this.decoys) {
+      // Shaken by the train, or by a found player: the same wobble as a hider who walks.
+      d.wobble = Math.max(0, (d.wobble || 0) - dt);
+      const m = Math.max(this.shakeAt(d.x, d.z), Math.min(1, d.wobble * 2));
+      if (m > 0 || d.shook) { const w = this.time * 16 + d.x * 3; d.shook = m > 0; d.g.rotation.set(Math.cos(w) * 0.1 * m, d.yaw, Math.sin(w) * 0.14 * m); d.g.position.y = Math.abs(Math.sin(w)) * 0.07 * m; }
       if (d.boing <= 0) continue;
       d.boing = Math.max(0, d.boing - dt * 2.5);
       const k = Math.sin(d.boing * Math.PI * 3) * d.boing * 0.35;
@@ -1155,7 +883,7 @@ export class HideSeekScene extends MiniGame {
       for (const e of this.ents) this.updateHider(e, dt);
       for (const e of this.ents) this.collide(e);
       this.separate();
-      this.seeker.x = SEEKER_START.x; this.seeker.z = SEEKER_START.z;
+      this.seeker.x = this.place.start.x; this.seeker.z = this.place.start.z;
       const n = Math.max(0, Math.ceil(this.hideLeft));
       if (this.overlayCount && n !== this.lastCount) {
         this.lastCount = n;
@@ -1171,7 +899,7 @@ export class HideSeekScene extends MiniGame {
       this.separate();
       for (const e of this.ents) this.updateReveal(e, dt);
       // Every ~10 s one hidden prop giggles.
-      this.hintT -= dt;
+      if (!this.seeker.bot) this.hintT -= dt; // (the detective gets no hints)
       if (this.hintT <= 0) {
         this.hintT = HINT_EVERY * (0.85 + Math.random() * 0.3);
         const hidden = this.ents.filter((e) => e.role === 'hider' && !e.found);
@@ -1205,3 +933,4 @@ export class HideSeekScene extends MiniGame {
   }
 }
 
+Object.assign(HideSeekScene.prototype, Tricks);
