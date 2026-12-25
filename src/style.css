@@ -400,3 +400,6 @@ html, body {
 .label.cave-tag { font-size: clamp(13px, 1.25vw, 20px); }
 .label.cave-tag small { font-size: 0.95em; font-weight: 700; margin-top: 0.15em; }
 .cave-tip { display: block; position: absolute; left: 0; top: 0; width: max-content; max-width: 30em; border-radius: 18px; text-align: center; font-size: clamp(13px, 1.25vw, 20px); }
+
+/* Laser Ducks: a pie that got through */
+.duck-splat { position: absolute; width: 26vh; height: 24vh; transform: translate(-50%, -50%); border-radius: 48% 52% 55% 45% / 52% 45% 55% 48%; background: radial-gradient(circle at 45% 42%, #e8344e 0 7%, #fffdf4 8% 48%, #ffedcf 70%, #f3cf9c 100%); box-shadow: 11vh 5vh 0 -7vh #fff6e4, -12vh -3vh 0 -8vh #fff6e4, -7vh 10vh 0 -8vh #fff6e4, 6vh -10vh 0 -8vh #fff6e4; pointer-events: none; }

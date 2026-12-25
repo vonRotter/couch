@@ -125,6 +125,10 @@ their color (stick, with a little aim assist) and fires a laser with A; on a com
 and clicks for player 1, like a light gun. Three shots per flight, ten ducks per round, and each round
 needs a rising number of hits (6, then 7, 8 and 9); miss it and the game is over. The dog fetches
 what you hit and laughs when everyone misses. The best score is saved (per profile on the solo island).
+Every round has its own sky (day, sunset, night, mist, blossom, snow). Hits without a miss build a streak (points x2, x3, x4).
+The white pigeon carries the mail and must not be shot; gift balloons give a wide beam, sleepy ducks, or a fourth shot; the golden
+goose turns a miss into a hit. After every third round **Baron Quack** arrives in his balloon basket: pop the balloons, shoot his
+pies down before they reach the screen, then hit the Baron himself (`duckhunt/more.js`).
 
 **The Secret of Pudding Island** (solo island; a Monkey Island-style point-and-click adventure, two
 scenes so far). Pip, a small bean with a wooden spoon and a lot of confidence, wants to be a pirate.

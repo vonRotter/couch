@@ -9,6 +9,7 @@ import { esc } from '../core/ui.js';
 import {
   DUCK_TYPES, makeDuck, zapTint, makeClay, makeDog, makePopDog, makeCrosshair, makeBeam, buildStage,
 } from './duckhunt/models.js';
+import { DuckMore } from './duckhunt/more.js';
 // crosshair pull per aim-help level (0: the game's own gentle assist)
 const AIM_PULL = [{ reach: 1.4, pull: 1.6, follow: 0.25 }, { reach: 2.2, pull: 3.2, follow: 0.5 }, { reach: 3.2, pull: 6, follow: 0.8 }];
 
@@ -112,7 +113,7 @@ export class DuckHuntScene extends MiniGame {
     this.skyNormal = skyTexture('#5fc2ff', '#d8f3ff');
     this.skyFlash = skyTexture('#ff8fc8', '#ffe0ef');
     this.scene.background = this.skyNormal;
-    addLights(this.scene, { size: 30, target: new THREE.Vector3(0, 0, -4), dir: new THREE.Vector3(-0.45, 1, 0.8) });
+    this.lights = addLights(this.scene, { size: 30, target: new THREE.Vector3(0, 0, -4), dir: new THREE.Vector3(-0.45, 1, 0.8) });
     this.stage = buildStage(this.scene, { stripZ: STRIP_Z, stripTop: STRIP_TOP });
     this.frame();
 
@@ -128,6 +129,8 @@ export class DuckHuntScene extends MiniGame {
     this.held = []; // ducks the pop-up dog holds
 
     this.targets = [];
+    this.extras = []; // mail, gifts, the golden goose, the Baron (duckhunt/more.js)
+    this.gift = null;
     this.floaters = [];
     this.marks = null;
     this.round = 0;
@@ -299,6 +302,9 @@ export class DuckHuntScene extends MiniGame {
 
   startRound(r) {
     this.round = r;
+    this.setLook(r);
+    this.gift = null;
+    this.goldDone = false;
     this.quota = quotaFor(r);
     this.marks = Array.from({ length: 10 }, () => ({ state: 'pending', css: '' }));
     this.flightIndex = -1;
@@ -321,7 +327,7 @@ export class DuckHuntScene extends MiniGame {
   /** Difficulty knobs: faster, twitchier ducks each round, and a little more with more players. */
   get speedMul() {
     const n = this.players.length;
-    return Math.min(2.2, 1 + 0.1 * (this.round - 1)) * (1 + (this.versus ? 0.03 : 0.06) * (n - 1));
+    return (this.gift === 'slow' ? 0.6 : 1) * Math.min(2.2, 1 + 0.1 * (this.round - 1)) * (1 + (this.versus ? 0.03 : 0.06) * (n - 1));
   }
 
   startFlight() {
@@ -330,7 +336,8 @@ export class DuckHuntScene extends MiniGame {
     this.flightT = 0;
     this.escaping = false;
     this.clearTargets();
-    for (const s of this.shooters) s.ammo = AMMO;
+    for (const s of this.shooters) s.ammo = this.ammoMax;
+    this.planExtras();
     const n = this.players.length;
     this.flightTime = Math.max(3.6, 7 - 0.3 * (this.round - 1)) * (this.versus ? 1 : 1 - 0.035 * (n - 1));
     for (let j = 0; j < this.perFlight; j++) {
@@ -339,6 +346,8 @@ export class DuckHuntScene extends MiniGame {
     }
     this.game.audio.play(this.clay ? 'whoosh' : 'bubble');
   }
+
+  get ammoMax() { return AMMO + (this.gift === 'ammo' ? 1 : 0); }
 
   pickType() {
     const r = this.round;
@@ -442,7 +451,9 @@ export class DuckHuntScene extends MiniGame {
   }
 
   updatePhase(dt) {
-    if (this.phase === 'walk') {
+    this.updateExtras(dt);
+    if (this.phase === 'baron') this.updateBaron(dt);
+    else if (this.phase === 'walk') {
       if (!this.dogAnim) this.startFlight();
     } else if (this.phase === 'flight') {
       this.flightT += dt;
@@ -458,7 +469,8 @@ export class DuckHuntScene extends MiniGame {
     } else if (this.phase === 'tally') {
       this.phaseT -= dt;
       if (this.phaseT <= 0) {
-        if (this.passed) this.startRound(this.round + 1);
+        if (this.passed && this.round % 3 === 0) this.startBaron();
+        else if (this.passed) this.startRound(this.round + 1);
         else this.end();
       }
     }
@@ -469,7 +481,7 @@ export class DuckHuntScene extends MiniGame {
   /** The live target under (x, y) on the duck plane, if any (closest relative to its size). */
   findTarget(x, y, tol = AIM_TOL) {
     let best = null, bestD = Infinity;
-    for (const tg of this.targets) {
+    for (const tg of [...this.targets, ...this.extras]) {
       if (tg.state !== 'fly' && tg.state !== 'escape') continue;
       if (tg.state === 'escape' && !this.clay) continue;
       if (tg.pos.y < HIT_Y && tg.kind === 'duck') continue;
@@ -489,18 +501,20 @@ export class DuckHuntScene extends MiniGame {
     s.kick = 1;
     this.game.audio.play('dash');
     // aim help ("Help me play"): a wider hit around the crosshair
-    const tg = this.findTarget(s.x, s.y, AIM_TOL + [0, 0.25, 0.55][aimLevel(s.p)]);
+    const tg = this.findTarget(s.x, s.y, AIM_TOL + [0, 0.25, 0.55][aimLevel(s.p)] + (this.gift === 'wide' ? 0.8 : 0));
+    if (!tg) s.streak = 0;
     if (tg) overcame(this, `aim.${s.p.deviceId}`);
     else struggle(this, s.p, 'aim', `aim.${s.p.deviceId}`);
     const end = tg ? tg.pos.clone() : new THREE.Vector3(s.x, s.y, 0);
     const from = this.gunPos(s);
-    s.beam.aim(from, end, tg && tg.kind === 'clay' ? 0.07 : 0.09);
+    s.beam.aim(from, end, (tg && tg.kind === 'clay' ? 0.07 : 0.09) * (this.gift === 'wide' ? 2.2 : 1));
     s.beamT = 1;
-    if (tg) this.hit(tg, s);
+    if (tg?.extra) this.hitExtra(tg, s);
+    else if (tg) this.hit(tg, s);
   }
 
   hit(tg, s) {
-    const pts = Math.round(((tg.kind === 'clay' ? 1000 : tg.type.pts) * (1 + 0.25 * (this.round - 1))) / 100) * 100;
+    const pts = Math.round(((tg.kind === 'clay' ? 1000 : tg.type.pts) * (1 + 0.25 * (this.round - 1)) * this.countHit(s)) / 100) * 100;
     tg.by = s;
     s.score += pts;
     s.hits++;
@@ -536,6 +550,7 @@ export class DuckHuntScene extends MiniGame {
 
   update(dt) {
     this.animateStage(dt);
+    this.updateAir(dt);
     if (this.state === 'vote') {
       this.picker?.update(dt);
       this.updateShooters(dt, false);
@@ -569,9 +584,9 @@ export class DuckHuntScene extends MiniGame {
   }
 
   updateShooters(dt, playing) {
-    const canFire = playing && this.phase === 'flight';
+    const canFire = playing && (this.phase === 'flight' || this.phase === 'baron');
     // Projected target positions (on the duck plane) for aim assist.
-    const live = this.targets.filter((tg) => (tg.state === 'fly') && (tg.kind === 'clay' || tg.pos.y > HIT_Y));
+    const live = this.targets.filter((tg) => (tg.state === 'fly') && (tg.kind === 'clay' || tg.pos.y > HIT_Y)).concat(this.extras.filter((x) => x.state === 'fly' && x.kind !== 'mail' && !x.shut));
     const firing = [];
     for (const s of this.shooters) {
       const d = this.input(s.p) || { x: 0, y: 0 };
@@ -892,14 +907,17 @@ export class DuckHuntScene extends MiniGame {
     const best = this.game.roster.progress.duckhunt?.best || 0;
     const bestPill = best ? `<div class="pill">${t('duckhunt.best', { n: best })}</div>` : '';
     const score = this.versus ? '' : `<div class="pill"><b>${t('duckhunt.teamScore', { n: this.teamScore() })}</b></div>`;
-    ui.setTop(`<div class="pill hud-title">${t('duckhunt.round', { n: this.round })}</div>
-      <div class="pill">${marks} <small style="margin-left:6px">${t('duckhunt.need', { q: this.quota })}</small></div>
+    const B = this.baron, left = B ? (Math.max(0, B.b.hp) + B.balloons.reduce((n, x) => n + Math.max(0, x.hp), 0)) / (B.b.max + B.hp0) : 0;
+    const mid = B ? `<span style="display:inline-block;width:min(360px,34vw);height:14px;border-radius:99px;background:#e4dff0;overflow:hidden;vertical-align:middle"><i style="display:block;height:100%;width:${Math.round(left * 100)}%;background:#8a63f0;border-radius:99px"></i></span>`
+      : `${marks} <small style="margin-left:6px">${t('duckhunt.need', { q: this.quota })}</small>`;
+    ui.setTop(`<div class="pill hud-title">${B ? t('duckhunt.baron') : t('duckhunt.round', { n: this.round })}</div>
+      <div class="pill">${mid}</div>
       ${score}${bestPill}`);
     ui.bar(this.players, (p) => {
       const s = this.shooters.find((x) => x.p === p);
       if (!s) return '';
-      const cells = Array.from({ length: AMMO }, (_, i) => `<span style="display:inline-block;width:0.55em;height:1em;margin-left:3px;border-radius:3px;border:2px solid #2b2340;vertical-align:middle;background:${i < s.ammo ? p.css : '#fff'};box-shadow:inset 0 3px 0 rgba(255,255,255,0.45)"></span>`).join('');
-      return `${cells}<span style="margin-left:10px">${s.score}</span>`;
+      const cells = Array.from({ length: Math.max(this.ammoMax, s.ammo) }, (_, i) => `<span style="display:inline-block;width:0.55em;height:1em;margin-left:3px;border-radius:3px;border:2px solid #2b2340;vertical-align:middle;background:${i < s.ammo ? p.css : '#fff'};box-shadow:inset 0 3px 0 rgba(255,255,255,0.45)"></span>`).join('');
+      return `${cells}<span style="margin-left:10px">${s.score}</span>${this.mult(s) > 1 ? ` <b style="color:#ff6fae">x${this.mult(s)}</b>` : ''}`;
     });
   }
 
@@ -948,3 +966,5 @@ export class DuckHuntScene extends MiniGame {
     });
   }
 }
+
+Object.assign(DuckHuntScene.prototype, DuckMore);
