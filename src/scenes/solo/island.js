@@ -1333,7 +1333,7 @@ export class SoloIslandScene extends BaseScene {
     // townsfolk
     let best = null, bd = TALK_R;
     for (const n of this.npcs) {
-      if (n.away || n.inside || n.doorAnim) continue;
+      if (n.away || n.inside || n.doorAnim || this.festGame?.run) continue; // (nobody stops to chat in the middle of a festival game)
       const d = Math.hypot(P.x - n.x, P.z - n.z);
       if (d < bd) { bd = d; best = n; }
     }

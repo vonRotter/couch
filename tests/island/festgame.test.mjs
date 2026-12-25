@@ -26,11 +26,11 @@ await test('the host of each festival asks at the end of the talk, other village
     for (const [f, h] of [['plant', 'rosa'], ['beach', 'pip'], ['fair', 'hazel'], ['lanterns', 'bram']]) { I.seasons.festival = f; const l = F.askLine(I.npc(h)); out[f] = [l?.key, l?.choices.length, F.askLine(I.npc('hoot'))]; }
     I.seasons.festival = 'derby'; out.derby = F.askLine(I.npc('grumbleton'));
     I.seasons.festival = 'plant'; F.askLine(I.npc('rosa')).onChoice(1); F.update(1 / 60); const no = !!F.run; F.askLine(I.npc('rosa')).onChoice(0); F.update(1 / 60);
-    out.no = no; out.run = F.run?.f; out.rivals = F.run?.rivals.length; out.first = F.run?.rivals[0].id; out.busy = F.run?.rivals.every((v) => v.n.busy); out.twice = F.askLine(I.npc('rosa')); out.tag = I.play.canTag();
+    out.no = no; out.run = F.run?.f; out.rivals = F.run?.rivals.length; out.first = F.run?.rivals[0].id; out.busy = F.run?.rivals.every((v) => v.n.busy); out.twice = F.askLine(I.npc('rosa')); out.tag = I.play.canTag(); { const n = F.run.rivals[0].n, P = I.player; P.x = n.x; P.z = n.z + 0.8; out.chat = !!I.interactions().b?.npc; }
     const ids = F.run.rivals.map((v) => v.n); F.stop(); out.free = ids.every((n) => !n.busy && !n.playMove); I.seasons.festival = was; return out;
   });
   for (const f of ['plant', 'beach', 'fair', 'lanterns']) assert(r[f][0] === `fg.ask.${f}` && r[f][1] === 2 && r[f][2] === null, `${f} ${JSON.stringify(r[f])}`);
-  assert(r.derby === null && !r.no && r.run === 'plant' && r.rivals === 3 && r.first === 'rosa' && r.busy && r.twice === null && !r.tag && r.free, JSON.stringify(r));
+  assert(r.derby === null && !r.no && r.run === 'plant' && r.rivals === 3 && r.first === 'rosa' && r.busy && r.twice === null && !r.tag && !r.chat && r.free, JSON.stringify(r));
 });
 
 await test('catching: one point, three for gold, minus two for a bee; a jump reaches what standing does not', async () => {
