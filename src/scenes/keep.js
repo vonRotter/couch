@@ -1393,7 +1393,7 @@ export class KeepScene extends MiniGame {
 
   updateLamps(dt) {
     for (const tc of this.torches) tc.flame.scale.set(1, 1 + Math.sin(this.time * 11 + tc.phase) * 0.15 + Math.sin(this.time * 17 + tc.phase) * 0.08, 1);
-    if (this.darkLamps()) return;
+    if (this.darkLamps?.()) return;
     this.lampT -= dt;
     if (this.lampT > 0) return;
     this.lampT = 0.3;
