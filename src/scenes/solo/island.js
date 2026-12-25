@@ -1536,7 +1536,7 @@ export class SoloIslandScene extends BaseScene {
    * a hop trail run, fishing, the mini-games, sledding.
    */
   get speedable() {
-    return !!(this.hops?.run && !this.hops.run.done) || ['fish', 'game', 'sled', 'hopgo', 'puzzle', 'tea', 'spell'].includes(this.mode);
+    return !!(this.hops?.run && !this.hops.run.done) || ['fish', 'game', 'sled', 'hopgo', 'puzzle', 'tea', 'spell', 'oddgame'].includes(this.mode);
   }
 
   /** Gamepad layout (input.js): the island's own, except while the profile picker (a shared menu) is up. */

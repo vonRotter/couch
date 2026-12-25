@@ -10,6 +10,7 @@ import { count } from './save.js';
 import { heightAt, cliffZ, SEA_Y } from './map.js';
 import { ITEMS, addIcons } from './items.js';
 import { mesh, box, sph, cyl, cone } from './models.js';
+import { BankShots, boardPlan } from './bankshots.js';
 
 // The magic ball (the odd-adventure round, part 1). Tinka the inventor mails it ahead of her move. Hold it (a hotbar
 // slot, next to the Zip-Zap) and [B] throws it the way you face: it flies low over the ground, bounces off walls, rocks,
@@ -128,6 +129,7 @@ export class MagicBall {
     this.chest.visible = false;
     host.scene.add(this.chest);
     this.doorOpen = this.B?.door ? 1 : 0;
+    this.bank = new BankShots(this); // Bank Shots: walls, bubbles, and only so many throws (bankshots.js)
   }
 
   get S() { return this.host.save; }
@@ -209,7 +211,7 @@ export class MagicBall {
   /** The aim direction from where you stand (aim help bends it toward a target in front of you). */
   aimDir(P) {
     const lv = aimLevel(P.p);
-    const tg = this.odd.ballTargets().map((x) => ({ x: x.x, y: x.z }));
+    const tg = this.odd.ballTargets().filter((x) => !x.bank).map((x) => ({ x: x.x, y: x.z }));
     const d = aimAt({ x: P.x, y: P.z }, { x: P.fx, y: P.fz }, tg, lv, { maxDist: 14 });
     const L = Math.hypot(d.x, d.y) || 1;
     return { x: d.x / L, z: d.y / L };
@@ -282,7 +284,7 @@ export class MagicBall {
     F.acc -= left;
     const sp = Math.hypot(F.vx, F.vz) || 1;
     const targets = this.odd.ballTargets();
-    if (F.lv) { const v = { x: F.vx, y: F.vz }; homeToward({ x: F.x, y: F.z }, v, targets.filter((x) => !F.hit.has(x.id)).map((x) => ({ x: x.x, y: x.z })), F.lv, dt, { range: 5 }); F.vx = v.x; F.vz = v.y; }
+    if (F.lv) { const v = { x: F.vx, y: F.vz }; homeToward({ x: F.x, y: F.z }, v, targets.filter((x) => !F.hit.has(x.id) && (!x.bank || F.b > 0)).map((x) => ({ x: x.x, y: x.z })), F.lv, dt, { range: 5 }); F.vx = v.x; F.vz = v.y; }
     while (left > SUB * 0.5 && !F.back) {
       const s = SUB;
       left -= s;
@@ -321,13 +323,15 @@ export class MagicBall {
     if (P) P.ch.squash(0.9);
     this.teach?.did(P?.p, 'catch');
     if (F?.bells >= 3) this.oneThrowBells();
+    this.bank.landed();
   }
 
   // ---------- targets ----------
 
   ballTargets() {
     if (!this.B) return [];
-    const host = this.host, out = [];
+    const host = this.host, out = this.bank.targets();
+    if (this.bank.run) return out;
     for (const b of this.bells) out.push({ id: `bell${b.i}`, x: b.x, z: b.z, r: BELL_R, hit: (h) => this.ring(b, h) });
     if (!this.B.door) out.push({ id: 'switch', x: BALL_DOOR.sw.x, z: BALL_DOOR.sw.z, r: 0.45, stop: true, hit: (h) => this.switchHit(h) });
     for (const o of host.zipzap?.trees || []) if (o.g.visible && !o.isle) out.push({ id: `tree${o.key}`, x: o.x, z: o.z, r: 0.75, hit: () => this.fruit(o) });
@@ -396,6 +400,7 @@ export class MagicBall {
 
   interactions(P, out, nm) {
     const B = this.B;
+    if (this.bank.interactions(P, out, nm)) return true;
     if (B?.door && !B.chest && Math.hypot(P.x - BALL_DOOR.chest.x, P.z - (BALL_DOOR.chest.z + 0.9)) < 1.4) {
       out.b = { text: nm('mb.h.chest'), fn: () => this.openChest() };
       return true;
@@ -416,7 +421,7 @@ export class MagicBall {
 
   markers() {
     if (!this.B) return [];
-    const out = [{ key: 'odd:bells', kind: 'place', icon: '🔔', name: t('map.a.bells'), x: -9, z: -29.6, tx: -9, tz: -27.4 }];
+    const out = [...this.bank.markers(), { key: 'odd:bells', kind: 'place', icon: '🔔', name: t('map.a.bells'), x: -9, z: -29.6, tx: -9, tz: -27.4 }];
     if (!this.B.chest) out.push({ key: 'odd:balldoor', kind: 'place', icon: '🚪', name: t('map.a.ballDoor'), x: BALL_DOOR.x, z: BALL_DOOR.z, tx: BALL_DOOR.x, tz: BALL_DOOR.z + 2.4 });
     return out;
   }
@@ -437,8 +442,11 @@ export class MagicBall {
     });
   }
 
+  updateMode(mode, inp, panel, dt) { this.bank.updateMode(mode, inp, panel, dt); }
+
   update(dt) {
-    const host = this.host, P = host.player, B = this.B;
+    const host = this.host, P = host.player, B = this.B, out = host.mode === 'walk' || host.mode === 'oddgame';
+    this.bank.update(dt);
     this.bellT += dt;
     // the bells swing and the door swings open (also while a panel is up)
     for (const b of this.bells) { b.swing = Math.max(0, b.swing - dt * 0.8); b.g.userData.bell.rotation.z = Math.sin(this.bellT * 9) * 0.35 * b.swing; }
@@ -448,20 +456,20 @@ export class MagicBall {
     this.sw.userData.plate.material = B?.door ? this.sw.userData.on : this.sw.userData.off;
     if (!P || !B) { this.dots.visible = false; return; }
     // the ball only flies while you walk about (a panel or a scene freezes it: Start pauses everything)
-    if (this.fly && host.mode === 'walk') this.step(dt);
+    if (this.fly && out) this.step(dt);
     this.ball.visible = !!this.fly;
-    const holding = host.held?.id === 'magicBall';
+    const holding = host.held?.id === 'magicBall' || !!this.bank.run;
     if (holding && !this.fly && !this.asked && host.mode === 'walk') this.startTutorial();
     // in your hand
     const inHand = holding && !this.fly;
     if (inHand && this.handBall.parent !== P.hand) P.hand.add(this.handBall);
     if (!inHand && this.handBall.parent) this.handBall.removeFromParent();
     // the aim line (Help me play's aim help shows more of it)
-    const show = inHand && host.mode === 'walk' && !host.hud.cinemaOn;
+    const show = inHand && out && !host.hud.cinemaOn;
     this.dots.visible = show;
     if (show && (this.pathT -= dt) <= 0) {
       this.pathT = 0.08;
-      const pts = this.path(P, AIM_SHOW[aimLevel(P.p)] ?? 1);
+      const pts = this.path(P, Math.max(AIM_SHOW[aimLevel(P.p)] ?? 1, this.bank.run ? boardPlan(this.bank.run.n).show : 0));
       this.dots.children.forEach((d, i) => {
         const p = pts[i];
         d.visible = !!p;
@@ -471,7 +479,7 @@ export class MagicBall {
     if (this.teach) { this.teach.hidden = host.mode !== 'walk'; this.teach.update(host.mode === 'walk' ? dt : 0); }
   }
 
-  dispose() { this.teach?.skip?.(); }
+  dispose() { this.teach?.skip?.(); this.bank.dispose(); }
 }
 
 // ---------- models ----------

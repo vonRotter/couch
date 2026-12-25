@@ -1664,6 +1664,12 @@ pace) and its parts (`modes.js`, `magicball.js`, ...). Tests: `tests/lba2/`.
   knocks it down into your hands) and **Skye's goggles**. The genre passport has a new genre, **Stealth game**
   (Sneaky mode's sneaking), the magic ball is an aim-and-shoot activity (aiming, thinking ahead), and Coach has two
   new trials (all three bells with one throw; tiptoe up to the shy moss creature).
+- **Bank Shots** (`bankshots.js`), the magic ball's game: a purple sign on the grass north-west of the square, once you
+  have thrown the ball. You stand on a round plate, turn with the stick, and throw; stone walls rise out of the grass, and
+  every bubble must pop with the throws the board gives. Blue bubbles pop for any ball, **golden ones only for a ball that
+  has bounced**. The boards are made anew each time from throws that work, so every one can be done; the aim line goes past
+  the bounce on the first three. More walls, smaller bubbles, and from board six one that floats about; three spare throws
+  last the whole game, and a board with a throw left over gives one back. Coins once a day.
 - **The little wizard school** (`wizard.js`): a round stone tower with a pointed roof on the meadow between the hollow
   tree and the river. **Wizard Wendeline** teaches weather spells as short lessons: she explains, then you trace the
   spell's **rune** with the stick, one arrow at a time (a wrong arrow only wobbles: nothing to fail; [C] stops).
