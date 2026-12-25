@@ -104,6 +104,17 @@ await test('the gull: shoo it and it drops coins; leave it and it takes a dish n
   assert(r.took === 1 && r.gone2 && r.clue >= 1 && /Something with/.test(r.says) && r.pills === 0 && r.mode === 'walk', JSON.stringify(r));
 });
 
+await test('the fishing tournament: Grumbleton is quicker after your wins, and the last 45 seconds count double for both', async () => {
+  const r = await page.evaluate(() => {
+    const I = window.game.current, T = I.tour, S = I.save, w = S.tour.wins, run = (wins) => { S.tour.wins = wins; T.start(); const q = T.run; let first = 0; for (let i = 0; i < 1350; i++) { q.t -= 0; T.update(0.1); if (!first && q.double) first = q.him; } const out = { him: q.him, atDouble: first, pace: q.pace, dbl: q.double }; const me = q.me; T.onFish('cod'); out.mine = q.me - me; T.run = null; return out; };
+    const early = (() => { T.start(); T.onFish('cod'); const n = T.run.me; T.run = null; return n; })();
+    const avg = (n) => { let s = 0; for (let i = 0; i < 12; i++) s += run(n).him; return s / 12; };
+    const out = { early, one: run(0), fresh: avg(0), veteran: avg(6), pill: (() => { T.start(); T.run.t = 40; I.mode = 'walk'; T.update(0.1); const x = T.el.textContent; T.run = null; return x; })() };
+    S.tour.wins = w; I.npc('grumbleton').busy = false; T.update(0); return out;
+  });
+  assert(r.early === 1 && r.one.dbl && r.one.mine === 2 && r.veteran > r.fresh * 1.3 && / x2/.test(r.pill), JSON.stringify(r));
+});
+
 await test('no errors', async () => { assert(!errors.length, errors.join(' | ')); });
 await close(page);
 done();

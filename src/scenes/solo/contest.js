@@ -11,9 +11,10 @@ import { SPOTS } from './map.js';
 // The fishing tournament against Grumbleton (milestone B3). On Wednesdays, or any day once he likes you
 // (5 hearts), Grumbleton asks for a contest: three minutes, most fish wins. He fishes at the end of the
 // pier and calls out his catches; you fish anywhere. Beat his total for the golden fish trophy (the first
-// time) and coins. A draw or a loss still gets a few coins and a friendly word: nothing is ever lost.
+// time) and coins. He bites a little faster for each time you beat him, and in the last 45 seconds every fish
+// counts double for both, so a contest is open to the end. A draw or a loss still gets a few coins and a friendly word: nothing is ever lost.
 
-const LENGTH = 180;
+const LENGTH = 180, DOUBLE = 45;
 const CSS = `.isl-tour { left: 50%; top: calc(2.2vh + clamp(30px, 3.4vw, 50px)); transform: translateX(-50%); background: rgba(255,250,240,.95); border: 3px solid #5a4dc0; border-radius: 999px; padding: 4px 18px;
   font-weight: 700; font-size: clamp(15px, 1.5vw, 24px); white-space: nowrap; box-shadow: 0 3px 0 rgba(43,35,64,.2); }`;
 
@@ -74,7 +75,7 @@ export class Tournament {
     const host = this.host, S = this.S;
     S.tour.day = dayKey();
     S.tour.played++;
-    this.run = { t: LENGTH, me: 0, him: 0, next: 18 + Math.random() * 14, grace: 0, done: false };
+    this.run = { t: LENGTH, me: 0, him: 0, next: 18 + Math.random() * 14, grace: 0, done: false, pace: Math.max(0.55, 1 - 0.08 * (S.tour.wins || 0)), double: false };
     // Grumbleton walks to the end of the pier to fish
     const g = host.npc('grumbleton');
     g.busy = true;
@@ -90,7 +91,7 @@ export class Tournament {
   /** A fish you caught (from island.afterFish). */
   onFish(id) {
     if (!this.run || this.run.done) return;
-    this.run.me++;
+    this.run.me += this.run.double ? 2 : 1;
     this.host.game.ui.toast(t('isl.tour.you', { n: this.run.me, m: this.run.him }), 1600, { group: 'tour' });
   }
 
@@ -100,9 +101,15 @@ export class Tournament {
     if (!r.done) {
       r.t -= dt;
       r.next -= dt;
+      if (r.t <= DOUBLE && !r.double) {
+        r.double = true;
+        host.game.audio.play('go');
+        host.game.ui.toast(t('ct.double'), 2400, { group: 'tour' });
+        speak(t('ct.double'), 'isl.grumbleton');
+      }
       if (r.next <= 0 && r.t > 0) {
-        r.next = 22 + Math.random() * 16;
-        r.him++;
+        r.next = (22 + Math.random() * 16) * (r.pace || 1);
+        r.him += r.double ? 2 : 1;
         const f = pickFish('pier', hourOf()) || 'mackerel';
         const item = t(`isl.i.${f}`); // ("an icefish", "an octopus": play-test)
         host.game.ui.toast(t('isl.tour.him', { item, a: /^[aeiou]/i.test(item) ? 'an' : 'a', n: r.him }), 1800, { group: 'tour' });
@@ -120,7 +127,7 @@ export class Tournament {
     this.el.style.display = show ? '' : 'none';
     if (show) {
       const s = Math.max(0, Math.ceil(r.t));
-      const html = `🎣 ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} · ${esc(t('isl.tour.score', { n: r.me, m: r.him }))}`;
+      const html = `🎣 ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} · ${esc(t('isl.tour.score', { n: r.me, m: r.him }))}${r.double ? ' · x2' : ''}`;
       if (this.el.innerHTML !== html) this.el.innerHTML = html;
     }
   }
