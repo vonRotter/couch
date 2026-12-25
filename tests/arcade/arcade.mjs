@@ -24,9 +24,31 @@ export async function setAssist(page, patch) {
   }, patch);
 }
 
+/**
+ * The page's own clock stands still from now on, except while a test waits for something (waitForFunction): only sim()
+ * moves the game. (On a busy machine a real frame between two steps could eat a key press or steer the worm.)
+ */
+export async function holdClock(page) {
+  await page.evaluate(() => {
+    const G = window.game;
+    if (window.__held !== undefined) return;
+    window.__held = true;
+    const real = Object.getPrototypeOf(G).loop;
+    G.loop = function () { if (window.__held) requestAnimationFrame(() => G.loop()); else real.call(G); };
+  });
+  if (page.__waits) return;
+  page.__waits = true;
+  const set = (v) => page.evaluate((v) => { if (window.__held !== undefined) window.__held = v; }, v);
+  for (const k of ['waitForFunction', 'waitForTimeout']) {
+    const f = page[k].bind(page);
+    page[k] = async (...a) => { await set(false); try { return await f(...a); } finally { await set(true); } };
+  }
+}
+
 /** A fresh profile and island (once per file), then a classic game from its cabinet key; past the first card and Ready. */
 export async function startArcade(page, key, { tutorial = 'skip', settle = 1.3 } = {}) {
   if (!(await page.evaluate(() => !!window.game.solo))) await startIsland(page, { time: D0 });
+  await holdClock(page);
   await page.evaluate((k) => window.game.startGame(k), key);
   await page.waitForFunction((k) => window.game.current?.key === k && !window.game.switching && !!window.game.current.runner, key, { timeout: 30000 });
   await sim(page, 0.2);

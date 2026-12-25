@@ -764,8 +764,11 @@ export class SplashScene extends MiniGame {
       list.forEach((u, i) => {
         const span = 12;
         const k = list.length === 1 ? 0.5 : i / (list.length - 1);
-        let x = (team ? 1 : -1) * (3.5 + k * span);
-        for (let tries = 0; tries < 8 && this.terrain.top(x) < SEA_Y + 0.8; tries++) x -= (team ? 1 : -1) * 0.8;
+        const side = team ? 1 : -1, want = side * (3.5 + k * span);
+        // the nearest dry spot with room to move (on the Cake Towers a start could be squeezed against a wall)
+        const good = (q) => this.terrain.top(q) >= SEA_Y + 0.8 && !this.bodyBlocked(q, this.terrain.top(q) + 0.02) && list.slice(0, i).every((o) => Math.abs(o.x - q) > 1.4);
+        let x = want;
+        for (let n = 0; n < 48 && !good(x); n++) { const q = want + (n % 2 ? 1 : -1) * Math.ceil((n + 1) / 2) * 0.25; if (q * side > 1) x = q; }
         u.x = x;
         u.y = this.terrain.top(x);
         u.vx = u.vy = 0;

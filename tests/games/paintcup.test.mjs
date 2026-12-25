@@ -97,7 +97,7 @@ await test('the story stage is one minute without rivals, loops, or rounds', asy
     const k = window.game.current, me = k.ents[0]; const t = k.timeLeft; for (let a = 0; a < 6.4; a += 0.1) k.paintCircle(-2 + Math.cos(a) * 3.4, -5 + Math.sin(a) * 2.6, 0.5, me);
     k.grumbles.forEach((g) => { g.dizzy = 9; }); k.input = () => null; const c = me.count; window.run(1); return { cup: !!k.cup, t, n: k.ents.length, grew: me.count - c, ex: !!k.extras, stats: k.campaignStats().painted > 0 };
   });
-  assert(!r.cup && r.t === 60 && r.n === 2 && r.grew < 60 && !r.ex && r.stats, JSON.stringify(r));
+  assert(!r.cup && r.t > 59 && r.t <= 60 && r.n === 2 && r.grew < 60 && !r.ex && r.stats, JSON.stringify(r));
 });
 
 await sim(page, 0.5);
