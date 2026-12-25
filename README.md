@@ -708,6 +708,18 @@ with a trial open).
 | Paddle Pals / Racketvenner | bat and ball | timing, angles | Sports: timing, aiming | up/down, [A] serves; a friend: A on another pad or Enter |
 | Rock Patrol / Steinpatruljen | space rocks | aiming, steering with momentum | Aim and shoot: aiming, steering | left/right turn, [A] or up pushes (held), [B] zaps |
 
+- **More than the classic idea.** Four of them go on well past it, a new thing at a time, each announced in one line:
+  *Wiggle Worm*'s garden changes as you eat (molehills in pairs, stones that push up under a heap of earth, a beetle on
+  its walk), every sixth berry offers two treats of which you can have one (gold for points, or a clover that halves the
+  tail), and holding [A] dashes (a berry reached that way counts double). *Brick Bonk* has ten walls with stone, boom,
+  gift, and steel bricks, falling gifts (a wider paddle, three balls, a ball that goes through bricks, one more ball), a
+  chain that pays more the longer the ball stays off the paddle, a ball that gets faster with every hit, and a brick
+  grumble that throws mud on every fourth wall. *Paddle Pals* has six villagers to beat in turn (left and right pick among
+  them before the first serve), each with a way of playing and a weak side, and spin: a paddle on the move makes the ball
+  curve. *Rock Patrol* has ice and iron rocks, a grumble's saucer that shoots back, three zaps at once, a shield, a chain
+  for zaps that all hit, and a king rock every fifth wave. Puzzle locks keep the plain games. In simulated play a newcomer
+  clears 0 to 4 walls and a practised player 6 to 8 in ten minutes; a newcomer wins some points against Pip and none
+  against Grumbleton.
 - **Controls** follow the house rules: the arcade gamepad layout (`input.js` 'arcade': A the main button, X
   (or Y, the bumpers) the second, B is back and never picks, Start the pause menu); on a keyboard WASD or the
   arrow keys with Space and E, Q back; the mouse where it is natural (Brick Bonk's paddle, Sleepy Lanterns,

@@ -312,7 +312,7 @@ await test('bonk: aim help shows the ball\'s path; forgiving timing catches a ba
 
 // ---------- Paddle Pals ----------
 
-await test('pong: up/down moves, [A] serves, a point counts, winning to 7 beats Pip (trial), a friend can join', async () => {
+await test('pong: up/down moves, [A] serves, a point counts, winning the match beats Pip (trial), a friend can join', async () => {
   await startArcade(page, 'pong');
   await plain();
   await hold(page, 'KeyW', 0.3);
@@ -389,6 +389,92 @@ await test('rocks: aim help bends a zap toward a rock; hold to toggle keeps push
   assert(await R(page, (r, g) => Math.hypot(g.s.vx, g.s.vz)) > 1, 'still pushing after a tap');
   await press(page, 'Space');
   await plain();
+});
+
+// ---------- what came with the deeper hall ----------
+
+await test('bonk: a gift falls and is caught, a stone brick takes two, a boom takes its neighbours, the chain counts up, the grumble throws mud and can be beaten', async () => {
+  await startArcade(page, 'bonk'); await plain();
+  const a = await R(page, (r, g) => {
+    g.launch(); g.balls[0].x = 5; g.balls[0].z = 5; g.balls[0].vx = 0; g.balls[0].vz = -1;
+    const gift = g.bricks.find((k) => k.kind === 'gift');
+    g.bonk(gift);
+    const f = g.falls[0]; f.kind = 'balls'; f.x = g.px; f.z = 7.2;
+    return { falls: g.falls.length };
+  });
+  await sim(page, 0.1);
+  const b = await R(page, (r, g) => {
+    const balls = g.balls.length;
+    g.balls = [g.balls[0]]; g.chain = 0;
+    g.walls = 2; g.buildWall();
+    const st = g.bricks.find((k) => k.kind === 'stone');
+    g.bonk(st); const first = st.hp; g.bonk(st); const second = st.hp;
+    g.walls = 8; g.buildWall();
+    const n0 = g.bricks.filter((k) => k.hp > 0).length;
+    g.bonk(g.bricks.find((k) => k.kind === 'boom'));
+    const popped = n0 - g.bricks.filter((k) => k.hp > 0).length;
+    g.chain = 0; const p1 = g.points({ r: 4 }); g.chain = 12; const p2 = g.points({ r: 4 });
+    return { balls, first, second, popped, p1, p2 };
+  });
+  assert(a.falls === 1 && b.balls === 3, JSON.stringify([a, b]));
+  assert(b.first === 1 && b.second === 0 && b.popped >= 4 && b.p2 === b.p1 * 5, JSON.stringify(b));
+  const c = await R(page, (r, g) => { g.walls = 3; g.buildWall(); g.serve(); g.launch(); g.balls[0].z = 6; g.balls[0].vz = -0.1; g.balls[0].vx = 0; g.boss.throwT = 0; g.updateBoss(0.01); const m = g.falls[0]; m.x = g.px; m.z = 7.2; return m.kind; });
+  await sim(page, 0.4);
+  const d = await R(page, (r, g) => { const hw = g.hw, muddy = g.muddy; g.boss.hp = 1; g.hitBoss({ x: 0, z: 0 }); return { hw, muddy, walls: g.walls, beaten: g.beaten, boss: !!g.boss }; });
+  assert(c === 'mud' && d.muddy > 0 && d.hw < 1.1 && d.walls === 4 && d.beaten === 1 && !d.boss, JSON.stringify([c, d]));
+});
+
+await test('pong: your serve starts at your own paddle; a moving paddle curves the ball; beating a pal brings the next, and it is saved', async () => {
+  await R(page, (r, g, G) => { G.roster.progress.arcade.pals = 0; });
+  await startArcade(page, 'pong'); await plain();
+  const s = await R(page, (r, g) => { g.launch(); const x = g.ball.x; g.v1 = 8; g.hit(1, 0); const spin = g.ball.spin; g.v1 = 0; g.hit(1, 0); return { x, spin, none: g.ball.spin, who: g.pal.id }; });
+  assert(s.x < -7 && s.spin > 2 && s.none === 0 && s.who === 'pip', JSON.stringify(s));
+  await R(page, (r, g) => { g.mine = 4; g.theirs = 0; g.point(1); });
+  await sim(page, 0.2);
+  const w = await R(page, (r, g, G) => ({ pals: G.roster.progress.arcade.pals, sub: r.card.sub, stored: JSON.parse(localStorage.getItem(`couch-party.solo.${G.solo.profile.id}`)).progress.arcade.pals }));
+  assert(w.pals === 1 && w.stored === 1 && /Mumble/.test(w.sub), JSON.stringify(w));
+  await R(page, (r) => r.choose('again'));
+  await sim(page, 1.2);
+  assert(await R(page, (r, g) => g.pal.id) === 'mumble', 'Mumble is next');
+  await press(page, 'KeyA');
+  assert(await R(page, (r, g) => g.pal.id) === 'pip', 'left goes back to Pip');
+  await press(page, 'KeyD'); await press(page, 'KeyD');
+  assert(await R(page, (r, g) => g.pal.id) === 'mumble', 'nobody past the next one');
+});
+
+await test('snake: molehills lead on to each other, stones show a heap first, one treat of two, a dash counts double', async () => {
+  await startArcade(page, 'snake'); await plain();
+  const o = await R(page, (r, g) => {
+    const put = (c, rr, n) => { g.body = [...Array(n)].map((_, i) => ({ c: c - i, r: rr })); g.prev = g.body.map((x) => ({ ...x })); g.dir = [1, 0]; g.queue = []; };
+    g.food = { c: 14, r: 12 };
+    put(4, 6, 4); g.grow('moles');
+    const m = g.moles[0]; put(m.c - 1, m.r, 1); g.step();
+    const out = g.body[0].c === m.to.c && g.body[0].r === m.to.r && g.state === 'play';
+    g.moles = []; put(7, 6, 4); g.grow('stones');
+    const heap = g.coming[0], early = g.crashAt(heap.c, heap.r); g.updateGarden(3); const late = g.crashAt(heap.c, heap.r);
+    g.stones = []; put(8, 6, 8); g.offerTreat();
+    const cl = g.treat.at.find((x) => x.kind === 'clover'); g.takeTreat(cl);
+    const len = g.body.length, gone = !g.treat && !g.treatM.gold.visible;
+    put(5, 6, 3); const s0 = g.score; g.dash = true; g.food = { c: 6, r: 6 }; g.step(); g.dash = false;
+    return { out, early, late, len, gone, dash: g.score - s0 };
+  });
+  assert(o.out && !o.early && o.late && o.len === 4 && o.gone && o.dash === 2, JSON.stringify(o));
+});
+
+await test('rocks: iron takes three, ice breaks in three, a chain pays and a miss ends it, the shield takes a bump, the king comes on wave five', async () => {
+  await startArcade(page, 'rocks'); await plain();
+  const o = await R(page, (r, g) => {
+    const clear = () => { g.rocks.forEach((k) => k.m.removeFromParent()); g.rocks = []; };
+    clear(); g.addRock(3, 5, 5, 0, 'iron'); const i = g.rocks[0]; for (let k = 0; k < 2; k++) g.zapped(i, { x: 5, z: 5, vx: 0, vz: 0 }); const held = !i.dead; g.zapped(i, { x: 5, z: 5, vx: 0, vz: 0 });
+    const iron = held && i.dead;
+    clear(); g.addRock(3, 5, 5, 0, 'ice'); g.breakRock(g.rocks[0]); const ice = g.rocks.filter((k) => !k.dead).length;
+    g.chain = 8; const x3 = g.times; g.miss(); const x1 = g.times;
+    clear(); g.addRock(1, 9, 6, 0); g.shield = true; g.safe = 0; const lives = g.lives; g.bumped(g.rocks[0]); const kept = g.lives === lives && !g.shield;
+    clear(); g.wave = 4; g.nextWave(); const king = g.rocks.find((k) => k.kind === 'king');
+    const n = king.hp; for (let k = 0; k < n; k++) g.zapped(king, { x: 0, z: 0, vx: 0, vz: 0 });
+    return { iron, ice, x3, x1, kept, king: king.dead && g.kings === 1 };
+  });
+  assert(o.iron && o.ice === 3 && o.x3 === 3 && o.x1 === 1 && o.kept && o.king, JSON.stringify(o));
 });
 
 // ---------- every game ----------

@@ -7,7 +7,7 @@
 // it too; calm: nothing moves by itself (no "slower game" offer); holds: buttons that are held (hold to toggle, "Help me play").
 
 export const ARCADE = [
-  { key: 'snake', kind: 'score', color: 0x8ac926, accent: 0xff5d73 }, // Wiggle Worm: reaction, planning ahead
+  { key: 'snake', kind: 'score', color: 0x8ac926, accent: 0xff5d73, holds: ['a'] }, // Wiggle Worm: reaction, planning ahead
   { key: 'blocks', kind: 'score', color: 0x4cc9f0, accent: 0xffc93c }, // Block Drop: spatial reasoning
   { key: 'maze', kind: 'levels', calm: true, color: 0x9a6440, accent: 0xffd23f }, // Tunnel Trek: finding a way, reading a map
   { key: 'crates', kind: 'levels', calm: true, color: 0xc68a52, accent: 0x3ddc97 }, // Crate Shove: planning, undo
