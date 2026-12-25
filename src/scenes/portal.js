@@ -5,65 +5,10 @@ import { t, addStrings } from '../core/i18n.js';
 import { Character } from '../core/character.js';
 import { COLORS, PLAYER_COLORS, toon, basic, sharedGeo } from '../core/palette.js';
 import { addLights, skyTexture, makeCloud, seeded } from '../core/world.js';
+import { ROOMS, WINGS, PAR } from './portal/rooms.js';
+import { Light, LOOK, LETTER } from './portal/light.js';
 
-// Top-down co-op portal rooms.
-// #  wall        W  white wall (portals stick here)   .  floor     (space) gap
-// S  start       E  exit                              X  box
-// a-d  button    A-D  door opened by the matching button(s)
-const ROOMS = [
-  {
-    map: [
-      '#################',
-      '#.....     .....W',
-      '#.....     .....W',
-      '#.S...     .....W',
-      '#.S...     ..E..W',
-      '#.S...     .....W',
-      '#.....     .....W',
-      '#.....     .....W',
-      '#WWWWW#####WWWWW#',
-    ],
-  },
-  {
-    map: [
-      '###################',
-      '#.......#.........#',
-      '#.S.....#.........#',
-      '#.S.....#.....E...#',
-      '#.S.....#.........#',
-      'W..a....A.........W',
-      '#.......#.........#',
-      '###################',
-    ],
-  },
-  {
-    map: [
-      '##################',
-      '#.....    .......#',
-      '#.S...    ......aW',
-      '#.S.X.    .......#',
-      'W.S...    .......W',
-      '#.....    ###A####',
-      '#.....    #..E...#',
-      '#.....    #......#',
-      '###W##############',
-    ],
-  },
-  {
-    map: [
-      '###############W####',
-      '#......#..   ......#',
-      '#.S....#..   ......W',
-      '#.S.X..#..   ......#',
-      '#.S....A..   ..b...#',
-      '#......#..   ......#',
-      '#......#..   ##B####',
-      '#...a..#..   #.....#',
-      '#......#..   #..E..#',
-      '########W######W####',
-    ],
-  },
-];
+// Top-down co-op portal rooms (the maps, and what the letters mean: portal/rooms.js; beams, lamps, and bars: portal/light.js).
 
 addStrings({
   en: {
@@ -127,7 +72,6 @@ export class PortalScene extends MiniGame {
     super(game, opts);
     this.holdButtons = ['c']; // hold to toggle ("Help me play", input.js): holding [C] resets the room (as holding both portal buttons does)
     this.camera.fov = 40;
-    this.scene.background = skyTexture('#b9a7ff', '#ffe6f4');
     addLights(this.scene, { size: 22, dir: new THREE.Vector3(-0.4, 1, 0.5) });
     this.buildSky();
 
@@ -169,14 +113,26 @@ export class PortalScene extends MiniGame {
     // opts.room / opts.rooms play only part of the rooms (used by the story campaign).
     this.firstRoom = Math.min(ROOMS.length - 1, opts.room || 0);
     this.lastRoom = opts.rooms ? Math.min(ROOMS.length, this.firstRoom + opts.rooms) - 1 : ROOMS.length - 1;
+    this.golds = {};
+    this.wing = null; // (the story plays its own rooms)
     this.loadRoom(this.firstRoom);
     game.audio.playMusic('hub');
-    this.intro(t('game.portal'), t('portal.intro'));
+    const go = () => this.intro(t('game.portal'), t('portal.intro'));
+    if (this.campaign || opts.rooms) go();
+    else if (opts.wing !== undefined) { this.setWing(opts.wing); go(); } else this.voteWing(go);
+  }
+
+  retryOptions() {
+    return { ...super.retryOptions(), ...(this.wing !== null ? { wing: this.wing } : {}) };
+  }
+
+  onLanguage() {
+    this.picker?.render();
   }
 
   buildSky() {
     const rand = seeded(88);
-    const sea = new THREE.Mesh(new THREE.CircleGeometry(120, 40), toon(0xd8ccff));
+    const sea = this.sea = new THREE.Mesh(new THREE.CircleGeometry(120, 40), toon(0xd8ccff));
     sea.rotation.x = -Math.PI / 2;
     sea.position.y = -9;
     this.scene.add(sea);
@@ -199,9 +155,15 @@ export class PortalScene extends MiniGame {
     for (const portal of this.portals.values()) this.scene.remove(portal.mesh);
     this.portals.clear();
     for (const e of this.ents) e.slots = [null, null];
+    this.placedBefore = this.ents.reduce((n, e) => n + e.placed, 0);
 
     this.roomIndex = index;
     this.room = ROOMS[index];
+    const look = LOOK[WINGS.findIndex(([a, n]) => index >= a && index < a + n)];
+    this.scene.background?.dispose?.();
+    this.scene.background = skyTexture(...look.sky);
+    this.sea.material = toon(look.sea);
+    this.lamps = [];
     const map = this.room.map;
     this.H = map.length;
     this.W = map[0].length;
@@ -220,7 +182,9 @@ export class PortalScene extends MiniGame {
       for (let c = 0; c < this.W; c++) {
         const ch = map[r][c];
         let cell;
-        if (ch === '#') cell = { t: 'wall' };
+        const special = this.lightCell(ch, c, r);
+        if (special) cell = special;
+        else if (ch === '#') cell = { t: 'wall' };
         else if (ch === 'W') cell = { t: 'pwall' };
         else if (ch === ' ') cell = { t: 'pit' };
         else if (ch === 'E') cell = { t: 'exit' };
@@ -245,15 +209,15 @@ export class PortalScene extends MiniGame {
       const p = this.cellPos(c, r);
       m.makeTranslation(p.x, -0.25, p.z);
       floor.setMatrixAt(i, m);
-      floor.setColorAt(i, col.set((c + r) % 2 ? 0xf3ecff : 0xe6dcff));
+      floor.setColorAt(i, col.set(look.floor[(c + r) % 2 ? 0 : 1]));
     });
     floor.receiveShadow = true;
     g.add(floor);
 
-    const wallH = (r) => (r === this.H - 1 ? 0.5 : 1.8);
+    const wallH = (r, c) => (r === this.H - 1 ? 0.5 : this.lowWall(c, r) ? 0.9 : 1.8);
     const addWalls = (tiles, color, geoKey) => {
       for (const [c, r] of tiles) {
-        const h = wallH(r);
+        const h = wallH(r, c);
         const p = this.cellPos(c, r);
         const w = new THREE.Mesh(sharedGeo(`${geoKey}${h}`, () => new RoundedBoxGeometry(CELL, h, CELL, 2, 0.1)), toon(color));
         w.position.set(p.x, h / 2 - 0.05, p.z);
@@ -261,13 +225,13 @@ export class PortalScene extends MiniGame {
         g.add(w);
       }
     };
-    addWalls(wallTiles, 0x8a7bc4, 'pWall');
+    addWalls(wallTiles, look.wall, 'pWall');
     addWalls(pwallTiles, 0xffffff, 'pPwall');
     // Thin colored trim on white walls so they read as "portal-friendly".
     for (const [c, r] of pwallTiles) {
       const p = this.cellPos(c, r);
       const trim = new THREE.Mesh(sharedGeo('pTrim', () => new THREE.BoxGeometry(CELL * 1.01, 0.12, CELL * 1.01)), toon(0x4cc9f0));
-      trim.position.set(p.x, wallH(r) - 0.02, p.z);
+      trim.position.set(p.x, wallH(r, c) - 0.02, p.z);
       g.add(trim);
     }
 
@@ -283,15 +247,15 @@ export class PortalScene extends MiniGame {
           g.add(pad, star);
           this.exitStar = star;
         } else if (cell.t === 'plate') {
-          const plate = new THREE.Mesh(sharedGeo('pPlate', () => new THREE.CylinderGeometry(CELL * 0.36, CELL * 0.4, 0.16, 24)), toon(0xff5d73));
+          const plate = new THREE.Mesh(sharedGeo('pPlate', () => new THREE.CylinderGeometry(CELL * 0.36, CELL * 0.4, 0.16, 24)), toon(LETTER[cell.letter]));
           plate.position.set(p.x, 0.08, p.z);
           g.add(plate);
           this.plates.push({ c, r, letter: cell.letter, mesh: plate, pressed: false });
         } else if (cell.t === 'door') {
-          const door = new THREE.Mesh(sharedGeo('pDoor', () => new RoundedBoxGeometry(CELL * 0.96, 1.7, CELL * 0.96, 2, 0.12)), toon(0xff8fa8));
+          const door = new THREE.Mesh(sharedGeo('pDoor', () => new RoundedBoxGeometry(CELL * 0.96, 1.7, CELL * 0.96, 2, 0.12)), toon(tint(LETTER[cell.letter], 0.35)));
           door.position.set(p.x, 0.85, p.z);
           door.castShadow = true;
-          const stripe = new THREE.Mesh(sharedGeo('pDoorStripe', () => new THREE.BoxGeometry(CELL * 0.98, 0.2, CELL * 0.98)), toon(0xff5d73));
+          const stripe = new THREE.Mesh(sharedGeo('pDoorStripe', () => new THREE.BoxGeometry(CELL * 0.98, 0.2, CELL * 0.98)), toon(LETTER[cell.letter]));
           stripe.position.y = 0.3;
           door.add(stripe);
           g.add(door);
@@ -301,6 +265,7 @@ export class PortalScene extends MiniGame {
       }
     }
 
+    this.buildLight(g, wallH);
     for (const b of this.boxes) {
       b.mesh = new THREE.Group();
       const crate = new THREE.Mesh(sharedGeo('pBox', () => new RoundedBoxGeometry(CELL * 0.8, CELL * 0.8, CELL * 0.8, 2, 0.12)), toon(0xffb347));
@@ -356,17 +321,24 @@ export class PortalScene extends MiniGame {
     return this.boxes.find((b) => b.c === c && b.r === r && !b.falling);
   }
 
+  /** The front wall, and walls inside the room that would hide the floor behind them, are low. */
+  lowWall(c, r) {
+    if (r === this.H - 1) return true;
+    const above = this.cellAt(c, r - 1).t;
+    return r > 0 && above !== 'wall' && above !== 'pwall' && above !== 'bars';
+  }
+
   /** Can a player stand here? */
   walkable(c, r) {
     const cell = this.cellAt(c, r);
-    if (cell.t === 'wall' || cell.t === 'pwall' || cell.t === 'pit') return false;
+    if (cell.t === 'wall' || cell.t === 'pwall' || cell.t === 'pit' || cell.t === 'bars') return false;
     if (cell.t === 'door' && !cell.door.open) return false;
     return !this.boxAt(c, r);
   }
 
   frame() {
     const tilt = THREE.MathUtils.degToRad(58);
-    const d = this.fitDistance(this.W * CELL + 2, this.H * CELL * Math.sin(tilt) + 4);
+    const d = this.fitDistance(this.W * CELL + (this.wing === null ? 2 : 5), this.H * CELL * Math.sin(tilt) + 4);
     this.camera.position.set(0, Math.sin(tilt) * d, Math.cos(tilt) * d + 0.8);
     this.camera.lookAt(0, 0, 0.8);
     this.confettiOrigin = new THREE.Vector3(0, 3, 0);
@@ -423,7 +395,7 @@ export class PortalScene extends MiniGame {
     const key = this.faceKey(c, r, dc, dr);
     const exit = this.cellAt(c + dc, r + dr);
     const taken = this.portals.get(key);
-    if (exit.t === 'wall' || exit.t === 'pwall' || exit.t === 'pit' || (taken && taken.owner !== e)) {
+    if (exit.t === 'wall' || exit.t === 'pwall' || exit.t === 'pit' || exit.t === 'bars' || (taken && taken.owner !== e)) {
       this.fizzle({ x: this.cellPos(c, r).x + dc * CELL * 0.5, z: this.cellPos(c, r).z + dr * CELL * 0.5 });
       return;
     }
@@ -431,7 +403,7 @@ export class PortalScene extends MiniGame {
     if (e.slots[slot]) this.removePortal(e.slots[slot]);
 
     const p = this.cellPos(c, r);
-    const low = r === this.H - 1;
+    const low = this.lowWall(c, r);
     const mesh = new THREE.Group();
     // Both portals of a pair share the rim color and the symbol; the [A] portal is filled with the
     // color, the [B] portal with a pale tint of it.
@@ -529,7 +501,7 @@ export class PortalScene extends MiniGame {
         const c = pc + dc, r = pr + dr;
         const cell = this.cellAt(c, r);
         const box = this.boxAt(c, r);
-        const blocked = cell.t === 'wall' || cell.t === 'pwall' || cell.t === 'pit' || (cell.t === 'door' && !cell.door.open) || box;
+        const blocked = cell.t === 'wall' || cell.t === 'pwall' || cell.t === 'pit' || cell.t === 'bars' || (cell.t === 'door' && !cell.door.open) || box;
         if (!blocked) continue;
         const cp = this.cellPos(c, r);
         const half = cell.t === 'pit' ? CELL / 2 - 0.25 : CELL / 2;
@@ -675,7 +647,7 @@ export class PortalScene extends MiniGame {
       by.pushes++;
       return;
     }
-    if (target.t === 'wall' || (target.t === 'door' && !target.door.open) || this.boxAt(tc, tr)) return;
+    if (target.t === 'wall' || target.t === 'bars' || (target.t === 'door' && !target.door.open) || this.boxAt(tc, tr)) return;
     const from = box.mesh.position.clone();
     box.c = tc; box.r = tr;
     const to = this.cellPos(tc, tr);
@@ -716,11 +688,11 @@ export class PortalScene extends MiniGame {
       const pos = this.cellPos(pl.c, pl.r);
       pl.pressed = !!this.boxAt(pl.c, pl.r) || this.ents.some((e) => !e.exited && Math.abs(e.x - pos.x) < CELL * 0.5 && Math.abs(e.z - pos.z) < CELL * 0.5);
       pl.mesh.position.y = pl.pressed ? 0.02 : 0.08;
-      pl.mesh.material = toon(pl.pressed ? 0x3ddc97 : 0xff5d73);
+      pl.mesh.material = toon(pl.pressed ? 0x3ddc97 : LETTER[pl.letter]);
     }
     for (const d of this.doors) {
-      const plates = this.plates.filter((p) => p.letter === d.letter);
-      const open = plates.length > 0 && plates.every((p) => p.pressed);
+      const keys = [...this.plates, ...this.lamps].filter((p) => p.letter === d.letter); // buttons and lamps
+      const open = keys.length > 0 && keys.every((p) => p.pressed || p.lit);
       if (open !== d.open) {
         d.open = open;
         this.game.audio.play(open ? 'select' : 'bump');
@@ -780,6 +752,7 @@ export class PortalScene extends MiniGame {
   roomCleared() {
     this.roomDone = true;
     this.game.audio.play('fanfare');
+    if (this.wing !== null) this.judgeRoom();
     if (this.roomIndex < this.lastRoom) {
       this.game.ui.banner(t('portal.cleared'), t(`room.${this.roomIndex + 1}.name`), 1800);
       this.later(2.2, () => {
@@ -799,12 +772,12 @@ export class PortalScene extends MiniGame {
   }
 
   end() {
-    const ranked = [...this.ents].sort((a, b) => b.placed - a.placed);
+    const ranked = [...this.ents].sort((a, b) => b.placed - a.placed), all = this.lastRoom - this.firstRoom + 1, golds = Object.values(this.golds).filter(Boolean).length;
     this.finish({
       title: t('portal.title'),
-      subtitle: t('portal.sub'),
+      subtitle: this.wing !== null ? t('pw.golds', { a: golds, b: all }) : t('portal.sub'),
       rows: ranked.map((e) => ({ css: e.p.css, name: e.p.name, value: `${e.placed}`, detail: t('portal.detail', { n: e.pushes }) })),
-      stars: 3,
+      stars: this.wing !== 'all' ? 3 : golds >= all * 0.75 ? 5 : 4,
     });
   }
 
@@ -813,18 +786,20 @@ export class PortalScene extends MiniGame {
   }
 
   update(dt) {
+    if (this.state === 'vote') { this.picker?.update(dt); this.updateLight(dt); return; }
     for (const e of this.ents) this.updatePlayer(e, dt);
     this.separatePlayers();
     if (this.updateResults(dt)) return;
     this.updateBolts(dt);
     this.updateBoxes(dt);
+    this.updateLight(dt);
     this.updateSwitches(dt);
     if (this.exitStar) {
       this.exitStar.rotation.y += dt * 2;
       this.exitStar.position.y = 1.2 + Math.sin(this.time * 3) * 0.15;
     }
     for (const portal of this.portals.values()) {
-      const s = (portal.r === this.H - 1 ? 0.7 : 1) * (1 + Math.sin(this.time * 4 + portal.c) * 0.04);
+      const s = (this.lowWall(portal.c, portal.r) ? 0.7 : 1) * (1 + Math.sin(this.time * 4 + portal.c) * 0.04);
       portal.mesh.scale.setScalar(Math.min(s, (this.time - portal.born) * 6));
       portal.sparks.forEach((sp, k) => {
         const a = this.time * (portal.slot ? -2.2 : 2.2) + (k * Math.PI * 2) / 3;
@@ -839,7 +814,7 @@ export class PortalScene extends MiniGame {
     }
     if (this.state !== 'intro') {
       const left = this.ents.filter((e) => !e.exited).length;
-      this.game.ui.setTop(`<div class="pill hud-title">${t('portal.hud', { i: this.roomIndex + 1, n: ROOMS.length, name: t(`room.${this.roomIndex}.name`) })}</div><div class="pill">${t('portal.left', { n: left })}</div>`);
+      this.game.ui.setTop(`<div class="pill hud-title">${t('portal.hud', { i: this.roomIndex - this.firstRoom + 1, n: this.lastRoom - this.firstRoom + 1, name: t(`room.${this.roomIndex}.name`) })}</div><div class="pill">${t('portal.left', { n: left })}</div>${this.wing !== null ? `<div class="pill">${t('pw.count', { n: this.portalCount(), g: PAR[this.roomIndex] })}</div>` : ''}`);
     }
     this.game.ui.bar(this.players, (p) => {
       const e = this.ents.find((x) => x.p === p);
@@ -849,3 +824,4 @@ export class PortalScene extends MiniGame {
   }
 }
 
+Object.assign(PortalScene.prototype, Light);

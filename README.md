@@ -571,10 +571,15 @@ to brake, A to jump, B on the snow to push off. Anyone who falls far behind, or 
 bubble. Alone you race Rasmus Rush, a grumble in goggles. The story stage keeps the short course (470 m) without the
 new parts. Tests: `tests/games/slalom.test.mjs`.
 
-**Portal Pals** (co-op puzzle, 4 rooms). Top-down rooms. A and B shoot your two portals onto
+**Portal Pals** (co-op puzzle, 12 rooms in three wings; vote for all of them or one wing). Top-down rooms. A and B shoot your two portals onto
 white walls; walk into one to come out of the other. Anyone can use anyone's portals.
 Buttons open doors while someone (or a box) stands on them. Push boxes, even through
 portals. Everyone has to reach the gold exit. Hold C (or A+B) to reset a room. Each player's portal pair has its own symbol as well as a color (star, heart, moon, drop, lightning bolt, diamond), also drawn on the floor in front of the portal; standing next to a portal shows a trail of symbols to its partner.
+The Light Lab adds light beams that go through portals and light the lamps that open doors, and hot beams that send you back to the start; a
+crate stops both. The Old Tower adds bars that shots, light, and portals reach through but you do not. A room done with as few portals as it takes
+earns a gold star. The maps are in `src/scenes/portal/rooms.js`, beams and bars in `portal/light.js`. `tests/games/portal-solver.mjs` solves every
+room for one player and finds the fewest portals; `tests/games/portalwings.test.mjs` walks those solutions in the real game. The story uses the
+first two rooms.
 
 **Space Race** (split-screen 3D; `src/scenes/space.js` and `src/scenes/space/`). Vote on the **Star Cup** (three courses of 14 rings, two laps
 each) or one course: the Candy Belt, the Black Hole (its pull slings you if you dare to pass close, and swallows you if you go closer), and the
