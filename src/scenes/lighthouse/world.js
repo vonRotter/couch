@@ -79,6 +79,7 @@ export const WorldMixin = {
     const built = buildRoomStatic(def, sGrid, group, Object.fromEntries(Object.entries(room.doors).map(([d, v]) => [d, v])));
     room.waves = built.waves;
     room.lampTop = built.lampTop;
+    room.ring = built.ring;
     if (built.lampTop) {
       // The great lamp on top of the lighthouse glows brighter with every crystal brought home.
       const p = def.props.find((pr) => pr.kind === 'lighthouse');

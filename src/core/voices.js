@@ -112,6 +112,7 @@ export const SPEAKERS = {
   'lh.mira': 'cheerful',
   'lh.pell': { type: 'gruff', pitch: 0.15 },
   'lh.mitten': 'tiny', // the cat
+  'lh.runa': { type: 'cheerful', seed: 'runa' },
   'lh.sela': { type: 'cheerful', pitch: 0.1 }, // the seal
   'lh.murky': 'tiny',
   'lh.murk': 'villain', // the Gloom

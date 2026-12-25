@@ -497,6 +497,7 @@ const NPC_LOOKS = {
   tobi: { color: 0xffc93c, hat: 4, scale: 0.5 },
   mira: { color: 0x3ddc97, hat: 1, scale: 0.62 },
   pell: { color: 0xff8c42, hat: 5, scale: 0.64 },
+  runa: { color: 0xe0564f, hat: 3, scale: 0.66 },
 };
 
 /** Animal townsfolk (Mitten the cat, Sela the seal) and Murky: same little API as Character. */

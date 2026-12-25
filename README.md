@@ -146,6 +146,10 @@ phases; the finale is a fight against the Gloom at the top of the lighthouse, th
 credits, and the island stays open: 12 heart pieces and 10 golden shells to find. Stick to walk, A
 sword (hold for a spin), B talk/lift/throw/open, C use the item (hold C for the item and map screen,
 with "restart room"). Beacon stones save; fainting puts you back at the last beacon stone, hearts full, items kept.
+On the run, with nothing to talk to or lift, B is a roll that slips through any hit; the third quick swing is a lunge (double);
+pebbles met by the sword fly back at whoever spat them. **Runa's Ring** (a cave on North Cove) has three trials of enemy waves,
+then an endless one with a record; losing there costs nothing, and the third trial is won with the Bright Blade (with full hearts,
+every swing sends out a light). Outdoors you see the neighbouring screens and the open sea (`lighthouse/more.js`).
 Progress is saved per profile (part-1 saves carry over).
 
 **Bean Brigade** (solo island; an Into the Breach-style tactics game, the mech garage on the east hill).

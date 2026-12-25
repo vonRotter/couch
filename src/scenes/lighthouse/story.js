@@ -16,6 +16,7 @@ export const VOICES = {
   mira: { pitch: 1.3, rate: 1.0, css: '#16b874' },
   pell: { pitch: 0.85, rate: 0.92, css: '#f26b1d' },
   mitten: { pitch: 1.8, rate: 1.1, css: '#ff9f2e' },
+  runa: { pitch: 1.1, rate: 1.05, css: '#d0473f' },
   sela: { pitch: 1.35, rate: 1.05, css: '#5f7f9e' },
   murky: { pitch: 1.55, rate: 0.95, css: '#5a4d7a' },
   murk: { pitch: 0.55, rate: 0.85, css: '#2b2340' },
@@ -164,6 +165,7 @@ export const StoryMixin = {
     // turn to face the hero
     const h = this.hero;
     e.char?.face(h.x - e.x, h.z - e.z);
+    if (e.id === 'runa') { this.talkRuna(e); return; }
     if (e.id === 'mitten') this.sfx('meow');
     if (e.id === 'sela') this.sfx('ark');
     this.say(this.npcLines(e.id), () => this.afterTalk(e));

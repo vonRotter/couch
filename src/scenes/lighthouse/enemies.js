@@ -326,6 +326,7 @@ class Brute extends Enemy {
 class Spitter extends Enemy {
   constructor(eng, x, z) {
     super(eng, x, z);
+    this.spits = true;
     this.hp = 2;
     const col = 0x4cc9f0;
     this.ball = mesh(sph(0.36, 14, 10), toon(col), 0, 0.36, 0);

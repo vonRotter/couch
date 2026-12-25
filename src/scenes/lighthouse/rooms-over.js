@@ -128,8 +128,8 @@ export const OVER_ROOMS = {
       '#################',
       '#################',
       '#######.1.#######',
-      '####....,....####',
-      '........,..2..##~',
+      '##4#....,....####',
+      '...5....,..2..##~',
       ',,,,,,,,,......s~',
       '....n...,...f.ss~',
       'TT......,....sss~',
@@ -141,6 +141,8 @@ export const OVER_ROOMS = {
       1: { t: 'warp', to: 'cave1', at: [2, 5], face: 'e', look: 'cave', need: 'lantern' },
       2: { t: 'sign', text: 'lh.sign.cave' },
       3: { t: 'chest', item: 'gshell', id: 'gs.north' },
+      4: { t: 'warp', to: 'h_trial', at: [8, 8], face: 'n', look: 'cave' },
+      5: { t: 'sign', text: 'lh.sign.ring' },
     },
   },
 
@@ -391,6 +393,27 @@ export const INSIDE_ROOMS = {
       1: { t: 'item', item: 'heartpiece', id: 'hp.secret' },
       2: { t: 'chest', item: 'shells20', id: 'c.secret' },
       3: { t: 'warp', to: 'o01', at: [3, 4], face: 's', look: 'exit' },
+    },
+  },
+  // Runa's ring: sword trials (more.js)
+  h_trial: {
+    gx: 70, gy: 0, name: 'lh.place.ring', theme: 'cellar',
+    map: [
+      '                 ',
+      '  #############  ',
+      '  #L....1....L#  ',
+      '  #...........#  ',
+      '  #...........#  ',
+      '  #...........#  ',
+      '  #...........#  ',
+      '  #...........#  ',
+      '  #L.........L#  ',
+      '  ######2######  ',
+      '                 ',
+    ],
+    at: {
+      1: { t: 'npc', id: 'runa' },
+      2: { t: 'warp', to: 'o20', at: [2, 4], face: 's', look: 'exit' },
     },
   },
   h_cove: {

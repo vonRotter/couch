@@ -6,6 +6,7 @@ import { markTutorial, tipsOn } from '../../core/tutorial.js';
 import { W, H, DIRS, tileX, tileZ, colOf, rowOf, inGrid } from './tiles.js';
 import { ROOMS, AREAS, START, neighbor } from './rooms.js';
 import { THEMES } from './build.js';
+import { MoreMixin } from './more.js';
 import { LhHud } from './hud.js';
 import { sfx } from './sfx.js';
 import { WorldMixin } from './world.js';
@@ -144,10 +145,10 @@ export class LighthouseEngine {
     const k = Math.min(1, dt * 5);
     // rain clouds dim the cliffs; the ending's dusk is warm and low
     const dim = room.def.rain ? 0.72 : this.dusk ? 0.55 : 1;
-    this.hemi.intensity += ((dark ? 0.07 : (over ? 1.5 : 1.25) * dim) - this.hemi.intensity) * k;
-    this.sun.intensity += ((dark ? 0.04 : (over ? 1.9 : 1.35) * dim) - this.sun.intensity) * k;
+    this.hemi.intensity += ((dark ? 0.3 : (over ? 1.5 : 1.25) * dim) - this.hemi.intensity) * k;
+    this.sun.intensity += ((dark ? 0.1 : (over ? 1.9 : 1.35) * dim) - this.sun.intensity) * k;
     // the ending's evening light is warm and pink
-    this.hemi.color.setHex(this.dusk ? 0xffb08a : 0xffffff);
+    this.hemi.color.setHex(this.dusk ? 0xffb08a : dark ? 0x93a4ff : 0xffffff); // (the dark is blue, not black)
     this.sun.color.setHex(this.dusk ? 0xff9a6a : 0xfff2dd);
     this.sun.position.copy(this.camTarget).add(_v.set(-14, 34, 18));
     this.sun.target.position.copy(this.camTarget);
@@ -156,7 +157,7 @@ export class LighthouseEngine {
     const h = this.hero;
     if (dark) {
       const lantern = !!this.save.items.lantern;
-      list.push({ x: o.x + h.x, y: 1.3, z: o.z + h.z, i: lantern ? 9 : 2.2, d: lantern ? 6.5 : 2.6, c: 0xffd9a0 });
+      list.push({ x: o.x + h.x, y: 1.3, z: o.z + h.z, i: lantern ? 13 : 3, d: lantern ? 8 : 3.4, c: 0xffd9a0 });
     }
     for (const tc of room.torches) if (tc.lit) list.push({ x: o.x + tc.x, y: 1.4, z: o.z + tc.z, i: dark ? 9 : 2.5, d: dark ? 6.5 : 4, c: 0xffa040 });
     for (const en of room.enemies) if (en.light && !en.dead && dark) list.push({ x: o.x + en.x, y: en.y + 0.6, z: o.z + en.z, i: en.lightI || 2.5, d: en.lightD || 3, c: en.lightC || 0xfff27a });
@@ -238,6 +239,7 @@ export class LighthouseEngine {
     this.room.entry = { x, z, face: face || 's' };
     this.host.scene.background = new THREE.Color(THEMES[def.theme].bg);
     this.reframe();
+    this.surround(this.room);
   }
 
   /** The nearest tile the hero can stand on (a save from an older map could point into a wall). */
@@ -277,6 +279,8 @@ export class LighthouseEngine {
       if (v.dz) { this.scrollState.sx = this.scrollState.ex = THREE.MathUtils.clamp(h.x, -0.05, 0.05) || 0; }
     }
     this.mode = 'scroll';
+    if (next.ring) next.ring.scale.y = 0.001;
+    this.surround(next, from);
     this.host.scene.background = new THREE.Color(THEMES[next.def.theme].bg);
   }
 
@@ -295,6 +299,7 @@ export class LighthouseEngine {
     if (p >= 1) {
       this.unloadRoom(s.from);
       this.scrollState = null;
+      this.surround(this.room);
       this.mode = 'play';
       this.room.entry = { x: h.x, z: h.z, face: h.face };
       this.onEnterRoom('scroll');
@@ -350,6 +355,7 @@ export class LighthouseEngine {
     this.playAreaMusic();
     const place = room.area === 'over' || room.area === 'in' ? t(room.def.name) : t(AREAS[room.area].name);
     if (place !== this.lastPlace) { this.hud.showPlace(place); this.lastPlace = place; }
+    if (s.items.sword && room.enemies.length) { if (room.enemies.some((en) => en.spits)) this.hintOnce('lh.parry.hint'); else this.hintOnce('lh.roll.hint'); }
     if (room.id === 'h_keeper' && !s.flags.intro) this.askIntro();
     else if (room.id === 'h_light' && s.crystals > (s.placed || 0)) this.cutscene(this.placeScene);
     else if (room.id === 'h_light' && (s.placed || 0) >= 2 && !s.flags.act2 && !s.bosses.d3_boss) this.cutscene(this.act2Scene);
@@ -407,6 +413,7 @@ export class LighthouseEngine {
 
   heroDown() {
     const s = this.save;
+    if (this.trial) { this.sfx('dizzy'); this.endTrial(false); return; } // (Runa's ring: nobody faints, you just lose)
     if (s.potion) {
       s.potion = 0;
       s.hp = s.maxHp;
@@ -507,6 +514,7 @@ export class LighthouseEngine {
       case 'credits': this.updateCredits(inp, dt); this.idleWorld(dt); break;
       default: break;
     }
+    this.updateAround(dt);
     this.updateCamera(dt);
     this.applyLighting(dt);
     this.updateHud();
@@ -560,7 +568,8 @@ export class LighthouseEngine {
     // projectiles
     for (const p of room.projs) {
       p.update(dt);
-      if (!p.dead && Math.hypot(p.x - h.x, p.z - h.z) < p.r + 0.3) {
+      if (p.back && !p.dead) this.backHit(p);
+      if (!p.dead && !p.back && Math.hypot(p.x - h.x, p.z - h.z) < p.r + 0.3) {
         p.dead = true;
         this.hurtHero(p.dmg, p.x - Math.sign(p.vx) * 0.5, p.z - Math.sign(p.vz) * 0.5, 4.5);
       }
@@ -747,6 +756,7 @@ export class LighthouseEngine {
       if (s.items.sword && !this.hero.swim) hints.push(['A', this.hero.carry ? 'lh.h.throw' : 'lh.h.sword']);
       const act = this.frontAction();
       if (act && act.kind !== 'note') hints.push(['B', `lh.h.${act.kind}`]);
+      else if (!act && this.save.items.sword && !this.hero.carry && !this.hero.swim && this.room.enemies.some((en) => !en.dead)) hints.push(['B', 'lh.h.roll']);
       hints.push(['C', s.equip ? 'lh.h.itemMenu' : 'lh.h.menu']);
       this.hud.setHints(hints, this.host.players[0]);
     } else if (this.mode === 'dialog') {
@@ -765,8 +775,9 @@ export class LighthouseEngine {
     stopVoice();
     this.dusk = false;
     this.hud.dispose();
+    this.dropMore();
     if (this.room) this.unloadRoom(this.room);
   }
 }
 
-Object.assign(LighthouseEngine.prototype, WorldMixin, HeroMixin, StoryMixin, MenuMixin, ToolsMixin, FinaleMixin);
+Object.assign(LighthouseEngine.prototype, WorldMixin, HeroMixin, StoryMixin, MenuMixin, ToolsMixin, FinaleMixin, MoreMixin);

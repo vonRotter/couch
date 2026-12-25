@@ -125,6 +125,7 @@ export const HeroMixin = {
       return;
     }
     if (h.mode === 'get' || h.mode === 'dead') return;
+    if (h.dodge > 0) h.dodge -= dt;
 
     // knockback
     if (h.kb) {
@@ -145,9 +146,14 @@ export const HeroMixin = {
     if (h.mode === 'rope') { this.updateRope(dt); return; }
     if (h.mode === 'lift') { if (h.t >= 0.2) { h.mode = 'walk'; } return; }
 
+    if (h.mode === 'roll') { this.updateRoll(dt); return; }
+
     if (h.mode === 'swing') {
+      if (h.lunge && h.t < 0.13) { const v = DIRS[h.face]; this.moveHero(v.dx * 5 * dt, v.dz * 5 * dt, true); this.checkHeroTile(); if (this.mode !== 'play' || h.mode !== 'swing') return; }
       this.swordHits(false);
+      if (inp.a && h.t > 0.08) h.again = true; // (pressed a little early: it still counts)
       if (h.t >= SWING) {
+        if (h.again) { h.again = false; if (mag > 0.15) this.setFacing(ix, iz); this.startSwing(); return; }
         if (inp.aHeld) { h.mode = 'charge'; h.charge = 0; } else h.mode = 'walk';
       }
       return;
@@ -196,11 +202,12 @@ export const HeroMixin = {
     }
     if (inp.a && this.save.items.sword) {
       if (h.carry) this.throwCarry();
-      else { h.mode = 'swing'; h.t = 0; h.swingHits.clear(); this.sfx('swing'); }
+      else this.startSwing();
       return;
     }
     if (inp.b) {
       if (h.carry) this.throwCarry();
+      else if (mag > 0.3 && !this.frontAction()) this.startRoll(ix, iz);
       else this.interact();
       return;
     }
@@ -324,6 +331,7 @@ export const HeroMixin = {
       if (swim) { this.dropCarry(false); if (h.mode === 'charge') h.mode = 'walk'; }
     }
     const warp = this.room.ents.find((e) => e.t === 'warp' && e.c === c && e.r === r);
+    if (warp && this.trial) { if (h.warpArmed) this.notice('lh.ring.locked'); h.warpArmed = false; h.z = Math.min(h.z, tileZ(r) - 0.75); return; }
     if (!warp || (warp.under && this.room.grid[r][c] === warp.under)) { h.warpArmed = true; return; }
     if (!h.warpArmed) return;
     if (warp.lockBoss && this.room.enemies.some((en) => en.boss && !en.dead)) { h.warpArmed = false; this.notice('lh.noEscape'); return; }
@@ -349,7 +357,8 @@ export const HeroMixin = {
     } else {
       if (h.t < 0.03 || h.t > 0.2) return;
       const cx = h.x + v.dx * 0.78, cz = h.z + v.dz * 0.78;
-      const hx = v.dx ? 0.6 : 0.75, hz = v.dz ? 0.6 : 0.75;
+      const far = h.lunge ? 0.2 : 0;
+      const hx = (v.dx ? 0.6 : 0.75) + far, hz = (v.dz ? 0.6 : 0.75) + far;
       inBox = (x, z, r = 0) => Math.abs(x - cx) < hx + r && Math.abs(z - cz) < hz + r;
     }
     // bushes and grass
@@ -372,14 +381,15 @@ export const HeroMixin = {
       for (const part of en.parts()) {
         if (inBox(part.x, part.z, part.r * 0.8)) {
           h.swingHits.add(en);
-          const res = en.hurt(spin ? 2 : 1, h.x, h.z, spin ? 'spin' : 'sword', part.part);
+          if (h.lunge && !spin && en.flash < 0.36) en.flash = 0; // (the lunge lands even right after another hit)
+          const res = en.hurt(spin || h.lunge ? 2 : 1, h.x, h.z, spin ? 'spin' : 'sword', part.part);
           if (res === 'clang') this.recoil();
           break;
         }
       }
     }
     // pebbles
-    for (const p of room.projs) if (!p.dead && inBox(p.x, p.z, p.r)) { p.dead = true; this.sfx('clang'); this.sparkAt(p.x, p.z); }
+    for (const p of room.projs) if (!p.dead && !p.back && inBox(p.x, p.z, p.r)) this.parry(p);
   },
 
   recoil() {
@@ -688,6 +698,7 @@ export const HeroMixin = {
 
   hurtHero(dmg, sx, sz, kb = 8) {
     const h = this.hero;
+    if (h.dodge > 0 && h.mode === 'roll') return false; // rolled right through it
     if (h.inv > 0 || this.mode !== 'play' || h.mode === 'fall' || h.mode === 'get' || h.mode === 'dead') return false;
     if (h.mode === 'rope' && this.rope?.state === 'pull') return false;
     this.save.hp -= dmg;

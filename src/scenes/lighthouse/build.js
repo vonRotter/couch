@@ -132,6 +132,17 @@ function paintFloor(grid, theme, rand) {
         g.strokeStyle = 'rgba(0,0,0,0.12)';
         g.lineWidth = 1.5;
         g.strokeRect(x + 1, y + 1, TILE_PX - 2, TILE_PX - 2);
+        // worn stones: no two alike, a crack here, a bit of moss or sand there
+        const wear = rand();
+        g.fillStyle = wear < 0.5 ? `rgba(0,0,0,${(wear * 0.14).toFixed(3)})` : `rgba(255,255,255,${((wear - 0.5) * 0.14).toFixed(3)})`;
+        g.fillRect(x + 1, y + 1, TILE_PX - 2, TILE_PX - 2);
+        if (wear > 0.92) {
+          g.strokeStyle = 'rgba(0,0,0,0.25)';
+          g.beginPath(); g.moveTo(x + 5 + rand() * 8, y + 3); g.lineTo(x + 12 + rand() * 8, y + 14); g.lineTo(x + 8 + rand() * 14, y + 27); g.stroke();
+        } else if (wear < 0.07) {
+          g.fillStyle = theme === 'grotto' ? 'rgba(255,244,205,0.6)' : theme === 'cellar' ? 'rgba(70,50,110,0.35)' : 'rgba(96,150,80,0.5)';
+          for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(x + 6 + rand() * 20, y + 6 + rand() * 20, 2 + rand() * 4, 0, 7); g.fill(); }
+        }
       } else if (theme === 'house' && ch !== '#') {
         g.fillStyle = 'rgba(90,50,20,0.25)';
         g.fillRect(x, y + (r % 2 ? 15 : 0), TILE_PX, 2);
@@ -337,7 +348,7 @@ function addStall(B, p) {
 /**
  * Build the static part of a room into `group`. Returns { waves, lampTop } (waves animate).
  */
-export function buildRoomStatic(def, grid, group, doors) {
+export function buildRoomStatic(def, grid, group, doors, { near = false } = {}) {
   const theme = def.theme;
   const rand = seeded(def.gx * 131 + def.gy * 977 + def.id.length * 31);
   const B = new Batch();
@@ -365,6 +376,16 @@ export function buildRoomStatic(def, grid, group, doors) {
     else if (p.kind === 'stall') addStall(B, p);
     else if (p.kind === 'ruins') addRuins(B, p);
   }
+  // Something on the long north wall: banners, shells, crystals, hanging moss
+  if (!T.outdoor && theme !== 'house' && theme !== 'tower') for (const c of [2, 5, 11, 14]) {
+    const r = grid.findIndex((row, k) => row[c] === '#' && grid[k + 1] && !'# '.includes(grid[k + 1][c]));
+    if (r < 0 || r > 2 || rand() < 0.2) continue;
+    const x = tileX(c), z = tileZ(r) + 0.55, top = r === 0 ? 1.3 : 0.92;
+    if (theme === 'cellar') { B.add(box(0.66, 0.06, 0.08), 0xd9b25a, x, top - 0.08, z); B.add(box(0.54, 0.72, 0.04), 0xc2456b, x, top - 0.46, z); B.add(cone(0.16, 0.2, 4), 0xffd76a, x, top - 0.42, z + 0.03, { sz: 0.2 }); B.add(box(0.54, 0.07, 0.05), 0xffd76a, x, top - 0.78, z); }
+    else if (theme === 'grotto') { for (let k = -2; k <= 2; k++) B.add(sph(0.12, 8, 6), k % 2 ? 0xffd9e4 : 0xff9fb8, x + k * 0.13, 0.62 + Math.cos(k * 0.7) * 0.16, z, { sz: 0.5, sy: 1.5, rz: -k * 0.35 }); }
+    else if (theme === 'cave') { for (let k = -1; k <= 1; k++) B.add(cone(0.12, 0.55 - Math.abs(k) * 0.16, 5), k ? 0x7fd8ff : 0xb8ecff, x + k * 0.2, 0.26, z + 0.06, { rz: -k * 0.4 }); }
+    else for (let k = -2; k <= 2; k++) { const l = 0.3 + rand() * 0.5; B.add(box(0.09, 1, 0.05), k % 2 ? 0x5d9b58 : 0x7dbd68, x + k * 0.15, top - l / 2, z - 0.02, { sy: l }); }
+  }
   B.build(group);
 
   // Floor
@@ -375,11 +396,33 @@ export function buildRoomStatic(def, grid, group, doors) {
   floor.receiveShadow = true;
   group.add(floor);
 
+  if (near) return { waves: [], lampTop: null }; // (a neighbouring screen: just its look, see more.js)
+
   // Sea (overworld) or darkness around the room, so screen edges never show the void.
   const under = new THREE.Mesh(new THREE.PlaneGeometry(W * 3, H * 3), toon(T.outdoor ? T.sea : T.bg));
   under.rotation.x = -Math.PI / 2;
   under.position.y = -0.04;
+  under.visible = !T.outdoor; // (the open sea: more.js)
   group.add(under);
+
+  // Inside: the rock the room is cut into, darker the further out.
+  let ring = null;
+  if (!T.outdoor && theme !== 'house' && theme !== 'tower') {
+    ring = new THREE.Group();
+    const R = new Batch(), from = new THREE.Color(T.wall).multiplyScalar(0.62), to = new THREE.Color(T.bg);
+    const wallAt = (c, r) => grid[r]?.[c] !== undefined && grid[r][c] !== ' ';
+    for (let r = -4; r < H + 3; r++) for (let c = -5; c < W + 5; c++) {
+      if (wallAt(c, r)) continue;
+      let d = 9;
+      for (let rr = r - 4; rr <= r + 4; rr++) for (let cc = c - 4; cc <= c + 4; cc++) if (wallAt(cc, rr)) d = Math.min(d, Math.max(Math.abs(cc - c), Math.abs(rr - r)));
+      if (d > 4) continue;
+      const south = wallAt(c, r - 1) || wallAt(c, r - 2) || r >= H;
+      const h = (south ? 0.25 : 0.9) + rand() * (south ? 0.25 : 0.75);
+      R.add(box(1.02, 1, 1.02), from.clone().lerp(to, (d - 1) / 3.4).getHex(), tileX(c), h / 2, tileZ(r), { sy: h });
+    }
+    R.build(ring);
+    group.add(ring);
+  }
 
   // Little moving wave crests on deep water
   const waves = [];
@@ -393,7 +436,7 @@ export function buildRoomStatic(def, grid, group, doors) {
       waves.push(w);
     }
   }
-  return { waves, lampTop };
+  return { waves, lampTop, ring };
 }
 
 /** Patch a filled hole (a block fell in) with a floor-colored slab. */
