@@ -1,13 +1,15 @@
 import * as THREE from 'three';
 import { t } from '../../../core/i18n.js';
-import { M, BOX, SPH, CONE, CYL, toon, cx, cz, checker } from './util.js';
+import { M, BOX, SPH, CONE, CYL, toon, glow, cx, cz, checker } from './util.js';
 
 // Block Drop (falling blocks): pieces of four blocks fall into a well; move and turn them so they fill whole rows,
 // and full rows clear. The well filling to the top ends the game. Teaches seeing shapes and where they fit
 // (spatial reasoning). The ghost (where the piece will land) is always shown; every kind of piece has its own
 // colour and its own little sticker shape (never colour alone). Help me play: game speed slows the fall;
 // forgiving timing gives a longer moment on the ground before a piece locks. Puzzle: clear N rows (a few rows
-// with gaps are there already).
+// with gaps are there already). Past the classic: rows cleared by pieces one after another make a chain; three rows
+// at once or a chain of three earn a boom block (it clears the squares round it); and from ten rows on, rubble
+// pushes up from below every so often, counted down on the screen, with a gem in it (clear that row for more).
 
 const SHAPES = {
   I: { cells: [[0, 1], [1, 1], [2, 1], [3, 1]], color: 0x4cc9f0, mark: 'bar' },
@@ -19,6 +21,8 @@ const SHAPES = {
   L: { cells: [[2, 0], [0, 1], [1, 1], [2, 1]], color: 0xff9f1c, mark: 'star' },
 };
 const KINDS = Object.keys(SHAPES);
+SHAPES.B = { cells: [[1, 1]], color: 0x2b2340, mark: 'boom' }; // the boom block: earned, never drawn from the bag
+const RUBBLE_FROM = 10;
 const SCORE = [0, 10, 30, 50, 80];
 
 function rotate(cells, kind, times) {
@@ -36,6 +40,8 @@ function markMesh(mark) {
     case 'tri': { const m = M(CONE(0.17, 0.08, 3), 0xffffff); return m; }
     case 'leaf': { const m = M(SPH(0.15, 8, 6), 0xffffff); m.scale.set(1.4, 0.4, 0.7); return m; }
     case 'heart': { const g = new THREE.Group(); g.add(M(SPH(0.09, 8, 6), 0xffffff, -0.07, 0, 0), M(SPH(0.09, 8, 6), 0xffffff, 0.07, 0, 0), M(CONE(0.12, 0.06, 4), 0xffffff, 0, 0, 0.1)); return g; }
+    case 'boom': { const g = new THREE.Group(); g.add(M(SPH(0.24, 12, 8), 0xff5d73), M(CONE(0.12, 0.3, 6), glow(0xffd23f, 0x806000), 0, 0.26, 0)); return g; }
+    case 'gem': { const m = M(CONE(0.24, 0.2, 6), glow(0x9bf0e0, 0x1a8070)); return m; }
     case 'ring': { const m = M(CYL(0.16, 0.16, 0.05, 12), 0xffffff); return m; }
     default: { const m = M(CONE(0.17, 0.06, 5), 0xffffff); return m; }
   }
@@ -54,7 +60,7 @@ export class BlocksGame {
     const floor = checker(this.cols, this.rows, '#3a3160', '#342b58');
     floor.position.set(this.ox, -0.02, 0);
     kit.root.add(floor);
-    const nb = M(BOX(4, 0.1, 4), 0x3a3160, this.ox + this.cols / 2 + 2.6, -0.05, cz(2, this.rows));
+    const nb = M(BOX(4, 0.1, kit.puzzle ? 4 : 10), 0x3a3160, this.ox + this.cols / 2 + 2.6, -0.05, cz(kit.puzzle ? 2 : 5, this.rows));
     kit.root.add(nb);
     this.pool = [];
     this.used = 0;
@@ -71,7 +77,13 @@ export class BlocksGame {
       for (let c = 0; c < this.cols; c++) if (c !== gap) this.grid[r][c] = 'G';
     }
     this.bag = P?.pieces ? [...P.pieces].reverse() : [];
+    this.queue = [];
     this.next = this.draw();
+    this.queue = [this.draw(), this.draw()];
+    this.chain = 0;
+    this.gems = 0;
+    this.booms = 0;
+    this.rubbleIn = 0;
     this.lines = 0;
     this.score = 0;
     this.state = 'play';
@@ -91,7 +103,8 @@ export class BlocksGame {
 
   spawn() {
     this.kind = this.next;
-    this.next = this.draw();
+    this.queue.push(this.draw());
+    this.next = this.queue.shift();
     this.rot = 0;
     this.px = 3;
     this.py = 0;
@@ -157,6 +170,7 @@ export class BlocksGame {
   }
 
   lock() {
+    if (this.kind === 'B') { this.boom(); return; }
     for (const [x, y] of this.cells()) {
       if (y < 0) { this.state = 'over'; this.kit.sfx('bump'); return; }
       this.grid[y][x] = this.kind;
@@ -169,13 +183,58 @@ export class BlocksGame {
       this.clearT = 0.35;
       this.lines += full.length;
       this.score += SCORE[full.length] * (1 + Math.floor(this.lines / 8));
+      const gems = full.reduce((n, r) => n + this.grid[r].filter((k) => k === 'K').length, 0);
+      if (gems) { this.gems += gems; this.score += 30 * gems; this.kit.sfx('coin'); }
+      this.chain++;
+      if (this.chain > 1) { this.score += 5 * this.chain; this.kit.tone(70 + this.chain * 2, 0.3); }
+      if (!this.goal && (full.length >= 3 || this.chain === 3)) { // earned: a boom block comes next
+        this.queue.unshift(this.next);
+        this.queue.pop();
+        this.next = 'B';
+        this.kit.sfx('star');
+        this.kit.toast(t('arc.blocks.boom'));
+      }
       this.kit.did('line');
       this.kit.tone(76 + full.length * 3, 0.25, { type: 'square', vol: 0.07 });
       for (const r of full) this.kit.puff(this.ox, cz(r, this.rows), 0xffffff, { count: 20, speed: 5 });
       if (this.goal && this.lines >= this.goal) { this.collapse(); this.state = 'won'; return; }
       return;
     }
+    this.chain = 0;
+    this.rubble();
+    if (this.state === 'play') this.spawn();
+  }
+
+  /** The boom block goes off where it lies: the squares round it are gone (rows are not pulled down). */
+  boom() {
+    const [[c, r]] = this.cells();
+    let n = 0;
+    for (let y = r - 1; y <= r + 1; y++) for (let x = c - 1; x <= c + 1; x++) if (this.grid[y]?.[x]) { if (this.grid[y][x] === 'K') { this.gems++; this.score += 30; } this.grid[y][x] = null; n++; }
+    this.booms++;
+    this.score += n * 2;
+    this.kit.sfx('thud');
+    this.kit.sfx('splat');
+    this.kit.shake(0.4);
+    this.kit.puff(this.ox + cx(c, this.cols), cz(r, this.rows), 0xff9f1c, { count: 30, speed: 6 });
     this.spawn();
+  }
+
+  /** From ten rows on: a row of rubble comes up from below after so many pieces, with a gem in it. */
+  rubble() {
+    if (this.goal || this.lines < RUBBLE_FROM) return;
+    if (!this.rubbleIn) { this.rubbleIn = 8; this.kit.toast(t('arc.blocks.rubbleNew')); return; }
+    if (--this.rubbleIn > 0) return;
+    this.rubbleIn = Math.max(6, 13 - Math.floor(this.lines / 10));
+    if (this.grid[0].some(Boolean)) { this.state = 'over'; this.kit.sfx('bump'); return; }
+    this.grid.shift();
+    this.gap = this.gap === undefined || this.kit.rng() < 0.45 ? Math.floor(this.kit.rng() * this.cols) : this.gap; // often the same gap again
+    const row = Array(this.cols).fill('G');
+    row[this.gap] = null;
+    row[(this.gap + 2 + Math.floor(this.kit.rng() * (this.cols - 3))) % this.cols] = 'K';
+    this.grid.push(row);
+    this.kit.sfx('break');
+    this.kit.shake(0.25);
+    for (let i = 0; i < 4; i++) this.kit.puff(this.ox + (i - 1.5) * 2.6, cz(this.rows - 1, this.rows), 0x8a7ab8);
   }
 
   collapse() {
@@ -206,6 +265,7 @@ export class BlocksGame {
     }
     if (b.userData.mark) b.userData.mark.visible = !ghost;
     b.position.set(x, y, z);
+    b.scale.setScalar(1);
     return b;
   }
 
@@ -217,7 +277,7 @@ export class BlocksGame {
       if (!k) continue;
       const lit = this.flash.includes(r);
       const S = SHAPES[k];
-      this.block(lit ? 0xffffff : S ? S.color : 0x8a7ab8, X(c), cz(r, this.rows), 0.25, S ? S.mark : null);
+      this.block(lit ? 0xffffff : S ? S.color : 0x8a7ab8, X(c), cz(r, this.rows), 0.25, S ? S.mark : k === 'K' ? 'gem' : null);
     }
     if (this.state === 'play' && !this.clearT) {
       const S = SHAPES[this.kind];
@@ -228,12 +288,21 @@ export class BlocksGame {
     // the next piece
     const N = SHAPES[this.next];
     for (const [x, y] of rotate(N.cells, this.next, 0)) this.block(N.color, this.ox + this.cols / 2 + 1.1 + x * 0.9, cz(1 + y, this.rows), 0.25, N.mark);
+    if (!this.kit.puzzle) this.queue.forEach((k, i) => { // and the two after it, smaller
+      const Q = SHAPES[k];
+      for (const [x, y] of Q.cells) this.block(Q.color, this.ox + this.cols / 2 + 1.4 + x * 0.66, cz(4.6 + i * 2.6 + y * 0.72, this.rows), 0.2, Q.mark).scale.setScalar(0.72);
+    });
     for (let i = this.used; i < this.pool.length; i++) this.pool[i].visible = false;
   }
 
   idle() { if (this.used === 0) this.render(); }
 
-  hud() { return [[t('arc.blocks.lines'), this.lines], [t('arc.score'), this.score]]; }
+  hud() {
+    const h = [[t('arc.blocks.lines'), this.lines], [t('arc.score'), this.score]];
+    if (this.chain > 1) h.push([t('arc.blocks.chain'), `×${this.chain}`]);
+    if (this.rubbleIn) h.push([t('arc.blocks.rubble'), this.rubbleIn]);
+    return h;
+  }
   goalText() { return t('arc.blocks.goal', { n: this.goal, got: this.lines }); }
   keys() { return 'arc.blocks.keys'; }
   overText() { return t('arc.blocks.again'); }

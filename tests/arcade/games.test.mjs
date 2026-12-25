@@ -1,6 +1,8 @@
 // The Game Hall's nine classic games (src/scenes/arcade): each starts, its controls work, it scores or reaches its
 // goal, it ends with a card that retries at once, the high score is saved for the profile, and its "Help me play"
 // assists do what they say. One browser, one profile; every test starts its game from the scene key.
+import { solveCrates } from './cratesolver.mjs';
+import { CRATE_LEVELS, CRATE_PAR } from '../../src/scenes/arcade/games/cratelevels.js';
 import { open, close, test, assert, done, sim, press } from '../lively/helper.mjs';
 import { startArcade, R, setAssist, hold, answerOffer, screenOf, bests } from './arcade.mjs';
 
@@ -140,32 +142,8 @@ await test('maze: taking long counts tries; a skip is offered and moves on (mark
 // ---------- Crate Shove ----------
 
 await test('crates: every level can be solved (a solver), push, undo, start over, a level done', async () => {
-  const solvable = await page.evaluate(async () => {
-    const { CRATE_LEVELS, parseCrates } = await import('/src/scenes/arcade/games/crates.js');
-    const solve = (L) => {
-      const W = L.W, wall = L.isWall, G = new Set(L.goals.map(([c, r]) => r * W + c));
-      const start = { p: L.p[1] * W + L.p[0], b: L.boxes.map(([c, r]) => r * W + c) };
-      const key = (p, b) => `${p}|${[...b].sort((a, z) => a - z)}`;
-      const seen = new Set([key(start.p, start.b)]);
-      const q = [start];
-      for (let i = 0; i < q.length && i < 4000000; i++) {
-        const s = q[i];
-        if (s.b.every((x) => G.has(x))) return true;
-        for (const d of [1, -1, W, -W]) {
-          const np = s.p + d;
-          if (wall.has(np)) continue;
-          let b = s.b;
-          const bi = b.indexOf(np);
-          if (bi >= 0) { const nb = np + d; if (wall.has(nb) || b.includes(nb)) continue; b = b.slice(); b[bi] = nb; }
-          const k = key(np, b);
-          if (!seen.has(k)) { seen.add(k); q.push({ p: np, b }); }
-        }
-      }
-      return false;
-    };
-    return CRATE_LEVELS.map((l) => solve(parseCrates(l)));
-  });
-  assert(solvable.every(Boolean), JSON.stringify(solvable));
+  const fewest = CRATE_LEVELS.map((l) => solveCrates(l, { max: 3e6 })?.moves);
+  assert(fewest.length === 20 && fewest.join() === CRATE_PAR.join(), JSON.stringify(fewest)); // solvable, and the number shown is the fewest there is
   await startArcade(page, 'crates');
   await plain();
   await press(page, 'KeyD');

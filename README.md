@@ -828,7 +828,7 @@ with a trial open).
 | Paddle Pals / Racketvenner | bat and ball | timing, angles | Sports: timing, aiming | up/down, [A] serves; a friend: A on another pad or Enter |
 | Rock Patrol / Steinpatruljen | space rocks | aiming, steering with momentum | Aim and shoot: aiming, steering | left/right turn, [A] or up pushes (held), [B] zaps |
 
-- **More than the classic idea.** Four of them go on well past it, a new thing at a time, each announced in one line:
+- **More than the classic idea.** All nine go on well past it, a new thing at a time, each announced in one line:
   *Wiggle Worm*'s garden changes as you eat (molehills in pairs, stones that push up under a heap of earth, a beetle on
   its walk), every sixth berry offers two treats of which you can have one (gold for points, or a clover that halves the
   tail), and holding [A] dashes (a berry reached that way counts double). *Brick Bonk* has ten walls with stone, boom,
@@ -840,6 +840,15 @@ with a trial open).
   for zaps that all hit, and a king rock every fifth wave. Puzzle locks keep the plain games. In simulated play a newcomer
   clears 0 to 4 walls and a practised player 6 to 8 in ten minutes; a newcomer wins some points against Pip and none
   against Grumbleton.
+  *Block Drop* shows three pieces ahead, pays for chains, gives a boom block for three rows at once or a chain of three, and
+  from ten rows on pushes rubble up from below (counted down, a gem in every row). *Tunnel Trek* has twenty mazes: crystals
+  in the dead ends, gates with keys, rings of tunnels, and moles that blow out your lamp, so the map you had drawn is gone
+  (`mazeextras.js`). *Crate Shove* has twenty levels: ice from level 11 and holes from 16; each shows the fewest moves it can
+  be done in, worked out by the solver (`cratelevels.js`, `tests/arcade/cratesolver.mjs`). *Echo Bells* has a twist every
+  third round from six notes on: from the end, bells that trade places, or a quick tune; a twist done gives a heart back.
+  *Sleepy Lanterns* has twenty-four levels: squares with shapes, lanterns that turn over their corners or their whole row,
+  and rings that show what a tap will turn; par is the true fewest. A level done in the fewest (or with all the crystals)
+  gives one more star. `tests/arcade/more.test.mjs`.
 - **Controls** follow the house rules: the arcade gamepad layout (`input.js` 'arcade': A the main button, X
   (or Y, the bumpers) the second, B is back and never picks, Start the pause menu); on a keyboard WASD or the
   arrow keys with Space and E, Q back; the mouse where it is natural (Brick Bonk's paddle, Sleepy Lanterns,

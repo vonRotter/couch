@@ -10,6 +10,10 @@ import { M, SPH, CYL, CONE, BOX, TOR, toon } from './util.js';
 // hearts: a wrong bell costs one and the tune plays again. Help me play: forgiving timing plays the tune slower
 // and waits longer; "Reduce flashing" makes the bells glow softly instead of lighting up. Puzzle: repeat a
 // tune of N notes.
+// Every third round from six notes on has a twist, told before it: ring the tune from its end, bells that trade
+// places after the tune (colour, shape, and sound go with the bell; the stick goes by place), or a quick tune.
+// A twist done gives a lost heart back.
+const TWISTS = ['back', 'move', 'quick'];
 
 export const BELLS = [
   { id: 'up', x: 0, z: -2.3, color: 0xffc93c, emissive: 0x806010, note: 79, mark: 'sun' },
@@ -57,10 +61,27 @@ export class SimonGame {
     this.reset();
   }
 
+  /** The twist of a tune of n notes (none in a puzzle). */
+  twistAt(n) { return !this.goal && n >= 6 && n % 3 === 0 ? TWISTS[(n / 3 - 2) % 3] : null; }
+  get twist() { return this.twistAt(this.seq.length); }
+  /** The bell to ring as number k of the answer. */
+  want(k) { return this.seq[this.twist === 'back' ? this.seq.length - 1 - k : k]; }
+  /** Which bell stands up, right, down, or left (0 to 3) now. */
+  bellAt(place) { return this.bells.findIndex((b) => b.place === place); }
+
+  /** The bells trade places: all one step round, or two across from each other. */
+  trade() {
+    const by = this.kit.rng() < 0.5 ? 1 : 3, swap = this.kit.rng() < 0.4 ? Math.floor(this.kit.rng() * 2) : -1;
+    this.bells.forEach((b, i) => { b.place = swap < 0 ? (i + by) % 4 : i % 2 === swap ? (i + 2) % 4 : i; });
+    this.kit.sfx('whoosh');
+  }
+
   reset() {
+    this.bells.forEach((b, i) => { b.place = i; });
     this.seq = [];
     this.hearts = 3;
     this.score = 0;
+    this.twistsDone = 0;
     this.state = 'play';
     this.add();
     // the first tune waits for the tutorial's "watch and listen" step (so "Your turn" never shows under it)
@@ -72,12 +93,15 @@ export class SimonGame {
 
   /** The tune plays (after a short pause). */
   listen(delay = 0.6) {
+    this.bells.forEach((b, i) => { b.place = i; });
     this.phase = 'listen';
     this.idx = 0;
     this.pt = -delay;
     this.kit.did('listen');
   }
 
+  /** A note's time: the tune gets a little quicker as it grows, and a quick tune is quicker still. */
+  get beat() { return Math.max(0.4, 0.62 - Math.max(0, this.seq.length - 4) * 0.015) * (this.twist === 'quick' ? 0.62 : 1) * this.slow; }
   get slow() { return this.kit.timing() > 1 ? 1.45 : 1; }
 
   ring(i, { mine = false } = {}) {
@@ -95,16 +119,22 @@ export class SimonGame {
       if (!this.kit.teaching?.() || k === 'arc.simon.t1' || (k && k !== 'arc.simon.t1') || this.pt > 4) this.listen(k === 'arc.simon.t1' ? 0.6 : 1.0 - Math.min(1, this.pt));
     } else if (this.phase === 'listen') {
       this.pt += dt;
-      const step = 0.62 * this.slow;
+      const step = this.beat;
       if (this.idx < this.seq.length && this.pt >= this.idx * step) { this.ring(this.seq[this.idx]); this.idx++; }
-      if (this.idx >= this.seq.length && this.pt > this.seq.length * step + 0.1) { this.phase = 'answer'; this.idx = 0; this.waitT = 0; this.kit.did('heard'); }
+      if (this.idx >= this.seq.length && this.pt > this.seq.length * step + 0.1) {
+        if (this.twist === 'move') { this.trade(); this.phase = 'trade'; this.pt = -0.9; } else this.yourTurn();
+      }
+    } else if (this.phase === 'trade') {
+      this.pt += dt;
+      if (this.pt >= 0) this.yourTurn();
     } else if (this.phase === 'answer') {
       this.waitT += dt;
       let pick = -1;
       if (I.stepY > 0) pick = 0; else if (I.stepX > 0) pick = 1; else if (I.stepY < 0) pick = 2; else if (I.stepX < 0) pick = 3;
+      if (pick >= 0) pick = this.bellAt(pick);
       if (I.mouse?.pressed) {
         let best = 1.3;
-        this.bells.forEach((b, i) => { const d = Math.hypot(I.mouse.x - b.x, I.mouse.z - b.z); if (d < best) { best = d; pick = i; } });
+        this.bells.forEach((b, i) => { const d = Math.hypot(I.mouse.x - b.g.position.x, I.mouse.z - b.g.position.z); if (d < best) { best = d; pick = i; } });
       }
       if (pick >= 0) this.answer(pick);
       else if (this.waitT > 8 * this.kit.timing()) { this.kit.sfx('select'); this.listen(0.4); } // waited long: hear it again
@@ -115,11 +145,13 @@ export class SimonGame {
     this.draw(dt);
   }
 
+  yourTurn() { this.phase = 'answer'; this.idx = 0; this.waitT = 0; this.kit.did('heard'); }
+
   answer(i) {
     this.ring(i, { mine: true });
     this.kit.did('ring');
     this.waitT = 0;
-    if (i !== this.seq[this.idx]) {
+    if (i !== this.want(this.idx)) {
       this.hearts--;
       this.kit.sfx('bump');
       this.kit.shake(0.3);
@@ -135,9 +167,15 @@ export class SimonGame {
       this.kit.did('round');
       if (this.goal && this.score >= this.goal) { this.state = 'won'; return; }
       this.kit.sfx('coin');
+      if (this.twist) {
+        this.twistsDone++;
+        this.kit.confetti(0, 0);
+        if (this.hearts < 3) { this.hearts++; this.kit.sfx('emoteHeart'); this.kit.toast(t('arc.simon.heart')); }
+      }
       this.add();
       this.phase = 'pause';
       this.pt = -1.0;
+      if (this.twist) { this.pt = -2.4; this.kit.sfx('beep'); this.kit.toast(t(`arc.simon.tw.${this.twist}`)); }
     }
   }
 
@@ -149,6 +187,9 @@ export class SimonGame {
       b.mat.emissive.setHex(b.emissive).multiplyScalar(k * 2.2);
       b.body.scale.set(1 + k * 0.08, 0.8 + k * 0.08, 1 + k * 0.08);
       b.g.position.y += (0 - b.g.position.y) * Math.min(1, dt * 10);
+      const to = BELLS[b.place], k2 = Math.min(1, dt * 7);
+      b.g.position.x += (to.x - b.g.position.x) * k2;
+      b.g.position.z += (to.z - b.g.position.z) * k2;
     }
     this.heartsM.forEach((h, i) => { h.visible = i < this.hearts; });
   }
@@ -156,7 +197,7 @@ export class SimonGame {
   idle(dt) { this.draw(dt); }
 
   hud() {
-    return [[t('arc.simon.tune'), this.seq.length], ['❤', this.hearts], [this.phase !== 'answer' ? t('arc.simon.listen') : t('arc.simon.yourTurn'), '']];
+    return [[t('arc.simon.tune'), this.seq.length], ['❤', this.hearts], [this.phase !== 'answer' ? t('arc.simon.listen') : t(this.twist === 'back' ? 'arc.simon.backTurn' : 'arc.simon.yourTurn'), '']];
   }
   goalText() { return t('arc.simon.goal', { n: this.goal }); }
   keys() { return 'arc.simon.keys'; }

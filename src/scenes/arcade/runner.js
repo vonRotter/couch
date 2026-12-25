@@ -497,7 +497,7 @@ export class ArcadeRunner {
     overcame(this.host, this.part);
     const rec = recordScore(this.game, this.key, G.level + 1);
     this.report({ proper: true, mastery: st.mastery || [], trials: st.trials || [] });
-    this.game.roster.addStars(1);
+    this.game.roster.addStars(1 + (st.bonus || 0)); // a level done as well as it can be: one more
     this.confettiBurst();
     const last = G.level + 1 >= (G.levelCount ?? Infinity);
     this.panel({ title: t('arc.levelDone', { n: G.level + 1 }), sub: G.levelText?.() || '', best: rec, items: last ? ['replay', 'back'] : ['next', 'replay', 'back'] });

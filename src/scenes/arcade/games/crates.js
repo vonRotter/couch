@@ -4,54 +4,16 @@ import { Character } from '../../../core/character.js';
 import { markA11y } from '../../../core/outline.js';
 import { PLAYER_COLORS } from '../../../core/palette.js';
 import { M, BOX, CYL, CONE, glow, cx, cz } from './util.js';
+import { CRATE_LEVELS, CRATE_PAR, parseCrates, shove, boxAt, allDone } from './cratelevels.js';
 
 // Crate Shove (box pushing): push every crate onto a glowing spot on the dock. Crates can only be pushed, never
 // pulled, so a crate in a corner is stuck: think first, then push. [A] takes a move back (as often as you like),
-// [B] twice starts the level again. Teaches planning ahead, and that undo is a tool, not a failure. The levels
+// [B] twice starts the level again. From level 11 there is ice (a shoved crate slides on), from 16 holes (a crate
+// fills one), and then both. The levels and the rules are in cratelevels.js. Teaches planning ahead, and that undo is a tool, not a failure. The levels
 // were made for this game and checked with a solver (tests/arcade); a level done counts, best = levels cleared.
 // Puzzle: one level of its own (puzzles.js).
 
-// '#' wall, ' ' floor, '.' spot, '$' crate, '*' crate on a spot, '@' you, '+' you on a spot
-export const CRATE_LEVELS = [
-  ['#######', '#     #', '# @$ .#', '#     #', '#######'],
-  ['######', '#    #', '# $  #', '#@ # #', '#  #.#', '######'],
-  ['  ######', '  #    #', '### $$ #', '#  .#. #', '# @    #', '#####  #', '    ####'],
-  ['#######', '#.   .#', '#  $  #', '#  $@ #', '#     #', '#######'],
-  ['########', '#   #  #', '# $   .#', '#  ##$ #', '#.  @  #', '########'],
-  ['#######', '##  . #', '#  $# #', '# #@$ #', '# .   #', '###   #', '  #####'],
-  ['########', '#  .#  #', '# #$$  #', '#   .# #', '## @   #', ' #  ####', ' ####'],
-  ['########', '#  .   #', '# $##$ #', '#  @   #', '# $##$ #', '#  .  .#', '###  . #', '  ######'],
-  [' ######', ' #    #', '## ## #', '#  $  #', '# .#$.#', '# @   #', '#######'],
-  ['#########', '#   #   #', '# $ . $ #', '#  ###  #', '#.  @  .#', '#  ###  #', '# $   $ #', '#   .   #', '#########'],
-];
-
-export function parseCrates(lines) {
-  const H = lines.length, W = Math.max(...lines.map((l) => l.length));
-  const wall = [], goals = [], boxes = [];
-  let p = null;
-  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) {
-    const ch = lines[r][c] || ' ';
-    if (ch === '#') wall.push([c, r]);
-    if ('.*+'.includes(ch)) goals.push([c, r]);
-    if ('$*'.includes(ch)) boxes.push([c, r]);
-    if ('@+'.includes(ch)) p = [c, r];
-  }
-  // floor: what you can reach from the start (outside the walls stays empty)
-  const floor = new Set();
-  const isWall = new Set(wall.map(([c, r]) => r * W + c));
-  const q = [p];
-  floor.add(p[1] * W + p[0]);
-  while (q.length) {
-    const [c, r] = q.pop();
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const n = (r + dy) * W + c + dx;
-      if (c + dx < 0 || r + dy < 0 || c + dx >= W || r + dy >= H || isWall.has(n) || floor.has(n)) continue;
-      floor.add(n);
-      q.push([c + dx, r + dy]);
-    }
-  }
-  return { W, H, wall, goals, boxes, p, floor, isWall };
-}
+export { CRATE_LEVELS, parseCrates };
 
 export class CratesGame {
   constructor(kit) {
@@ -64,7 +26,16 @@ export class CratesGame {
     this.w = L.W; this.h = L.H;
     const root = kit.root;
     const X = (c) => cx(c, L.W), Z = (r) => cz(r, L.H);
-    for (const n of L.floor) root.add(M(BOX(0.98, 0.1, 0.98), (n % L.W + Math.floor(n / L.W)) % 2 ? 0xd8a874 : 0xcf9d68, X(n % L.W), -0.02, Z(Math.floor(n / L.W))));
+    for (const n of L.floor) {
+      const c = n % L.W, r = Math.floor(n / L.W), odd = (c + r) % 2;
+      if (L.isHole.has(n)) { // dark water between the planks, with a pale rim
+        root.add(M(BOX(1, 0.06, 1), 0xf3e2c0, X(c), -0.03, Z(r)), M(BOX(0.84, 0.06, 0.84), 0x16324f, X(c), -0.005, Z(r)));
+        continue;
+      }
+      const ice = L.isIce.has(n);
+      root.add(M(BOX(0.98, 0.1, 0.98), ice ? (odd ? 0xbfeaff : 0xaee0fa) : odd ? 0xd8a874 : 0xcf9d68, X(c), -0.02, Z(r)));
+      if (ice) for (const k of [-0.16, 0.12]) { const m = M(BOX(0.05, 0.02, 0.42), 0xffffff, X(c) + k, 0.04, Z(r) + k * 0.6); m.rotation.y = -0.7; root.add(m); }
+    }
     for (const [c, r] of L.wall) {
       const g = new THREE.Group();
       g.add(M(BOX(1, 0.8, 1), 0x8a8fa8), M(BOX(0.7, 0.12, 0.7), 0x9fa5c0, 0, 0.44, 0));
@@ -103,6 +74,7 @@ export class CratesGame {
     this.from = [...L.p];
     this.boxes = L.boxes.map((b) => [...b]);
     this.boxFrom = this.boxes.map((b) => [...b]);
+    this.sunk = this.boxes.map(() => false);
     this.hist = [];
     this.moves = 0;
     this.undos = 0;
@@ -114,24 +86,24 @@ export class CratesGame {
     this.place();
   }
 
-  wall(c, r) { const L = this.L; return c < 0 || r < 0 || c >= L.W || r >= L.H || L.isWall.has(r * L.W + c); }
-  boxAt(c, r) { return this.boxes.findIndex(([x, y]) => x === c && y === r); }
+  get S() { return { p: this.pos, boxes: this.boxes, sunk: this.sunk }; }
   onGoal(c, r) { return this.L.goals.some(([x, y]) => x === c && y === r); }
-  get done() { return this.boxes.every(([c, r]) => this.onGoal(c, r)); }
+  get done() { return allDone(this.L, this.S); }
 
   walk(dx, dy) {
     const [c, r] = this.pos;
-    const n = [c + dx, r + dy];
     this.bean.face(dx, dy);
-    if (this.wall(...n)) { this.kit.sfx('bump'); return; }
-    const bi = this.boxAt(...n);
+    const m = shove(this.L, this.S, dx, dy);
+    if (!m) { this.kit.sfx('bump'); return; }
+    const { p: n, bi, to: b2 } = m;
     this.boxFrom = this.boxes.map((b) => [...b]);
     if (bi >= 0) {
-      const b2 = [n[0] + dx, n[1] + dy];
-      if (this.wall(...b2) || this.boxAt(...b2) >= 0) { this.kit.sfx('bump'); return; }
       this.hist.push({ p: [c, r], bi, b: [...this.boxes[bi]] });
       this.boxes[bi] = b2;
-      this.kit.sfx('dash');
+      this.sunk[bi] = m.sinks;
+      this.slide = Math.abs(b2[0] - n[0]) + Math.abs(b2[1] - n[1]);
+      this.kit.sfx(m.sinks ? 'splat' : this.slide > 1 ? 'whoosh' : 'dash');
+      if (m.sinks) this.kit.puff(cx(b2[0], this.L.W), cz(b2[1], this.L.H), 0x8fd8ff);
       this.kit.did('push');
       if (this.onGoal(...b2)) { this.kit.tone(79, 0.18); this.kit.puff(cx(b2[0], this.L.W), cz(b2[1], this.L.H), 0x3ddc97); }
     } else this.hist.push({ p: [c, r], bi: -1 });
@@ -149,7 +121,7 @@ export class CratesGame {
     this.boxFrom = this.boxes.map((b) => [...b]);
     this.from = [...this.pos];
     this.pos = h.p;
-    if (h.bi >= 0) this.boxes[h.bi] = h.b;
+    if (h.bi >= 0) { this.boxes[h.bi] = h.b; this.sunk[h.bi] = false; }
     this.k = 0.4;
     this.moves = Math.max(0, this.moves - 1);
     this.undos++;
@@ -158,6 +130,11 @@ export class CratesGame {
   }
 
   update(dt, I) {
+    if (!this.told) { // what is new on this level, once
+      this.told = true;
+      const first = !this.kit.puzzle && ({ 10: 'ice', 15: 'hole', 18: 'both' })[this.level];
+      if (first) this.kit.toast(t(`arc.crates.${first}`));
+    }
     this.tryT += dt;
     if (this.tryT > (this.kit.puzzle ? 30 : 60)) { this.tryT = 0; this.kit.fail('any'); }
     if (this.again > 0) this.again -= dt;
@@ -182,8 +159,10 @@ export class CratesGame {
     this.boxes.forEach(([c, r], i) => {
       const f = this.boxFrom[i] || [c, r];
       const g = this.crateM[i];
-      g.position.set(X(f[0] + (c - f[0]) * k), 0.4, Z(f[1] + (r - f[1]) * k));
-      const on = this.onGoal(c, r);
+      const far = Math.abs(c - f[0]) + Math.abs(r - f[1]) > 1.5; // on the ice: a longer way in the same time, easing out
+      const e = far ? 1 - (1 - k) * (1 - k) : k;
+      g.position.set(X(f[0] + (c - f[0]) * e), this.sunk[i] ? 0.4 - 0.76 * Math.max(0, k * 2 - 1) : 0.4, Z(f[1] + (r - f[1]) * e));
+      const on = !this.sunk[i] && this.onGoal(c, r);
       g.userData.star.visible = on;
       g.userData.body.material = on ? glow(0x9be36a, 0x204a10) : glow(0xc68a52, 0x000000);
     });
@@ -194,12 +173,16 @@ export class CratesGame {
   hud() {
     const h = [[t('arc.crates.moves'), this.moves]];
     if (!this.kit.puzzle) h.unshift([t('arc.level'), this.level + 1]);
+    if (!this.kit.puzzle) h.push([t('arc.lights.par'), CRATE_PAR[this.level]]);
     if (this.again > 0) h.push([t('arc.crates.again'), '']);
     return h;
   }
-  goalText() { const n = this.boxes.filter(([c, r]) => this.onGoal(c, r)).length; return t('arc.crates.goal', { got: n, n: this.boxes.length }); }
+  goalText() { const n = this.L.goals.filter(([c, r]) => boxAt(this.S, c, r) >= 0).length; return t('arc.crates.goal', { got: n, n: this.L.goals.length }); }
   keys() { return 'arc.crates.keys'; }
-  levelText() { return this.undos ? t('arc.crates.doneUndo', { n: this.moves }) : t('arc.crates.doneClean', { n: this.moves }); }
+  levelText() {
+    const par = CRATE_PAR[this.level], s = this.undos ? t('arc.crates.doneUndo', { n: this.moves }) : t('arc.crates.doneClean', { n: this.moves });
+    return `${s} ${this.moves <= par ? t('arc.crates.fewest') : t('arc.crates.par', { n: par })}`;
+  }
 
   steps() {
     return [
@@ -211,6 +194,6 @@ export class CratesGame {
 
   stats() {
     const clean = this.undos === 0 && this.restarts === 0;
-    return { mastery: [2, 5, 8].filter((n) => this.level >= n).map((n) => `lv${n + 1}`), trials: this.level >= 3 && clean && !this.kit.puzzle ? ['crates.noundo'] : [] };
+    return { bonus: this.moves <= CRATE_PAR[this.level] ? 1 : 0, mastery: [2, 5, 8].filter((n) => this.level >= n).map((n) => `lv${n + 1}`), trials: this.level >= 3 && clean && !this.kit.puzzle ? ['crates.noundo'] : [] };
   }
 }
