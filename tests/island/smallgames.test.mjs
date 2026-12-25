@@ -55,10 +55,11 @@ await test('the kite: a second in the ring is a point, a star two; the gull come
     const fly = (best, f) => { S.games.kiteBest = best; g.startKite(); const c = g.cur; f(c); return c; };
     let c = fly(0, (k) => { k.st.t = -99; for (let i = 0; i < 600; i++) { if (i) [k.kx, k.ky] = spot(k); g.updateKite(inp(), dt); } }); const ring = { wind: c.wind, pts: g.kitePoints(c), gull: c.gull.visible };
     c.st.t = 0; g.updateKite(inp(), dt); const far = Math.hypot(...spot(c).map((v, i) => v - [c.st.x, c.st.y][i])); c.kx = c.st.x; c.ky = c.st.y; const w = Math.round(c.wind); g.updateKite(inp(), dt); const star = { far, n: c.stars, more: g.kitePoints(c) - w }; g.endKite();
+    c = fly(0, () => {}); star.near = 9; for (let i = 0; i < 400; i++) { c.t = 25; c.ph += 0.37; c.st.on = false; c.st.t = 0; c.kx = -99; g.updateKite(inp(), dt); const p = c.rings[0].position, P = I.player; star.near = Math.min(star.near, Math.hypot(p.x - P.x - c.st.x, (p.y - P.fy - 2.6) / 0.8 - c.st.y)); } g.endKite();
     c = fly(30, (k) => { k.g.t = 0; }); let stun = 0; for (let i = 0; i < 300 && !stun; i++) { if (c.g.on) c.ky = c.g.y; c.kx = 0; g.updateKite(inp(), dt); stun = c.stun; } const gull = { stun, level: c.level, color: c.level };
     c.t = 0.001; c.wind = 36; c.stars = 0; g.updateKite(inp(), dt); tick(); return { ring, star, gull, end: { best: S.games.kiteBest, mode: I.mode, parts: !!c.parts.parent } };
   });
-  assert(r.ring.wind > 9.5 && r.ring.pts === 10 && !r.ring.gull && r.star.far > 1.25 && r.star.n === 1 && r.star.more >= 2, JSON.stringify(r));
+  assert(r.ring.wind > 9.5 && r.ring.pts === 10 && !r.ring.gull && r.star.far > 1.25 && r.star.near > 1.7 && r.star.n === 1 && r.star.more >= 2, JSON.stringify(r));
   assert(r.gull.stun > 0.5 && r.gull.level === 1 && r.end.best === 36 && r.end.mode === 'walk' && !r.end.parts, JSON.stringify(r));
 });
 

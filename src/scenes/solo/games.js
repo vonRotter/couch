@@ -392,7 +392,14 @@ export class IslandGames {
     c.rings.forEach((m, i) => { m.position.copy(spot(wx, wy)); m.scale.setScalar((i ? 0.62 : 1) * (1 + Math.sin(c.ph * 4 + i * 2) * 0.05)); m.material.color.setHex(inWind && !c.stun ? 0xffb703 : 0x3fa9f5); });
     // a star, always outside the ring: a short dart, and back again
     const st = c.st;
-    if ((st.t += dt) > 0 && !st.on) { const a = Math.random() * Math.PI * 2; st.on = true; st.x = THREE.MathUtils.clamp(wx + Math.cos(a) * 2.6, -3.8, 3.8); st.y = THREE.MathUtils.clamp(wy + Math.sin(a) * 2.2, 0.3, 3.9); }
+    if ((st.t += dt) > 0 && !st.on) {
+      st.on = true;
+      // (near the edge of the sky some directions end inside the ring after all: then try the next one round)
+      for (let k = 0, a = Math.random() * Math.PI * 2; k < 8; k++, a += Math.PI / 4) {
+        st.x = THREE.MathUtils.clamp(wx + Math.cos(a) * 2.6, -3.8, 3.8); st.y = THREE.MathUtils.clamp(wy + Math.sin(a) * 2.2, 0.3, 3.9);
+        if (Math.hypot(st.x - wx, st.y - wy) > 1.8) break;
+      }
+    }
     if (st.on) {
       c.star.visible = st.t < 3 || Math.sin(st.t * 24) > 0;
       c.star.position.copy(spot(st.x, st.y)); c.star.rotation.z += dt * 2;
