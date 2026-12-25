@@ -2094,7 +2094,7 @@ export class SoloIslandScene extends BaseScene {
     if (f) {
       const when = f.hours[0] === 0 && f.hours[1] === 24 ? t('isl.when.any') : t('isl.when.hours', { a: f.hours[0], b: f.hours[1] });
       const seasons = f.seasons ? ` · ${f.seasons.map((sn) => SEASON_ICON[sn]).join('')} ${esc(t('isl.log.seasons', { list: f.seasons.map((sn) => t(`isl.seasonIn.${sn}`)).join(t('isl.or')) }))}` : '';
-      info = `${got ? esc(cap(t(`isl.i.${id}`))) : esc(t('isl.log.unknown'))} · ${esc(t(`isl.where.${f.pond ? 'riverPond' : f.where}`))} · ${esc(when)}${nightOnly(id) ? ' 🌙' : ''}${seasons}${got ? ` · ${esc(t('isl.log.caughtN', { n: L[id] }))}` : ''}${f.rare === 2 ? ' · ★' : ''}`;
+      info = `${got ? esc(cap(t(`isl.i.${id}`))) : esc(t('isl.log.unknown'))} · ${esc(t(`isl.where.${f.pond ? 'riverPond' : f.where}`))} · ${esc(when)}${nightOnly(id) ? ' 🌙' : ''}${seasons}${got ? ` · ${esc(t('isl.log.caughtN', { n: L[id] }))}` : ''}${got && this.save.sea.size?.[id] ? ` · ${esc(t('fm.best', { n: this.save.sea.size[id] }))}` : ''}${f.rare === 2 ? ' · ★' : ''}`;
     } else {
       // a night-only dive find (sea.js NIGHT_FINDS)
       info = `${got ? esc(cap(t(`isl.i.${id}`))) : esc(t('isl.log.unknown'))} · ${esc(t('isl.where.reef'))} · 🌙 ${esc(t('isl.log.nightOnly'))}${got ? ` · ${esc(t('isl.log.caughtN', { n: L[id] }))}` : ''}`;
@@ -2387,12 +2387,15 @@ export class SoloIslandScene extends BaseScene {
       this.hallCam = dt ? was + (want - was) * Math.min(1, dt * 3) : want;
       // in there the cabinet's name tag floats where toasts show: toasts go up under the clock instead (hud.js)
       this.game.ui.toastEl?.classList.toggle('isl-toasts-high', this.hallCam > 0.5);
-      const h = this.hallCam, up = CAM_UP + (HALL_UP - CAM_UP) * h, back = CAM_BACK + (HALL_BACK - CAM_BACK) * h;
+      // serving at the café: down to the counter, so the guests, the food and the gull are easy to follow
+      const cw = this.mode === 'service' ? 1 : 0, c = this.cafeCam = dt ? (this.cafeCam || 0) + (cw - (this.cafeCam || 0)) * Math.min(1, dt * 3) : cw;
+      const h = this.hallCam, up0 = CAM_UP + (HALL_UP - CAM_UP) * h, back0 = CAM_BACK + (HALL_BACK - CAM_BACK) * h;
+      const up = up0 + (4.6 - up0) * c, back = back0 + (6.4 - back0) * c;
       for (const R of ROOMS) {
         const roof = this.map[R.id]?.userData.roof, on = h < 0.5 || this.room !== R.id;
         if (roof && roof[0].visible !== on) for (const r of roof) r.visible = on;
       }
-      this.camTarget.lerp(new THREE.Vector3(P.x + ox, P.y, P.z + oz), k);
+      this.camTarget.lerp(new THREE.Vector3(P.x + ox, P.y + 0.5 * c, P.z + oz - 1.2 * c), k);
       this.camPos.lerp(new THREE.Vector3(P.x + ox, P.y + up, P.z + oz + back), k);
     }
     this.camera.position.copy(this.camPos);

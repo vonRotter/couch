@@ -1147,6 +1147,10 @@ night match yours and crops grow while you are away.
   pressing B in the green zone (C lets go); 16 fish by place and real time of day (river, pier, shore and the dive boat),
   with a fish log of pictures. The town pond south of the square is fresh water, not joined to the sea: it gives
   the still-water river fish (minnow, carp, catfish, koi), never sea fish.
+  Each kind has its own way on the line (`move` in `sea.js`, `act()` in `fishing.js`): some dash and rest, some swim off
+  with the green, puff up, hide in sand or ink, light up only now and then, or leap (the green blinks first). The gold line
+  in the middle counts double, the shy ones nibble before they bite, now and then a **big one** bites (one more hit, counts
+  as two), and the log keeps the length of your biggest of every kind.
 - **Diving:** from the dive boat, swim a side-view sea: pick kelp and clams, open treasure chests and
   catch sea critters with a bubble net. Air never punishes; running out just pulls you up with your
   haul. Flippers and a big tank open the coral reef and the deep trench; a sea lamp opens a dark
@@ -1168,7 +1172,9 @@ night match yours and crops grow while you are away.
 - **The Driftwood Café:** repair it with wood and coins, cook 12 dishes from crops and fish, and serve
   guests at the counter (8:00 to 22:00): the right dish in time gives coins, tips and friendship.
   **Seaweed cakes** (2 seaweed and a carrot) replace the old crab cake, and the seafood platter is clam,
-  shrimp and squid (no lobster).
+  shrimp and squid (no lobster). It gets **busier with every evening** you serve (6 to 14 guests, closer together and less
+  patient): a **gull** lands on the counter and takes a dish unless you choose its place and shoo it, some visitors only
+  say what should be in the dish, and right dishes in a row make the tips grow (a wrong one starts the row again).
 - **Animals:** Aunt Hazel's barn quest (15 wood and 10 stone) brings two chickens; Rosa then sells
   more chickens, a goat and a cow. Zap tall grass for hay and put it in the trough; each real day an
   animal with hay lays an egg or can be milked (no hay just skips the day, nothing gets sick). Pet each

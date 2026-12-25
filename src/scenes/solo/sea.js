@@ -15,30 +15,31 @@ import { MUSEUM_CRABS, SHELL_IDS } from './crabdata.js';
  * when (hours [from, to), wrapping past midnight), how rare, and how hard the reel game is.
  * shape: fish, flat, puffer, squid, octopus, round, lantern.
  */
+// (hits, zone and speed: how hard it is to reel in; move: what it does on the line, see fishing.js; cm: a usual length)
 export const FISH = {
-  minnow: { where: 'river', pond: true, hours: [0, 24], rare: 0, sell: 15, color: 0x9ad0c8, color2: 0xd8f0e8, shape: 'fish', size: 0.5, speed: 0.9, zone: 0.3, hits: 2 },
-  trout: { where: 'river', hours: [5, 12], rare: 0, sell: 35, color: 0x8fa86a, color2: 0xff9fb0, shape: 'fish', size: 0.8, speed: 1.2, zone: 0.24, hits: 3 },
-  carp: { where: 'river', pond: true, hours: [0, 24], rare: 1, sell: 40, color: 0xc89a4a, color2: 0xf0d090, shape: 'fish', size: 0.9, speed: 1.1, zone: 0.24, hits: 3 },
-  catfish: { where: 'river', pond: true, hours: [19, 5], rare: 1, sell: 60, color: 0x6a6a7a, color2: 0xb0b0c0, shape: 'fish', size: 1.0, speed: 1.3, zone: 0.2, hits: 3, whiskers: true },
-  koi: { where: 'river', pond: true, hours: [16, 20], rare: 2, sell: 150, color: 0xffffff, color2: 0xff6a3a, shape: 'fish', size: 0.9, speed: 1.6, zone: 0.16, hits: 4, spots: true },
-  sardine: { where: 'pier', hours: [6, 18], rare: 0, sell: 15, color: 0x8fb8d8, color2: 0xe8f4ff, shape: 'fish', size: 0.5, speed: 1.0, zone: 0.3, hits: 2 },
-  mackerel: { where: 'pier', hours: [0, 24], rare: 0, sell: 25, color: 0x3f7fa8, color2: 0xd8e8f0, shape: 'fish', size: 0.7, speed: 1.2, zone: 0.26, hits: 2, stripes: true },
-  puffer: { where: 'pier', hours: [9, 17], rare: 1, sell: 55, color: 0xffd23f, color2: 0xfff3c0, shape: 'puffer', size: 0.7, speed: 1.4, zone: 0.22, hits: 3 },
-  squid: { where: 'pier', hours: [18, 6], rare: 1, sell: 50, color: 0xffb0c0, color2: 0xff8aa0, shape: 'squid', size: 0.8, speed: 1.3, zone: 0.22, hits: 3 },
-  flounder: { where: 'pier', hours: [0, 24], rare: 1, sell: 45, color: 0xb89a7a, color2: 0xe0d0b8, shape: 'flat', size: 0.9, speed: 1.0, zone: 0.24, hits: 3 },
-  tuna: { where: 'boat', hours: [6, 19], rare: 1, sell: 90, color: 0x2f4f8f, color2: 0xc0d0e0, shape: 'fish', size: 1.3, speed: 1.6, zone: 0.18, hits: 4 },
-  octopus: { where: 'boat', hours: [19, 6], rare: 1, sell: 80, color: 0xff7a5a, color2: 0xffb09a, shape: 'octopus', size: 0.9, speed: 1.4, zone: 0.2, hits: 3 },
-  sunfish: { where: 'boat', hours: [10, 15], rare: 2, sell: 200, color: 0xb0b8c8, color2: 0xe0e8f0, shape: 'round', size: 1.3, speed: 1.2, zone: 0.16, hits: 4 },
-  lanternfish: { where: 'boat', hours: [20, 4], rare: 2, sell: 180, color: 0x2b2a5a, color2: 0x8ff0ff, shape: 'lantern', size: 0.8, speed: 1.8, zone: 0.15, hits: 4 },
-  moonfish: { where: 'boat', hours: [22, 2], rare: 2, sell: 300, color: 0xe9e2ff, color2: 0xffe14a, shape: 'round', size: 1.1, speed: 2.0, zone: 0.13, hits: 5, glow: true },
-  bream: { where: 'reef', hours: [0, 24], rare: 0, sell: 45, color: 0xff8a8a, color2: 0xffd0d0, shape: 'fish', size: 0.8, speed: 1.2, zone: 0.24, hits: 3 },
+  minnow: { where: 'river', pond: true, hours: [0, 24], rare: 0, sell: 15, color: 0x9ad0c8, color2: 0xd8f0e8, shape: 'fish', size: 0.5, speed: 0.9, zone: 0.3, hits: 2, cm: 9 },
+  trout: { where: 'river', hours: [5, 12], rare: 0, sell: 35, color: 0x8fa86a, color2: 0xff9fb0, shape: 'fish', size: 0.8, speed: 1.2, zone: 0.24, hits: 3, cm: 45, move: 'dash' },
+  carp: { where: 'river', pond: true, hours: [0, 24], rare: 1, sell: 40, color: 0xc89a4a, color2: 0xf0d090, shape: 'fish', size: 0.9, speed: 1.1, zone: 0.24, hits: 3, cm: 55, move: 'drift' },
+  catfish: { where: 'river', pond: true, hours: [19, 5], rare: 1, sell: 60, color: 0x6a6a7a, color2: 0xb0b0c0, shape: 'fish', size: 1.0, speed: 1.3, zone: 0.2, hits: 3, cm: 80, move: 'hide', whiskers: true },
+  koi: { where: 'river', pond: true, hours: [16, 20], rare: 2, sell: 150, color: 0xffffff, color2: 0xff6a3a, shape: 'fish', size: 0.9, speed: 1.6, zone: 0.16, hits: 4, cm: 60, move: 'drift', spots: true },
+  sardine: { where: 'pier', hours: [6, 18], rare: 0, sell: 15, color: 0x8fb8d8, color2: 0xe8f4ff, shape: 'fish', size: 0.5, speed: 1.0, zone: 0.3, hits: 2, cm: 18 },
+  mackerel: { where: 'pier', hours: [0, 24], rare: 0, sell: 25, color: 0x3f7fa8, color2: 0xd8e8f0, shape: 'fish', size: 0.7, speed: 1.2, zone: 0.26, hits: 2, cm: 35, move: 'dash', stripes: true },
+  puffer: { where: 'pier', hours: [9, 17], rare: 1, sell: 55, color: 0xffd23f, color2: 0xfff3c0, shape: 'puffer', size: 0.7, speed: 1.4, zone: 0.22, hits: 3, cm: 25, move: 'puff' },
+  squid: { where: 'pier', hours: [18, 6], rare: 1, sell: 50, color: 0xffb0c0, color2: 0xff8aa0, shape: 'squid', size: 0.8, speed: 1.3, zone: 0.22, hits: 3, cm: 40, move: 'hide' },
+  flounder: { where: 'pier', hours: [0, 24], rare: 1, sell: 45, color: 0xb89a7a, color2: 0xe0d0b8, shape: 'flat', size: 0.9, speed: 1.0, zone: 0.24, hits: 3, cm: 38, move: 'hide' },
+  tuna: { where: 'boat', hours: [6, 19], rare: 1, sell: 90, color: 0x2f4f8f, color2: 0xc0d0e0, shape: 'fish', size: 1.3, speed: 1.6, zone: 0.18, hits: 4, cm: 160, move: 'dash' },
+  octopus: { where: 'boat', hours: [19, 6], rare: 1, sell: 80, color: 0xff7a5a, color2: 0xffb09a, shape: 'octopus', size: 0.9, speed: 1.4, zone: 0.2, hits: 3, cm: 70, move: 'hide' },
+  sunfish: { where: 'boat', hours: [10, 15], rare: 2, sell: 200, color: 0xb0b8c8, color2: 0xe0e8f0, shape: 'round', size: 1.3, speed: 1.2, zone: 0.16, hits: 4, cm: 180, move: 'puff' },
+  lanternfish: { where: 'boat', hours: [20, 4], rare: 2, sell: 180, color: 0x2b2a5a, color2: 0x8ff0ff, shape: 'lantern', size: 0.8, speed: 1.8, zone: 0.15, hits: 4, cm: 15, move: 'dark' },
+  moonfish: { where: 'boat', hours: [22, 2], rare: 2, sell: 300, color: 0xe9e2ff, color2: 0xffe14a, shape: 'round', size: 1.1, speed: 2.0, zone: 0.13, hits: 5, cm: 110, move: 'dark', glow: true },
+  bream: { where: 'reef', hours: [0, 24], rare: 0, sell: 45, color: 0xff8a8a, color2: 0xffd0d0, shape: 'fish', size: 0.8, speed: 1.2, zone: 0.24, hits: 3, cm: 40 },
   // milestone B3: seasonal fish (only in their season) and the fish of Shell Isle's hidden cove
-  rainbowTrout: { where: 'river', hours: [5, 19], rare: 1, sell: 70, color: 0x8fc0a0, color2: 0xff8fb8, shape: 'fish', size: 0.85, speed: 1.3, zone: 0.22, hits: 3, seasons: ['spring'], stripes: true },
-  flyingfish: { where: 'pier', hours: [7, 18], rare: 1, sell: 65, color: 0x4c8fd8, color2: 0xd8f0ff, shape: 'fish', size: 0.7, speed: 1.5, zone: 0.22, hits: 3, seasons: ['summer'], wings: true },
-  salmon: { where: 'river', hours: [0, 24], rare: 1, sell: 75, color: 0xd86a5a, color2: 0xffc0a8, shape: 'fish', size: 1.0, speed: 1.4, zone: 0.2, hits: 3, seasons: ['autumn'] },
-  icefish: { where: 'pier', hours: [0, 24], rare: 1, sell: 70, color: 0xdff4ff, color2: 0x9fd8ff, shape: 'fish', size: 0.7, speed: 1.3, zone: 0.22, hits: 3, seasons: ['winter'], glow: true },
-  parrotfish: { where: 'cove', hours: [0, 24], rare: 0, sell: 50, color: 0x3ddcb0, color2: 0xff7eb6, shape: 'fish', size: 0.9, speed: 1.2, zone: 0.24, hits: 3, spots: true },
-  rainbowfish: { where: 'cove', hours: [9, 17], rare: 2, sell: 220, color: 0xff5d73, color2: 0xffd23f, shape: 'fish', size: 0.8, speed: 1.8, zone: 0.15, hits: 4, stripes: true },
+  rainbowTrout: { where: 'river', hours: [5, 19], rare: 1, sell: 70, color: 0x8fc0a0, color2: 0xff8fb8, shape: 'fish', size: 0.85, speed: 1.3, zone: 0.22, hits: 3, cm: 50, move: 'jump', seasons: ['spring'], stripes: true },
+  flyingfish: { where: 'pier', hours: [7, 18], rare: 1, sell: 65, color: 0x4c8fd8, color2: 0xd8f0ff, shape: 'fish', size: 0.7, speed: 1.5, zone: 0.22, hits: 3, cm: 28, move: 'jump', seasons: ['summer'], wings: true },
+  salmon: { where: 'river', hours: [0, 24], rare: 1, sell: 75, color: 0xd86a5a, color2: 0xffc0a8, shape: 'fish', size: 1.0, speed: 1.4, zone: 0.2, hits: 3, cm: 85, move: 'jump', seasons: ['autumn'] },
+  icefish: { where: 'pier', hours: [0, 24], rare: 1, sell: 70, color: 0xdff4ff, color2: 0x9fd8ff, shape: 'fish', size: 0.7, speed: 1.3, zone: 0.22, hits: 3, cm: 45, move: 'drift', seasons: ['winter'], glow: true },
+  parrotfish: { where: 'cove', hours: [0, 24], rare: 0, sell: 50, color: 0x3ddcb0, color2: 0xff7eb6, shape: 'fish', size: 0.9, speed: 1.2, zone: 0.24, hits: 3, cm: 42, move: 'drift', spots: true },
+  rainbowfish: { where: 'cove', hours: [9, 17], rare: 2, sell: 220, color: 0xff5d73, color2: 0xffd23f, shape: 'fish', size: 0.8, speed: 1.8, zone: 0.15, hits: 4, cm: 14, move: 'jump', stripes: true },
 };
 export const FISH_IDS = Object.keys(FISH);
 export const isRiverFish = (id) => FISH[id]?.where === 'river';
