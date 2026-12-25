@@ -53,7 +53,7 @@ await test('a golden guest pays double; a streak adds coins, and ends when a gue
 await test('the ship: a wave is announced and pushes everyone; the gull takes loose food, but not when you stand by', async () => {
   await at(1);
   const r = await page.evaluate(() => {
-    const k = window.game.current, e = k.ents[0], out = {}; k.waveT = 1.2; k.gullT = 99; const x0 = e.x; k.updateStop(1 / 60); out.warned = k.warned; let far = 0; window.run(3.2, () => { far = Math.max(far, Math.abs(e.x - x0)); }); out.far = far; k.waveT = 99;
+    const k = window.game.current, e = k.ents[0], out = {}; k.waveT = 1.2; k.gullT = 99; { const rows = k.grid.map((row, r) => [r, row.filter((v, c) => c > 0 && c < k.W - 1 && v).length]).filter(([r]) => r > 0 && r < k.D - 1).sort((p, q) => p[1] - q[1]); e.x = 0; e.z = k.cz(rows[0][0]); } const x0 = e.x; k.updateStop(1 / 60); out.warned = k.warned; let far = 0; window.run(3.2, () => { far = Math.max(far, Math.abs(e.x - x0)); }); out.far = far; k.waveT = 99;
     const st = k.stations.filter((s) => s.type === 'counter' && !s.item).sort((a, b) => Math.hypot(b.x - e.x, b.z - e.z) - Math.hypot(a.x - e.x, a.z - e.z))[0], kind = k.ings[0]; const go = (near) => { k.place(st, window.part(kind, 'raw')); if (near) { const q = 1.4 / Math.hypot(st.x, st.z); e.x = st.x * (1 - q); e.z = st.z * (1 - q); k.push = 0; } else { e.x = -st.x * 0.5; e.z = -st.z * 0.5; } k.gullT = 0; k.gullGo = null; for (let i = 0; i < 400; i++) { k.time += 1 / 60; k.updateGull(1 / 60); if (!k.gullGo && i > 5) break; } const left = !!st.item; if (left) { k.drop(st.item); st.item = null; } return left; };
     out.alone = go(false); out.near = go(true); return out;
   });

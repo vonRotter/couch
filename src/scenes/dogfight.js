@@ -9,23 +9,25 @@ import { esc } from '../core/ui.js';
 import { TeamPicker, TEAM_COLORS, TEAM_CSS, helpersNeeded, TEAM_SYMBOLS } from '../core/teams.js';
 import { VotePicker, voteLength } from '../core/vote.js';
 import { makePlane, makeBlimp, makeChute, makePellet, addSplat, buildWorld, tint, XW, SEA_X, RUNWAY } from './dogfight/models.js';
+import { Patrol, PLACES } from './dogfight/patrol.js';
+import { Travel } from '../core/travel.js';
 import { FLY, makeFlight, flightStep, botControl, pitchOf, clamp } from './dogfight/flight.js';
 
 // Paint Pilots: side-view biplane dogfights (Triplane Turmoil / Luftrausers spirit) on one shared
 // screen. The stick points the nose, [A] boosts, [B] fires paint pellets, [C] does a barrel roll.
 // Climb too steeply and you stall. Three paint hits and a plane sputters: the pilot parachutes
 // down in a burst of confetti and is back in the air three seconds later; the painter scores.
-// Modes (by vote): free for all, two teams, or co-op against waves of grumble planes and blimps.
+// Modes (by vote): free for all, two teams, or Sky Patrol, a co-op journey in three parts. Places, presents,
+// and the patrol are in dogfight/patrol.js.
 
 addStrings({
   en: {
     'game.dogfight': 'Paint Pilots',
     'dogfight.modeQ': 'Which dogfight?',
-    'dogfight.mode.ffa': 'Free for all', 'dogfight.mode.teams': 'Teams', 'dogfight.mode.coop': 'Co-op vs grumbles',
+    'dogfight.mode.ffa': 'Free for all', 'dogfight.mode.teams': 'Teams',
     'dogfight.intro': 'Stick points the nose · [A] boost · [B] paint · [C] barrel roll',
     'dogfight.goal.ffa': 'Three paint hits make a plane sputter. The painter gets the point!',
     'dogfight.goal.teams': "Paint the other team's planes. Three hits and they sputter!",
-    'dogfight.goal.coop': 'Stop the grumble air show together: planes, blimps and a King Blimp!',
     'dogfight.takeoff': 'take off!',
     'dogfight.stall': 'STALL!',
     'dogfight.stallTip': 'Stall! Climb too steeply and you lose speed. Let the nose drop to pick it up again.',
@@ -35,22 +37,19 @@ addStrings({
     'dogfight.jam': 'refilling paint',
     'dogfight.bot.0': 'Red Grumble', 'dogfight.bot.1': 'Baron Grumble', 'dogfight.helper': 'Helper Grumble',
     'dogfight.wave': 'Wave {n} of {m}', 'dogfight.bossWave': 'Here comes the King Blimp!',
-    'dogfight.waveHud': 'Wave {n}/{m}', 'dogfight.left': 'Grumbles left: {n}', 'dogfight.cleared': 'Wave cleared!',
+    'dogfight.left': 'Grumbles left: {n}', 'dogfight.cleared': 'Wave cleared!',
     'dogfight.boss': 'King Blimp',
     'dogfight.pts': '{n} points', 'dogfight.pt1': '1 point',
     'dogfight.detail': '{h} hits · {c} parachutes',
     'dogfight.ffaSub': 'Three paint hits = one point',
-    'dogfight.coopWin': 'The King Blimp is popped!', 'dogfight.coopLose': 'Time is up! You reached wave {n}',
-    'dogfight.coopSub': 'Team points: {n}',
   },
   no: {
     'game.dogfight': 'Fargeflygerne',
     'dogfight.modeQ': 'Hvilken luftkamp?',
-    'dogfight.mode.ffa': 'Alle mot alle', 'dogfight.mode.teams': 'Lag', 'dogfight.mode.coop': 'Sammen mot grumlingene',
+    'dogfight.mode.ffa': 'Alle mot alle', 'dogfight.mode.teams': 'Lag',
     'dogfight.intro': 'Pinnen styrer nesen · [A] turbo · [B] maling · [C] rull',
     'dogfight.goal.ffa': 'Tre malingstreff, og flyet begynner å hoste. Den som malte, får poenget!',
     'dogfight.goal.teams': 'Mal flyene til det andre laget. Tre treff, og de begynner å hoste!',
-    'dogfight.goal.coop': 'Stopp grumling-flyshowet sammen: fly, luftskip og et Kongeluftskip!',
     'dogfight.takeoff': 'ta av!',
     'dogfight.stall': 'STALL!',
     'dogfight.stallTip': 'Steiling! Stiger du for bratt, mister du farten. La nesen falle for å få fart igjen.',
@@ -60,13 +59,11 @@ addStrings({
     'dogfight.jam': 'fyller maling',
     'dogfight.bot.0': 'Røde Grumling', 'dogfight.bot.1': 'Baron Grumling', 'dogfight.helper': 'Hjelpegrumling',
     'dogfight.wave': 'Bølge {n} av {m}', 'dogfight.bossWave': 'Her kommer Kongeluftskipet!',
-    'dogfight.waveHud': 'Bølge {n}/{m}', 'dogfight.left': 'Grumlinger igjen: {n}', 'dogfight.cleared': 'Bølgen er klarert!',
+    'dogfight.left': 'Grumlinger igjen: {n}', 'dogfight.cleared': 'Bølgen er klarert!',
     'dogfight.boss': 'Kongeluftskipet',
     'dogfight.pts': '{n} poeng', 'dogfight.pt1': '1 poeng',
     'dogfight.detail': '{h} treff · {c} fallskjermer',
     'dogfight.ffaSub': 'Tre malingstreff = ett poeng',
-    'dogfight.coopWin': 'Kongeluftskipet er sprukket!', 'dogfight.coopLose': 'Tiden er ute! Dere kom til bølge {n}',
-    'dogfight.coopSub': 'Lagpoeng: {n}',
   },
 });
 
@@ -82,7 +79,6 @@ const PELLET_SPEED = 32;
 const PELLET_LIFE = 0.8;
 const FIRE_CD = 0.14;
 const HEAT_SHOT = 0.11, HEAT_COOL = 0.45; // paint tank: about 2.5 s of steady fire
-const COOP_TIME = 300;
 const CREDIT_TIME = 6; // crash soon after being painted: the painter gets the point
 const WORLD_TOP = 52, WORLD_BOTTOM = -3;
 const RED = 0xe0262f;
@@ -98,16 +94,6 @@ const SKILL = {
   red: { turn: 0.8, cone: 0.14, react: 0.3, jitter: 0.12, lead: 0.75, dodge: 0.012, fireCd: 1.7 },
 };
 
-/** Co-op waves for n players: more grumbles with more pilots, then the King Blimp. */
-function coopWaves(n) {
-  return [
-    { planes: 1 + Math.ceil(n * 0.7), aces: 0, blimps: 0 },
-    { planes: Math.ceil(n * 0.7), aces: 0, blimps: 1 },
-    { planes: Math.ceil(n * 0.5), aces: 1 + Math.floor(n / 3), blimps: 1 + Math.floor(n / 3) },
-    { planes: 1 + Math.floor(n / 2), aces: Math.floor(n / 4), blimps: 0, boss: true },
-  ];
-}
-
 const clock = (secs) => {
   const s = Math.max(0, Math.ceil(secs));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -120,9 +106,13 @@ export class DogfightScene extends MiniGame {
     this.camera.fov = 26; // narrow lens: a flatter, more side-on look
     this.camera.far = 600;
     this.camera.updateProjectionMatrix();
-    this.scene.background = skyTexture('#5fbfff', '#fff1d6');
-    addLights(this.scene, { size: 60, target: new THREE.Vector3(0, 12, 0), dir: new THREE.Vector3(-0.35, 1, 0.7) });
+    // Sky Patrol: { i: part, stars, points }; in the other modes the place changes from match to match.
+    this.patrol = opts.mode === 'coop' || this.campaign ? opts.patrol || { i: 0, stars: [], points: 0 } : null;
+    const place = this.patrol ? PLACES[this.patrol.i] : opts.place || PLACES[Math.floor(Math.random() * PLACES.length)];
+    this.scene.background = skyTexture(...({ field: ['#5fbfff', '#fff1d6'], peaks: ['#5f9dff', '#ffe9f2'], night: ['#141a4a', '#7a559f'] }[place]));
+    this.lights = addLights(this.scene, { size: 60, target: new THREE.Vector3(0, 12, 0), dir: new THREE.Vector3(-0.35, 1, 0.7) });
     this.world = buildWorld(this.scene);
+    this.dressPlace(place);
 
     this.ents = [];
     this.pellets = [];
@@ -152,17 +142,19 @@ export class DogfightScene extends MiniGame {
       this.picker = new VotePicker(this, {
         title,
         vote: { question: () => t('dogfight.modeQ'), def: 'ffa', options: MODES.map((m) => ({ value: m, label: () => t(`dogfight.mode.${m}`) })) },
-        onDone: (m) => { this.picker = null; this.chooseMode(m, opts); },
+        onDone: (m) => { this.picker = null; if (m === 'coop') game.startGame(this.key, { mode: m }); else this.chooseMode(m, opts); },
       });
     }
   }
 
   retryOptions() {
-    return { key: this.key, mode: this.mode, length: this.matchTime || undefined };
+    if (this.patrol) return { key: this.key, mode: 'coop', patrol: this.patrol };
+    return { key: this.key, mode: this.mode, length: this.matchTime || undefined, place: PLACES[(PLACES.indexOf(this.place) + 1) % PLACES.length] };
   }
 
   onLanguage() {
     this.picker?.render();
+    if (this.state === 'travel') this.renderTravel();
   }
 
   // ---------- setup ----------
@@ -171,8 +163,7 @@ export class DogfightScene extends MiniGame {
     this.mode = mode;
     for (const e of this.ents) this.recolor(e);
     if (mode === 'coop') {
-      this.timeLeft = COOP_TIME;
-      this.waves = coopWaves(this.players.length);
+      this.setupPatrol();
       this.parkAll();
       this.startIntro();
       return;
@@ -219,11 +210,12 @@ export class DogfightScene extends MiniGame {
 
   startIntro() {
     this.state = 'intro';
-    this.intro(t('game.dogfight'), t('dogfight.intro'));
+    this.intro(this.patrol ? t(`df.part.${this.patrol.i}`) : t('game.dogfight'), `${t(`df.place.${this.place}`)} · ${t('dogfight.intro')}`);
   }
 
   onStart() {
-    this.game.ui.toast(t(`dogfight.goal.${this.mode}`), 3200);
+    this.game.ui.toast(this.patrol ? t(`df.goal.${this.patrol.i}`, { n: this.spares }) : t(`dogfight.goal.${this.mode}`), 3600);
+    if (!this.patrol && this.place !== 'field') this.later(5, () => this.game.ui.toast(t(`df.tip.${this.place}`), 3200));
     if (this.mode !== 'coop') this.later(25, () => this.state === 'play' && this.game.ui.toast(t('dogfight.landTip'), 3500));
     if (this.mode === 'coop') this.later(2, () => this.nextWave());
   }
@@ -317,6 +309,7 @@ export class DogfightScene extends MiniGame {
     this.clearing = false;
     if (this.wave >= this.waves.length) { this.won = true; this.end(); return; }
     const w = this.waves[this.wave];
+    if (w.mail) { this.spawnQueue = []; this.spawnMail(); return; }
     this.game.ui.banner(w.boss ? t('dogfight.bossWave') : t('dogfight.wave', { n: this.wave + 1, m: this.waves.length }), '', 1800);
     this.game.audio.play('star');
     const q = [];
@@ -347,7 +340,7 @@ export class DogfightScene extends MiniGame {
     const color = boss ? 0x9b5de5 : [0xff9fd0, 0x8fd8ff, 0xffb347][this.blimps.length % 3];
     const m = makeBlimp(size, color, boss);
     this.scene.add(m.group);
-    const hp = boss ? 24 + 12 * n : 6 + 3 * n;
+    const hp = boss ? 16 + 9 * n : 6 + 3 * n;
     const y = boss ? 27 : 17 + Math.random() * 15;
     const b = {
       m, boss, size, hp, maxHp: hp, x: side * (XW + 4 * size), y, baseY: y, dir: -side,
@@ -358,10 +351,11 @@ export class DogfightScene extends MiniGame {
     b.tag = this.game.ui.label('label player-tag');
     b.tagHtml = '';
     this.blimps.push(b);
+    if (boss) this.callGuards(b);
   }
 
   updateWaves(dt) {
-    if (this.wave < 0 || this.wave >= this.waves.length) return;
+    if (this.wave < 0 || this.wave >= this.waves.length || this.mail) return;
     if (this.spawnQueue.length) {
       this.spawnT -= dt;
       if (this.spawnT <= 0) {
@@ -401,8 +395,9 @@ export class DogfightScene extends MiniGame {
       out.push({ x: o.fl.x, y: o.fl.y, vx: o.fl.vx, vy: o.fl.vy });
     }
     if (team !== 1 || this.mode !== 'coop') {
-      if (this.mode === 'coop') for (const b of this.blimps) out.push({ x: b.x, y: b.y, vx: b.dir * b.speed, vy: 0, big: true });
+      if (this.mode === 'coop') for (const b of this.blimps) if (!this.guarded(b)) out.push({ x: b.x, y: b.y, vx: b.dir * b.speed, vy: 0, big: true });
     }
+    if (team === 1 && this.mail?.hp > 0) out.push({ x: this.mail.x, y: this.mail.y + 2, vx: 1, vy: 0, big: true });
     return out;
   }
 
@@ -424,7 +419,7 @@ export class DogfightScene extends MiniGame {
       return { x: d.x || 0, y: d.y || 0, boost: !!d.a, fire: !!d.b, rollPressed: !!d.cPressed };
     }
     const threat = e.skill.dodge > 0 && this.threatened(e);
-    return botControl(e, this.targetsFor(e.team), this.time, dt, e.skill, XW, PELLET_SPEED, threat);
+    return this.avoid(e, botControl(e, this.targetsFor(e.team), this.time, dt, e.skill, XW, PELLET_SPEED, threat));
   }
 
   updatePlane(e, dt) {
@@ -436,6 +431,8 @@ export class DogfightScene extends MiniGame {
       ctl.y = 0.7;
     }
     const ev = flightStep(f, ctl, dt);
+    this.placeEffects(e, dt);
+    if (e.state !== 'fly') return;
     if (ev === 'stall') this.onStall(e);
     else if (ev === 'roll') { this.game.audio.play('whoosh'); e.m.ch?.squash(0.8); }
     else if (ev === 'boost' && e.p) this.game.audio.play('dash');
@@ -547,14 +544,17 @@ export class DogfightScene extends MiniGame {
       if (best !== null) ang += Math.atan2(Math.sin(best - ang), Math.cos(best - ang)) * [0.6, 0.8, 0.95][lvl];
     }
     const color = enemy ? GOO : e.kind === 'bot' && this.mode === 'teams' ? TEAM_COLORS[e.team] : e.color;
-    const mesh = makePellet(color);
+    const gift = e.giftT > 0 ? e.gift : null, r = gift === 'big' ? 0.5 : 0.2;
+    for (const da of gift === 'triple' ? [-0.15, 0, 0.15] : [0]) {
+    const mesh = makePellet(color, r);
     this.scene.add(mesh);
-    const c = Math.cos(ang), s = Math.sin(ang);
+    const c = Math.cos(ang + da), s = Math.sin(ang + da);
     this.pellets.push({
-      mesh, owner: e, team: e.team, color, r: 0.2,
+      mesh, owner: e, team: e.team, color, r, n: gift === 'big' ? 2 : 1,
       x: f.x + Math.cos(f.ang) * 2.2, y: f.y + Math.sin(f.ang) * 2.2,
       vx: c * speed + f.vx, vy: s * speed + f.vy, life: PELLET_LIFE * (enemy ? 1.1 : 1),
     });
+    }
     e.fireCd = FIRE_CD * (e.skill ? e.skill.fireCd : 1);
     e.heat += HEAT_SHOT;
     if (e.heat >= 1) {
@@ -567,8 +567,9 @@ export class DogfightScene extends MiniGame {
   /** A paint pellet lands on a plane. */
   hitPlane(v, pel) {
     if (v.invuln > 0 || v.fl.rollT > 0) return false; // barrel rolls dodge paint
+    if (this.shielded(v)) return true;
     const by = pel.owner;
-    v.hits++;
+    v.hits += pel.n || 1;
     by.stat.hits++;
     v.lastHitBy = by;
     v.lastHitT = this.time;
@@ -647,6 +648,8 @@ export class DogfightScene extends MiniGame {
   /** Air start after a parachute or a bonk, away from foes, flashing for a moment. */
   respawn(e) {
     if (e.kind === 'enemy') { this.remove(e); return; }
+    if (!this.takeSpare(e)) return;
+    e.shield = 0; e.giftT = 0;
     const foes = this.ents.filter((o) => o.team !== e.team && o.state === 'fly');
     let best = null, bestScore = -Infinity;
     for (const x of [-XW + 9, -XW / 2, 0, XW / 2, XW - 9]) {
@@ -757,6 +760,8 @@ export class DogfightScene extends MiniGame {
           this.puffs.burst(new THREE.Vector3(p.x, 0.2, 0.3), p.color, { count: 3, size: 0.25, life: 0.3, speed: 2 });
           break;
         }
+        if (this.hitGift(p) || this.hitMail(p)) { p.life = 0; break; }
+        if (this.rocks.some((r) => Math.hypot(p.x - r.x, p.y - r.y) < r.r)) { p.life = 0; this.puffs.burst(new THREE.Vector3(p.x, p.y, 1), p.color, { count: 3, size: 0.25, life: 0.3, speed: 2 }); break; }
         for (const e of this.ents) {
           if (e.state !== 'fly' || e.team === p.team) continue;
           const dx = e.fl.x - p.x, dy = e.fl.y - p.y;
@@ -765,7 +770,7 @@ export class DogfightScene extends MiniGame {
         if (p.life <= 0) break;
         if (p.team !== 1 || this.mode !== 'coop') {
           for (const b of this.blimps) {
-            const ex = (p.x - b.x) / (3.1 * b.size), ey = (p.y - b.y) / (1.35 * b.size);
+            const ex = (p.x - b.x) / (b.rx || 3.1 * b.size), ey = (p.y - b.y) / (b.ry || 1.35 * b.size);
             if (ex * ex + ey * ey < 1) { this.hitBlimp(b, p); p.life = 0; break; }
           }
         }
@@ -780,13 +785,19 @@ export class DogfightScene extends MiniGame {
 
   hitBlimp(b, p) {
     if (b.hp <= 0) return;
-    b.hp--;
+    if (this.guarded(b)) {
+      if (this.time - (b.pingT || -9) > 1.2) { b.pingT = this.time; this.floater(t('df.guarded'), new THREE.Vector3(p.x, p.y + 1, 0), '#c98a00'); }
+      if (this.sfxOk()) this.game.audio.play('boing');
+      return;
+    }
+    b.hp -= p.n || 1;
+    if (b.boss && !b.called && b.hp < b.maxHp / 2 && b.hp > 0) { b.called = true; this.callGuards(b); this.game.ui.toast(t('df.guards'), 1800); }
     b.flash = 0.12;
     p.owner.stat.hits++;
     b.lastHitBy = p.owner;
     if (b.splats < 16) {
       b.splats++;
-      addSplat(b.m.splats, p.color, Math.random, [[-2 + Math.random() * 4, (Math.random() - 0.5) * 1.4, 1.12]]);
+      addSplat(b.m.splats, p.color, Math.random, b.guard ? [[(Math.random() - 0.5) * 1.6, (Math.random() - 0.5) * 1.6, 1.05]] : [[-2 + Math.random() * 4, (Math.random() - 0.5) * 1.4, 1.12]]);
     }
     this.puffs.burst(new THREE.Vector3(p.x, p.y, 1), p.color, { count: 5, size: 0.35, life: 0.4, speed: 3 });
     if (p.owner.p && this.sfxOk()) this.game.audio.play('splat');
@@ -794,7 +805,7 @@ export class DogfightScene extends MiniGame {
   }
 
   popBlimp(b, by) {
-    const value = b.boss ? 6 : 3;
+    const value = b.boss ? 6 : b.guard ? 1 : 3;
     if (by) {
       by.points += value;
       by.stat.pops++;
@@ -808,6 +819,7 @@ export class DogfightScene extends MiniGame {
     this.scene.remove(b.m.group);
     b.tag.remove();
     this.blimps = this.blimps.filter((x) => x !== b);
+    if (b.guard) return;
     // The grumble pilot floats down under a little parachute.
     const ch = makeChute({ color: 0xc9a8ff, grumble: PURPLE });
     ch.group.visible = true;
@@ -818,11 +830,13 @@ export class DogfightScene extends MiniGame {
   updateBlimps(dt) {
     for (const b of this.blimps) {
       b.t += dt;
+      if (b.guard) { const a = b.a + b.t * 0.9; b.baseY = b.guard.y + Math.sin(a) * 4.6; b.x = b.guard.x + Math.cos(a) * 8.4; }
       b.x += b.dir * b.speed * dt;
       const lim = XW - 5 * b.size;
-      if (b.dir > 0 && b.x > lim) b.dir = -1;
+      if (b.guard) b.dir = 1;
+      else if (b.dir > 0 && b.x > lim) b.dir = -1;
       else if (b.dir < 0 && b.x < -lim) b.dir = 1;
-      b.y = b.baseY + Math.sin(b.t * 0.8) * 1.5;
+      b.y = b.guard ? b.baseY : b.baseY + Math.sin(b.t * 0.8) * 1.5;
       b.m.group.position.set(b.x, b.y, -1.3);
       b.m.group.scale.x += (b.dir - b.m.group.scale.x) * Math.min(1, dt * 3);
       b.m.prop.rotation.x += dt * 20;
@@ -831,7 +845,7 @@ export class DogfightScene extends MiniGame {
       // Goo balls lobbed at the nearest pilot.
       b.fireT -= dt;
       if (b.fireT <= 0 && this.state === 'play') {
-        b.fireT = b.boss ? 1.9 : 3.2;
+        b.fireT = b.boss ? 2.6 : 3.2;
         let tgt = null, bd = 34;
         for (const e of this.ents) {
           if (e.team !== 0 || e.state !== 'fly' || e.fl.grounded) continue;
@@ -944,10 +958,11 @@ export class DogfightScene extends MiniGame {
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     const addPt = (x, y) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); };
     for (const e of this.ents) {
-      if (e.state === 'gone') continue;
+      if (e.state === 'gone' || e.state === 'out') continue;
       if (e.state === 'chute') addPt(e.chuteX, e.chuteY - 1.5);
       else if (e.state === 'fly' || !e.poofed) addPt(e.fl.x, e.fl.y);
     }
+    if (this.mail) { addPt(this.mail.x - 3, this.mail.y - 2); addPt(this.mail.x + 3, this.mail.y + 7); }
     for (const b of this.blimps) { addPt(b.x - 3 * b.size, b.y); addPt(b.x + 3 * b.size, b.y + 2 * b.size); }
     if (x0 === Infinity) addPt(0, 10);
     const w = Math.max(x1 - x0 + 16, 34), h = Math.max(y1 - y0 + 12, 18);
@@ -1009,14 +1024,7 @@ export class DogfightScene extends MiniGame {
       });
     } else {
       const ranked = this.ents.filter((e) => e.p).sort((a, b) => b.points - a.points || b.stat.hits - a.stat.hits);
-      const total = ranked.reduce((s, e) => s + e.points, 0);
-      const top = ranked[0];
-      this.finish({
-        title: this.won ? t('dogfight.coopWin') : t('dogfight.coopLose', { n: Math.max(1, this.wave + 1) }),
-        subtitle: t('dogfight.coopSub', { n: total }),
-        rows: ranked.map((e) => row(e, e.points === top.points && top.points > 0)),
-        stars: this.won ? 3 : 2,
-      });
+      this.endPatrol(ranked.map((e) => row(e, e.points === ranked[0].points && e.points > 0)));
     }
   }
 
@@ -1028,6 +1036,8 @@ export class DogfightScene extends MiniGame {
     this.world.sock.rotation.y = Math.sin(this.time * 0.7) * 0.4;
     for (const c of this.world.front) c.c.position.x = c.x + Math.sin(this.time * 0.08 + c.phase) * 4;
 
+    this.updatePlace(dt);
+    if (this.state === 'travel') { this.updateFloaters(dt); this.updateTravel(dt); return; }
     if (this.picker) {
       this.picker.update(dt);
       for (const e of this.ents) this.updateModel(e, dt);
@@ -1054,7 +1064,9 @@ export class DogfightScene extends MiniGame {
     this.ents = this.ents.filter((e) => e.state !== 'gone');
     this.updatePellets(dt);
     this.updateBlimps(dt);
-    if (playing && this.mode === 'coop') this.updateWaves(dt);
+    this.updateGifts(dt);
+    if (playing && this.mode === 'coop') { this.updateWaves(dt); this.updateMail(dt); }
+    if (playing && this.state !== 'play') return; // (the last pop or the last plane ended it)
     for (const e of this.ents) this.updateTag(e);
     this.updateFloaters(dt);
     this.frameCamera(dt);
@@ -1071,10 +1083,7 @@ export class DogfightScene extends MiniGame {
     if (this.mode === 'teams') {
       ui.setTop(`<div class="pill ball-score"><span style="color:${TEAM_CSS[0]}">${TEAM_SYMBOLS[0]} ${t('ball.team.0')}</span><span class="big-num">${this.teamScore[0]} - ${this.teamScore[1]}</span><span style="color:${TEAM_CSS[1]}">${TEAM_SYMBOLS[1]} ${t('ball.team.1')}</span></div><div class="pill"><b>${clock(this.timeLeft)}</b></div>`);
     } else if (this.mode === 'coop') {
-      const wave = Math.max(0, this.wave);
-      const boss = this.blimps.find((b) => b.boss);
-      const bossBar = boss ? `<div class="pill">${esc(t('dogfight.boss'))}<span style="display:inline-block;width:8em;height:.6em;border-radius:9px;background:#eee;overflow:hidden"><span style="display:block;height:100%;width:${Math.round((boss.hp / boss.maxHp) * 100)}%;background:#ff5d73"></span></span></div>` : '';
-      ui.setTop(`<div class="pill hud-title">${t('dogfight.waveHud', { n: wave + 1, m: this.waves.length })}</div><div class="pill">${t('dogfight.left', { n: this.wave < 0 ? '…' : this.enemiesLeft() })}</div>${bossBar}<div class="pill"><b>${clock(this.timeLeft)}</b></div>`);
+      this.patrolHud();
     } else {
       ui.setTop(`<div class="pill"><span class="big-num">${clock(this.timeLeft)}</span></div><div class="pill hud-title">${t('game.dogfight')}</div>`);
     }
@@ -1084,3 +1093,5 @@ export class DogfightScene extends MiniGame {
     });
   }
 }
+
+Object.assign(DogfightScene.prototype, Travel, Patrol);

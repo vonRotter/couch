@@ -113,11 +113,16 @@ and the hints say so ([EMOTE] in text: G / Y). Code: `core/emotes.js` (`Emotes`:
   wheel (see Emotes above); here Y does not join or pick (A does).
 
 **Paint Pilots** (side-view biplane dogfight, inspired by Triplane Turmoil and Luftrausers). Vote
-on Free for all, Teams or Co-op against waves of grumble planes and blimps ending with the King Blimp.
+on Free for all, Teams, or Sky Patrol (co-op).
 The stick points the nose, A boosts, B fires paint pellets and C does a barrel roll that dodges
 paint. Climb too steeply or too slowly and you stall: the engine sputters and the nose drops until
 you pick up speed again. Three paint hits and you parachute down in confetti and are back in the air
 3 seconds later; crashing is just a puff. Land gently on the runway to wash the paint off.
+`src/scenes/dogfight/patrol.js` holds three places (the airfield, the windy peaks with solid rocks and columns of rising wind, and the stormy
+night, where a cloud crackles before lightning strikes below it and stops an engine), presents under balloons (shoot the balloon, then fly through
+the present: triple paint, big blobs, a shield, or a wash), and **Sky Patrol**: defend the airfield, bring the mail balloon across the peaks, and
+pop the King Blimp, who cannot be hurt while his guard balloons fly. The team shares a few spare planes in each part; the ones left at the end
+decide the stars. The other modes get a new place each match. `src/core/travel.js` is the card between parts (also used by the Food Tour).
 
 **Laser Ducks** (classic Duck Hunt with laser guns; on both islands). Vote Game A (one duck), Game B
 (two ducks) or Clay Shooting, and with 2+ players Team or Versus. Every player has a crosshair in

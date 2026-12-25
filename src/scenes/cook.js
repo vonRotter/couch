@@ -9,6 +9,7 @@ import { COLORS, toon, basic, sharedGeo, symHtml } from '../core/palette.js';
 import { addLights, skyTexture, makeTree, makeBush, makeFlower, seeded } from '../core/world.js';
 import { ING, DISHES, pickMenu } from './cook/data.js';
 import { makeKitchen } from './cook/layout.js';
+import { Travel } from '../core/travel.js';
 import { Tour, STOPS } from './cook/tour.js';
 import { H, sph, cyl, rbox, dome, mesh, wholeMesh, choppedMesh, partMesh, plateMesh, boardProp, knifeProp, panProp, potProp, iconImg } from './cook/models.js';
 
@@ -1271,4 +1272,4 @@ export class CookScene extends MiniGame {
   }
 }
 
-Object.assign(CookScene.prototype, Tour);
+Object.assign(CookScene.prototype, Travel, Tour);

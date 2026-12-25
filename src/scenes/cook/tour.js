@@ -4,6 +4,7 @@ import { addStrings, t } from '../../core/i18n.js';
 import { VotePicker } from '../../core/vote.js';
 import { makeCloud, makeRock, seeded } from '../../core/world.js';
 import { shakeScale } from '../../core/assist.js';
+import { journeyStars } from '../../core/travel.js';
 import { ING } from './data.js';
 import { H, sph, cyl, rbox, mesh } from './models.js';
 
@@ -284,34 +285,14 @@ export const Tour = {
   endStop(rows) {
     const { i, coins, served, stars } = this.tour, n = this.stars(), all = [...stars, n], total = { i: i + 1, coins: coins + this.coins, served: served + this.servedCount, stars: all };
     if (n > 0 && i < STOPS.length - 1) {
-      this.state = 'travel';
-      this.travelT = 0;
-      this.travel = total;
-      this.travelRows = rows;
-      this.game.audio.play('fanfare');
-      this.renderTravel();
+      const sum = all.reduce((a, b) => a + b, 0);
+      this.travelOn({ rows, opts: { tour: total }, card: () => ({ title: t(`cook.stop.${i}`), stars: n, subtitle: t('cook.tourSub', { n: sum, c: total.coins }), footer: t('cook.travel', { x: t(`cook.stop.${i + 1}`) }) }) });
       return;
     }
     const sum = all.reduce((a, b) => a + b, 0), done = n > 0;
     this.finish({
       title: done ? t('cook.tourDone') : t('cook.tourEnd', { x: t(`cook.stop.${i}`) }), subtitle: t('cook.tourSub', { n: sum, c: total.coins }), rows,
-      stars: done ? (sum >= 8 ? 5 : sum >= 6 ? 4 : 3) : Math.max(1, i),
+      stars: done ? journeyStars(all) : Math.max(1, i),
     });
-  },
-
-  renderTravel() {
-    this.travelEl?.remove();
-    const s = this.travel, n = s.stars[s.stars.length - 1];
-    this.travelEl = this.game.ui.results({
-      title: `${t(`cook.stop.${s.i - 1}`)}: <span style="color:#ffc93c">${'★'.repeat(n)}</span><span style="color:#d8d2e6">${'★'.repeat(3 - n)}</span>`,
-      subtitle: t('cook.tourSub', { n: s.stars.reduce((a, b) => a + b, 0), c: s.coins }), rows: this.travelRows,
-      footer: `<span class="blink">${t('cook.travel', { x: t(`cook.stop.${s.i}`) })}</span>`,
-    });
-  },
-
-  updateTravel(dt) {
-    this.travelT += dt;
-    if (this.leaving || this.travelT < 1.2) return;
-    if (this.players.some((p) => this.input(p)?.aPressed) || this.travelT > 20) { this.leaving = true; this.travelEl?.remove(); this.travelEl = null; this.game.startGame('cook', { tour: this.travel }); }
   },
 };
