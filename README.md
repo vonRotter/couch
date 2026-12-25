@@ -1359,7 +1359,10 @@ night match yours and crops grow while you are away.
     while the clock runs on, and every top you reach is a checkpoint (off the trail any other way, you pop
     back on the last one). **Pip races you on the Stump Hop and Grumbleton on the Barrel Run** (when they are
     up and about): they hop the trail beside you, and every time you beat them they get a little faster.
-    Ringing all three bells brings a golden bell for the yard.
+    Ringing all three bells brings a golden bell for the yard. There is a bronze, a silver, and a gold medal on each
+    trail (the sign says what the next one takes). Once you have a time, golden feathers hang over every other hop, out
+    to the side: each one takes half a second off the clock. When you run alone, your best run comes along as a
+    see-through bean (`save.hops.ghost`, ten places a second).
 - **Daily surprises** (by date, the same for everyone; about one non-festival day in four has one): a **meteor
   shower** at night (20-24, not on rainy days): star bits fall near you, catch them, two at once if you
   jump and catch one in the air; **Marlo the traveling merchant** by the square (9-18) with three odd

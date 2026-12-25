@@ -97,6 +97,15 @@ await test('three hits in a row make a huge snowball worth two; from her fourth 
   assert(r.rolls === 1 && r.caught === 1 && r.broke.me === 1 && r.broke.gone && r.wins === 4 && r.over, JSON.stringify(r));
 });
 
+await test('tag with Pip: a good game makes her quicker the next time, and then she turns sharply when you are close', async () => {
+  const r = await page.evaluate(() => {
+    const { I, S, dt } = T, play = I.play, P = I.player, n = I.npc('pip'), speeds = [];
+    const go = (tags, near) => { S.games.tags = tags; n.x = 24; n.z = 24; P.x = 21; P.z = 24; P.fy = P.y; I.mode = 'walk'; play.startTag(n); const g = play.tag; g.pause = 0; let far = 0, turned = false; for (let i = 0; i < 30; i++) { const x = n.x, z = n.z; if (near) { P.x = n.x - 1.5; P.z = n.z; } play.updateTag(dt); far += Math.hypot(n.x - x, n.z - z); turned ||= g.turn > 0; } g.mine = 2; g.theirs = 1; play.endTag(); return { v: far / (30 * dt), turned, tags: S.games.tags }; };
+    return { first: go(0, true), later: go(5, true) };
+  });
+  assert(!r.first.turned && r.first.tags === 1 && r.later.turned && r.later.v > r.first.v + 0.5 && r.later.v < 6.2 && r.later.tags === 6, JSON.stringify(r));
+});
+
 await test('no errors', async () => { assert(!errors.length, errors.join(' | ')); });
 await close(page);
 done();

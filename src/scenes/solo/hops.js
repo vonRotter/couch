@@ -14,6 +14,9 @@ import {
   makeTrailSign, makeHollowTree, makeShelf, makeBranchStep, makeIslet, makeGroveBits, makeGroveTree,
 } from './models9.js';
 import './strings11.js';
+import './stringsplay.js';
+import { mesh, sph } from './models.js';
+import { toon } from '../../core/palette.js';
 import { struggle, overcame } from '../../core/assist.js';
 
 // Jumping on the solo island (the owner's "Jumping" list): stepping stones over the river and the pond,
@@ -35,6 +38,12 @@ const CHESTS = {
 };
 // Racers: their time on a trail (seconds); each win makes them a little faster (down to `min`).
 const RACE = { stumps: { base: 9.5, min: 6.6 }, barrels: { base: 11.5, min: 8.0 } };
+// Medals: the time for silver and gold, feathers counted (each one caught takes FEATHER_S off the clock).
+const MEDALS = { stumps: { silver: 5.5, gold: 3.6 }, barrels: { silver: 5.5, gold: 3.6 }, cliff: { silver: 5, gold: 3.2 } };
+const MEDAL_ICON = ['', '🥉', '🥈', '🥇'], MEDAL_COINS = [0, 0, 20, 40];
+const FEATHER_S = 0.5, GHOST_DT = 0.1, GHOST_MAX = 400;
+/** 0 no time yet, 1 bronze (you rang the bell), 2 silver, 3 gold. */
+export const medalFor = (id, time) => (time == null ? 0 : time <= MEDALS[id].gold ? 3 : time <= MEDALS[id].silver ? 2 : 1);
 const FIRST_COINS = { 1: 30, 2: 50, 3: 80 };
 const SIGN_COLOR = { stumps: 0x8ac926, barrels: 0x4cc9f0, cliff: 0xff9f1c };
 const HALL_ROOF = { x: HALL.x, z: HALL.z + HALL.cz, hw: 6, hd: HALL.d / 2 + 0.6, y: 4.0, ridge: 1.4 };
@@ -54,7 +63,7 @@ export class Hops {
     this.host = host;
     const S = host.save;
     if (!S.hops) S.hops = {};
-    for (const k of ['chests', 'best', 'wins', 'runs']) if (!S.hops[k]) S.hops[k] = {};
+    for (const k of ['chests', 'best', 'wins', 'runs', 'medal', 'ghost']) if (!S.hops[k]) S.hops[k] = {};
     if (!document.getElementById('isl-hop-style')) {
       const el = document.createElement('style');
       el.id = 'isl-hop-style';
@@ -224,8 +233,77 @@ export class Hops {
       this.group.add(bell);
       // the racer's path: the start, then the middle of every top
       const pts = [{ x: T.start.x, z: T.start.z, y: heightAt(T.start.x, T.start.z) }, ...plats.map((o) => ({ x: o.x, z: o.z, y: o.top }))];
-      this.trails[id] = { id, T, plats, last, bell: bell.userData.bell, pts };
+      this.trails[id] = { id, T, plats, last, bell: bell.userData.bell, pts, feathers: this.makeFeathers(pts, id === 'cliff') };
     }
+  }
+
+  /**
+   * Golden feathers over every other hop: out to the side of the straight line and at the top of a jump, so they cost a
+   * little steering (on the cliff always on the side away from it). They are there once you have a time on the trail, and take half a second off the clock.
+   */
+  makeFeathers(pts, cliff) {
+    const out = [];
+    for (let i = 1; i < pts.length - 1; i += 2) {
+      const a = pts[i], b = pts[i + 1], dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 1, side = cliff ? 1.0 : out.length % 2 ? -1.3 : 1.3;
+      const g = new THREE.Group(), blade = mesh(sph(0.2, 12, 8), 0xffc53d, 0, 0, 0, false);
+      blade.scale.set(0.55, 1.5, 0.25);
+      g.add(blade, mesh(sph(0.05, 6, 5), 0xffffff, 0, -0.34, 0, false), mesh(sph(0.42, 14, 10), toon(0xffe98a, { transparent: true, opacity: 0.3 }), 0, 0, 0, false));
+      const x = a.x + dx * 0.5 - dz / d * side, z = a.z + dz * 0.5 + dx / d * side, y = Math.max(a.y, b.y) + 1.25;
+      g.position.set(x, y, z);
+      g.visible = false;
+      this.group.add(g);
+      out.push({ g, x, y, z, got: false });
+    }
+    return out;
+  }
+
+  updateFeathers(P) {
+    const r = this.run;
+    for (const tr of Object.values(this.trails)) {
+      const on = r?.tr === tr && !r.done && this.S.hops.best[tr.id] != null;
+      for (const f of tr.feathers) {
+        f.g.visible = on && !f.got;
+        if (!f.g.visible) continue;
+        f.g.rotation.y = this.t * 2.4;
+        f.g.position.y = f.y + Math.sin(this.t * 3 + f.x) * 0.08;
+        if (!P || this.host.mode !== 'walk' || Math.hypot(P.x - f.x, P.z - f.z) > 0.7 || Math.abs(P.fy + 0.6 - f.y) > 0.95) continue;
+        f.got = true;
+        r.feathers++;
+        this.host.game.audio.play('coin');
+        this.host.game.ui.toast(t('gp.hop.feather'), 700, { group: 'feather' });
+        this.host.confetti.burst(new THREE.Vector3(f.x, f.y, f.z), 0, { count: 14, speed: 3, up: 3, life: 0.8, gravity: -6, colors: [0xffd23f, 0xfff3b0, 0xffffff] });
+      }
+    }
+  }
+
+  /** The clock as it counts: half a second off for each feather. */
+  clock(r) { return Math.max(0, r.t - r.feathers * FEATHER_S); }
+
+  // Your best run comes along as a see-through bean (when you run alone): one place every tenth of a second.
+
+  startGhost(id) {
+    const path = this.S.hops.ghost[id];
+    if (!path?.length) return null;
+    if (!this.ghost) {
+      const g = this.ghost = new THREE.Group(), m = toon(0x8fd8ff, { transparent: true, opacity: 0.42 });
+      const body = mesh(sph(0.42, 16, 12), m, 0, 0.62, 0, false);
+      body.scale.set(1, 1.42, 1);
+      g.add(body);
+      for (const q of [-1, 1]) g.add(mesh(sph(0.07, 8, 6), 0x2b2340, q * 0.15, 0.85, 0.36, false));
+      this.group.add(g);
+    }
+    return path;
+  }
+
+  updateGhost(r) {
+    const path = r?.ghost;
+    if (this.ghost) this.ghost.visible = false;
+    if (!path || r.done) return;
+    const n = path.length / 3, at = Math.min(n - 1.001, r.t / GHOST_DT), i = Math.max(0, Math.floor(at)), k = at - i, v = (j, c) => path[Math.min(n - 1, j) * 3 + c];
+    const p = [0, 1, 2].map((c) => v(i, c) + (v(i + 1, c) - v(i, c)) * k), dx = v(i + 1, 0) - v(i, 0), dz = v(i + 1, 2) - v(i, 2);
+    this.ghost.visible = true;
+    this.ghost.position.set(p[0], p[1], p[2]);
+    if (Math.hypot(dx, dz) > 0.05) this.ghost.rotation.y = Math.atan2(dx, dz);
   }
 
   // ---------- chests ----------
@@ -294,7 +372,7 @@ export class Hops {
       const s = tr.T.sign;
       if (Math.hypot(P.x - s.x, P.z - s.z) > 1.8) continue;
       const best = this.S.hops.best[tr.id];
-      out.b = { text: nm('hop.h.start', { name: t(`hop.trail.${tr.id}`), best: best ? t('hop.best', { time: fmtTime(best) }) : '' }), fn: () => this.askStart(tr) };
+      out.b = { text: nm('hop.h.start', { name: t(`hop.trail.${tr.id}`), best: best ? `${MEDAL_ICON[medalFor(tr.id, best)]} ${t('hop.best', { time: fmtTime(best) })}` : '' }), fn: () => this.askStart(tr) };
       return true;
     }
     return false;
@@ -305,12 +383,18 @@ export class Hops {
     this.host.game.audio.play('star');
   }
 
+  /** What the next medal takes ("Silver: under 6.0 s"), or that you have the gold one. */
+  nextMedal(id, best) {
+    const m = medalFor(id, best);
+    return m === 3 ? t('gp.hop.hasGold') : t(m === 2 ? 'gp.hop.gold' : 'gp.hop.silver', { time: fmtTime(MEDALS[id][m === 2 ? 'gold' : 'silver']) });
+  }
+
   /** The trail sign: run alone, race the trail's racer (when they are around), or not now. */
   askStart(tr) {
     const host = this.host;
     const racer = this.racerFree(tr) ? tr.T.racer : null;
     const best = this.S.hops.best[tr.id];
-    const lines = [{ key: `hop.sign.${tr.id}`, vars: { best: best ? t('hop.bestIs', { time: fmtTime(best) }) : t('hop.bestNone') } }];
+    const lines = [{ key: `hop.sign.${tr.id}`, vars: { best: best ? `${t('hop.bestIs', { time: fmtTime(best) })} ${this.nextMedal(tr.id, best)}` : t('hop.bestNone') } }];
     if (racer) {
       lines[0].choices = ['hop.c.run', `hop.c.race.${racer}`, 'hop.c.no'];
       lines[0].onChoice = (i) => { if (i === 0) this.start(tr, null); else if (i === 1) this.start(tr, racer); };
@@ -342,7 +426,8 @@ export class Hops {
     P.fx = dx / d; P.fz = dz / d;
     P.ch.face(P.fx, P.fz);
     host.groundCheck(P, host.walkState);
-    this.run = { id: tr.id, tr, t: 0, count: 3.2, reached: -1, falls: 0, done: false, racer: null };
+    this.run = { id: tr.id, tr, t: 0, count: 3.2, reached: -1, falls: 0, done: false, racer: null, feathers: 0, rec: [], ghost: racerId ? null : this.startGhost(tr.id) };
+    for (const f of tr.feathers) f.got = false;
     if (racerId) {
       const n = host.npc(racerId);
       n.busy = true; n.talking = false; n.route = []; n.wanderAt = null;
@@ -389,6 +474,7 @@ export class Hops {
     const r = this.run;
     if (!r || r.done || this.host.mode === 'hopgo') return;
     if (plat?.trail === r.id) {
+      if (plat.step > r.reached) this.host.game.audio.tone?.(440 * 2 ** ([0, 2, 4, 7, 9, 12][plat.step] / 12), 0.14, { type: 'triangle', vol: 0.12 });
       r.reached = Math.max(r.reached, plat.step);
       if (plat === r.tr.last) { overcame(this.host, `hop.${r.id}`); this.finish(); }
       return;
@@ -427,22 +513,28 @@ export class Hops {
   finish() {
     const host = this.host, r = this.run, S = this.S, P = host.player;
     r.done = true;
-    const time = Math.round(r.t * 10) / 10;
+    const time = Math.round(this.clock(r) * 10) / 10;
     r.time = time;
     this.ringBell(r.tr);
     const old = S.hops.best[r.id];
     const first = old == null;
     const best = first || time < old;
-    if (best) S.hops.best[r.id] = time;
+    if (best) { S.hops.best[r.id] = time; if (r.rec.length < GHOST_MAX * 3) S.hops.ghost[r.id] = r.rec; }
+    const medal = medalFor(r.id, time), had = S.hops.medal[r.id] || 0;
+    if (medal > had) S.hops.medal[r.id] = medal;
     if (best && !first) host.village?.note('hopRecord', { trail: `@hop.trail.${r.id}` }); // a villager heard about it
     host.confetti.burst(new THREE.Vector3(P.x, P.fy + 1.4, P.z), 0, { count: 40, speed: 6, up: 5, life: 1.3, gravity: -6, colors: [0xffd23f, 0xff5d73, 0x3ddc97, 0x4cc9f0] });
     host.game.audio.play('fanfare');
     const lines = [t('hop.t.time', { name: t(`hop.trail.${r.id}`), time: fmtTime(time) })];
     if (best && !first) lines.push(t('hop.t.newBest'));
     let coins = first ? FIRST_COINS[r.tr.T.level] : best ? 10 : 0;
+    if (medal > had) {
+      for (let m = had + 1; m <= medal; m++) coins += MEDAL_COINS[m];
+      lines.push(t(`gp.hop.medal${medal}`));
+    } else if (medal < 3) lines.push(this.nextMedal(r.id, S.hops.best[r.id]));
     const R = r.racer;
     if (R) {
-      const won = !R.done || R.time > time;
+      const won = !R.done || R.time > r.t;
       R.result = won ? 'win' : 'lose';
       if (won) {
         r.won = true;
@@ -534,19 +626,24 @@ export class Hops {
     const r = this.run;
     if (r) {
       const still = host.mode === 'hopgo' || host.mode === 'menu'; // the count-in, or the island menu open (Q): the clock waits
-      if (!still && !r.done) r.t += dt;
+      if (!still && !r.done) {
+        r.t += dt;
+        if (P && r.t >= (r.rec.length / 3) * GHOST_DT && r.rec.length < GHOST_MAX * 3) r.rec.push(...[P.x, P.fy, P.z].map((v) => Math.round(v * 100) / 100));
+      }
       if (P) this.updateCheckpoint(r, P, dt);
       if (r.racer && !still) this.updateRacer(r.racer, dt);
       // walked far away: the run stops
       if (!r.done && P && Math.hypot(P.x - r.tr.T.start.x, P.z - r.tr.T.start.z) > 30) this.stop();
       if (r.done) { this.endT -= dt; if (this.endT <= 0 && (!r.racer || r.racer.done || this.endT < -6)) this.stop(true); }
     }
+    this.updateFeathers(P);
+    this.updateGhost(this.run);
     const show = this.run && ['walk', 'hopgo', 'dialog'].includes(host.mode);
     this.el.style.display = show ? '' : 'none';
     if (show) {
       const rr = this.run;
       const vs = rr.racer ? ` · ${esc(t(`isl.npc.${rr.racer.id}`))} ${rr.racer.done ? fmtTime(rr.racer.time) : '…'}` : '';
-      const html = `🏁 ${esc(t(`hop.trail.${rr.id}`))} · ${fmtTime(rr.done ? rr.time : rr.t)}${vs}`;
+      const html = `🏁 ${esc(t(`hop.trail.${rr.id}`))} · ${fmtTime(rr.done ? rr.time : this.clock(rr))}${rr.done ? ` ${MEDAL_ICON[medalFor(rr.id, rr.time)]}` : ''}${vs}`;
       if (this.el.innerHTML !== html) this.el.innerHTML = html;
     }
   }

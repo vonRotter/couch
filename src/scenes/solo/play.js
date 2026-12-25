@@ -226,7 +226,7 @@ export class Play {
   startTag(n) {
     const host = this.host, P = host.player;
     n.busy = true; n.route = []; n.talking = false;
-    this.tag = { n, phase: 'chase', t: 20, cx: n.x, cz: n.z, mine: 0, theirs: 0, pause: 0.8, high: false };
+    this.tag = { n, phase: 'chase', t: 20, cx: n.x, cz: n.z, mine: 0, theirs: 0, pause: 0.8, high: false, level: Math.min(6, this.S.games?.tags || 0), juke: 0, turn: 0 };
     this.day().tag++;
     host.game.audio.play('go');
     this.npcSay('pip', 'play.tag.go');
@@ -244,9 +244,12 @@ export class Play {
     const onGround = P.fy < map.floorAt(P.x, P.z, st.bridge) + 0.4 && !P.air;
     let want = null, speed = 0;
     if (g.phase === 'chase') {
-      // she runs away from you (a bit slower than you), staying near where the game started
-      speed = 4.7;
-      const away = Math.atan2(dz, dx);
+      // she runs away from you (a bit slower than you; quicker for every game you have done well in), staying near
+      // where the game started. When you are close she turns sharply to one side: cut the corner
+      speed = 4.6 + g.level * 0.17;
+      g.juke -= dt; g.turn = Math.max(0, g.turn - dt);
+      if (g.level >= 1 && d < 1.9 && g.juke <= 0) { g.juke = 2.6 - g.level * 0.15; g.turn = 0.45; g.side = Math.random() < 0.5 ? 1 : -1; n.hop = 0.8; host.game.audio.play('jump'); }
+      const away = Math.atan2(dz, dx) + (g.turn > 0 ? g.side * 1.35 : 0);
       for (const off of [0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.4, -2.4]) {
         const a = away + off, x = n.x + Math.cos(a) * 0.6, z = n.z + Math.sin(a) * 0.6;
         if (Math.hypot(x - g.cx, z - g.cz) > 9 && Math.hypot(x - g.cx, z - g.cz) > Math.hypot(n.x - g.cx, n.z - g.cz)) continue;
@@ -262,7 +265,7 @@ export class Play {
       }
     } else {
       // now she is it: she chases you; up on a stump or a crate she cannot reach you
-      speed = 4.4;
+      speed = 4.4 + g.level * 0.15;
       want = Math.atan2(-dz, -dx);
       const x = n.x + Math.cos(want) * 0.6, z = n.z + Math.sin(want) * 0.6;
       if (!map.walkable(x, z, 0.45, st)) want = null;
@@ -291,6 +294,7 @@ export class Play {
     this.tag = null;
     this.npcSay('pip', g.mine ? 'play.tag.end' : 'play.tag.end0', { n: g.mine });
     host.addPts('pip', 4 + g.mine);
+    if (g.mine > g.theirs && this.S.games) this.S.games.tags = (this.S.games.tags || 0) + 1; // (next time she is quicker)
     host.grant({ coins: 10 + g.mine * 10 });
     host.markDirty();
   }
