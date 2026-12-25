@@ -235,6 +235,14 @@ html, body {
   paint-order: stroke fill; -webkit-text-stroke: 0.14em #fff; white-space: nowrap;
 }
 
+.kart-msg {
+  position: absolute; left: 50%; top: 24%; transform: translate(-50%, -50%);
+  font-size: clamp(18px, 2.2vw, 38px); font-weight: 700; color: var(--c);
+  paint-order: stroke fill; -webkit-text-stroke: 0.16em #fff; white-space: nowrap;
+}
+.kart-map { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0.92; }
+.kart-map svg { width: 100%; height: 100%; }
+
 /* Educational games */
 .edu-badge {
   display: inline-block; background: #3ddc97; color: #fff; font-weight: 700;

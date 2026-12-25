@@ -532,12 +532,14 @@ confetti bomb, and a heart float down on balloons (`brawl/items.js`). Out of tri
 in the cup you come back when your friends win the fight. In the last 30 seconds everything bounces further. Tests:
 `tests/games/brawl.test.mjs`.
 
-**Kart Party** (split-screen racing, laps by vote). Each player gets their own chase camera
-(up to a 3x2 grid). The kart drives forward on its own: steer with the stick, stick down to
-brake, A to hop, and hold A while steering to drift for a mini boost. Drive through rainbow
-boxes for items (B): Zoom boost, Banana, or a Bubble that floats a rival for a moment.
-Players further back get more boosts and a little extra speed, and the track edges steer
-you back on course.
+**Kart Party** (split-screen racing; `src/scenes/kart.js` and `src/scenes/kart/`). Vote on the **Kart Cup** (three tracks, three laps each) or one
+track: Party Park (hills and crossing sheep), Red Canyon (a gorge to jump and rolling boulders), and Starlight Road (a road in the sky, partly
+without railings, with comets). Six karts are always on the grid: grumbles take the empty places and drive with the same input as the players.
+Each player gets their own chase camera (up to a 3x2 grid). The kart drives forward on its own: steer with the stick, stick down to brake, A to
+hop, hold A while steering to drift for a mini boost, and press A in the air off a ramp for a trick that boosts on landing. A right on "go"
+gives a zoom start. Item boxes (B): Zoom, Banana, Bubble (floats a rival), Shield (takes one hit), and Honk (pushes everybody near away and
+clears peels). The front gets more peels and shields, the back more speed. Falling off costs about two seconds in a bubble. Points are 10, 7,
+5, 3, 2, and 1, and the leader starts the next race at the back. Tests: `tests/games/kartcup.test.mjs`.
 
 **Mega Ball** (team football, Rocket League spirit). A giant ball and two teams, Team Sun
 and Team Sea. Players are split automatically; before kickoff anyone can switch side with the

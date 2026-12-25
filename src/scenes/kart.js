@@ -3,217 +3,59 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { MiniGame } from '../core/minigame.js';
 import { t } from '../core/i18n.js';
 import { Character } from '../core/character.js';
-import { COLORS, PLAYER_COLORS, toon, basic, sharedGeo } from '../core/palette.js';
-import { addLights, skyTexture, makeCloud, makeTree, makeBush, seeded } from '../core/world.js';
+import { COLORS, PLAYER_COLORS, toon, sharedGeo } from '../core/palette.js';
+import { addLights } from '../core/world.js';
 import { esc } from '../core/ui.js';
-import { VotePicker, VOTES } from '../core/vote.js';
+import { Tracks, HW, WALL, N } from './kart/tracks.js';
+import { KartCup } from './kart/cup.js';
+import { blinkOn } from '../core/assist.js';
 
-const HW = 6.5; // track half width
-const WALL = HW + 3;
-const N = 900; // track samples
-const SCALE = 1.4;
-const CONTROL = [[0, -40], [35, -38], [55, -20], [50, 5], [30, 15], [25, 35], [45, 50], [20, 62], [-15, 55], [-30, 35], [-50, 30], [-55, 5], [-40, -15], [-25, -35]];
 const MAX_SPEED = 23;
 const FINISH_WAIT = 15;
 const ITEMS = {
   boost: { css: '#ffc93c' },
   banana: { css: '#ffe14d' },
   bubble: { css: '#4cc9f0' },
+  shield: { css: '#3ddc97' },
+  horn: { css: '#ff8c42' },
 };
 const ord = (i) => t(`ord.${i}`);
 
 export class KartScene extends MiniGame {
   constructor(game, opts) {
     super(game, opts);
-    this.scene.background = skyTexture('#5fc4ff', '#e2f7ff');
-    this.scene.fog = new THREE.Fog(0xd6f2ff, 90, 220);
-    this.lights = addLights(this.scene, { size: 95, dir: new THREE.Vector3(-0.5, 1, 0.35) });
+    this.lights = addLights(this.scene, { size: 100, dir: new THREE.Vector3(-0.5, 1, 0.35) });
     this.lights.sun.shadow.mapSize.set(4096, 4096);
-
-    this.buildTrack();
-    this.buildScenery();
     this.bananas = [];
     this.shots = [];
-    this.finishOrder = [];
-    this.finishTimer = null;
-    this.raceTime = 0;
-
+    this.laps = opts.laps || 3;
+    this.choice = 'cup';
+    this.list = [0, 1, 2];
+    this.leg = 0;
+    this.loadTrack(0);
     this.karts = this.players.map((p, i) => this.makeKart(p, i));
+    this.addRivals();
+    this.lineUp();
     this.overview = new THREE.PerspectiveCamera(50, 1, 1, 600);
     this.overview.position.set(0, 190, 60);
     this.overview.lookAt(0, 0, 10);
-    for (const k of this.karts) this.snapCamera(k);
 
     game.audio.playMusic('platformer');
-    this.laps = opts.laps || 3;
-    if (opts.laps) {
-      this.intro(t('game.kart'), t('kart.intro'));
-    } else {
-      this.state = 'vote';
-      this.picker = new VotePicker(this, {
-        title: () => t('game.kart'),
-        vote: VOTES.laps(3),
-        onDone: (n) => { this.picker = null; this.laps = n; this.intro(t('game.kart'), t('kart.intro')); },
-      });
-    }
+    const go = () => this.intro(t('game.kart'), t('kart.intro'));
+    if (opts.track !== undefined) { this.setCup(opts.track); go(); } else this.voteTrack(go);
   }
 
   retryOptions() {
-    return { key: this.key, laps: this.laps };
+    return { key: this.key, laps: this.laps, track: this.choice };
   }
 
   onLanguage() {
     this.picker?.render();
   }
 
-  // ---------- track ----------
-
-  buildTrack() {
-    const curve = new THREE.CatmullRomCurve3(CONTROL.map(([x, z]) => new THREE.Vector3(x * SCALE, 0, z * SCALE)), true, 'centripetal');
-    this.pts = curve.getSpacedPoints(N).slice(0, N);
-    this.tan = this.pts.map((p, i) => this.pts[(i + 1) % N].clone().sub(p).normalize());
-    this.side = this.tan.map((t) => new THREE.Vector3(-t.z, 0, t.x));
-
-    const ribbon = (inner, outer, y, colorAt) => {
-      const pos = [], col = [];
-      const c = new THREE.Color();
-      for (let i = 0; i < N; i++) {
-        const j = (i + 1) % N;
-        const a0 = this.pts[i].clone().addScaledVector(this.side[i], inner);
-        const a1 = this.pts[i].clone().addScaledVector(this.side[i], outer);
-        const b0 = this.pts[j].clone().addScaledVector(this.side[j], inner);
-        const b1 = this.pts[j].clone().addScaledVector(this.side[j], outer);
-        for (const v of [a0, b0, a1, a1, b0, b1]) pos.push(v.x, y, v.z);
-        c.set(colorAt(i));
-        for (let k = 0; k < 6; k++) col.push(c.r, c.g, c.b);
-      }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-      g.computeVertexNormals();
-      const m = new THREE.Mesh(g, new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: toon(0xffffff).gradientMap, side: THREE.DoubleSide }));
-      m.receiveShadow = true;
-      this.scene.add(m);
-      return m;
-    };
-    ribbon(-HW, HW, 0.03, (i) => (Math.floor(i / 30) % 2 ? 0x7d7896 : 0x77728f));
-    const curb = (i) => (Math.floor(i / 4) % 2 ? 0xff5d73 : 0xffffff);
-    ribbon(HW, HW + 1.3, 0.05, curb);
-    ribbon(-HW - 1.3, -HW, 0.05, curb);
-
-    // Center dashes.
-    const dashGeo = sharedGeo('dash', () => new THREE.PlaneGeometry(0.35, 2.2));
-    for (let i = 0; i < N; i += 14) {
-      const d = new THREE.Mesh(dashGeo, basic(0xfff3c4));
-      d.rotation.x = -Math.PI / 2;
-      d.rotation.z = -Math.atan2(this.tan[i].x, this.tan[i].z);
-      d.position.set(this.pts[i].x, 0.06, this.pts[i].z);
-      this.scene.add(d);
-    }
-
-    // Checkered start line + arch.
-    const c = document.createElement('canvas');
-    c.width = 128; c.height = 16;
-    const g = c.getContext('2d');
-    for (let i = 0; i < 16; i++) for (let j = 0; j < 2; j++) {
-      g.fillStyle = (i + j) % 2 ? '#2b2340' : '#ffffff';
-      g.fillRect(i * 8, j * 8, 8, 8);
-    }
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.magFilter = THREE.NearestFilter;
-    const line = new THREE.Mesh(new THREE.PlaneGeometry(HW * 2, 2), new THREE.MeshBasicMaterial({ map: tex }));
-    line.rotation.x = -Math.PI / 2;
-    line.rotation.z = -Math.atan2(this.tan[0].x, this.tan[0].z) + Math.PI / 2;
-    line.position.set(this.pts[0].x, 0.07, this.pts[0].z);
-    this.scene.add(line);
-    const arch = new THREE.Group();
-    arch.position.copy(this.pts[0]);
-    arch.rotation.y = Math.atan2(this.side[0].x, this.side[0].z) - Math.PI / 2;
-    for (const sx of [-1, 1]) {
-      const post = new THREE.Mesh(sharedGeo('kPost', () => new THREE.CylinderGeometry(0.35, 0.35, 7, 10)), toon(COLORS.white));
-      post.position.set(sx * (HW + 1.8), 3.5, 0);
-      post.castShadow = true;
-      arch.add(post);
-    }
-    const banner = new THREE.Mesh(new THREE.BoxGeometry(HW * 2 + 4, 1.4, 0.3), new THREE.MeshToonMaterial({ map: tex }));
-    banner.position.y = 6.6;
-    arch.add(banner);
-    PLAYER_COLORS.forEach((pc, i) => {
-      const b = new THREE.Mesh(sharedGeo('kBalloon', () => new THREE.SphereGeometry(0.55, 14, 10)), toon(pc.hex));
-      b.position.set((i - 2.5) * 2.4, 7.9 + (i % 2) * 0.4, 0);
-      b.scale.y = 1.2;
-      arch.add(b);
-    });
-    this.scene.add(arch);
-
-    // Item box rows.
-    this.boxes = [];
-    for (const f of [0.2, 0.47, 0.74]) {
-      const i = Math.floor(N * f);
-      for (const off of [-4.2, -1.4, 1.4, 4.2]) {
-        const pos = this.pts[i].clone().addScaledVector(this.side[i], off);
-        const mat = new THREE.MeshToonMaterial({ color: 0xffffff, transparent: true, opacity: 0.75, gradientMap: toon(0xffffff).gradientMap, emissive: 0x222222 });
-        const box = new THREE.Mesh(sharedGeo('itemBox', () => new RoundedBoxGeometry(1.4, 1.4, 1.4, 2, 0.25)), mat);
-        const star = new THREE.Mesh(sharedGeo('itemQ', () => new THREE.OctahedronGeometry(0.35)), toon(COLORS.white));
-        box.add(star);
-        box.position.set(pos.x, 1.2, pos.z);
-        box.castShadow = true;
-        this.scene.add(box);
-        this.boxes.push({ mesh: box, mat, x: pos.x, z: pos.z, t: 0, phase: Math.random() * 6 });
-      }
-    }
-  }
-
-  buildScenery() {
-    const s = this.scene;
-    const ground = new THREE.Mesh(new THREE.CircleGeometry(300, 48), toon(COLORS.grass));
-    ground.rotation.x = -Math.PI / 2;
-    ground.receiveShadow = true;
-    s.add(ground);
-    const rand = seeded(61);
-    const far = (x, z, d) => {
-      for (let i = 0; i < N; i += 6) if (Math.hypot(this.pts[i].x - x, this.pts[i].z - z) < d) return false;
-      return true;
-    };
-    let trees = 0;
-    for (let k = 0; k < 400 && trees < 44; k++) {
-      const x = (rand() - 0.5) * 220, z = (rand() - 0.5) * 200 + 15;
-      if (!far(x, z, WALL + 4)) continue;
-      const t = makeTree(rand, 1.4 + rand() * 1.2);
-      t.position.set(x, 0, z);
-      s.add(t);
-      trees++;
-    }
-    for (let i = 0; i < N; i += 45) {
-      for (const sd of [-1, 1]) {
-        const p = this.pts[i].clone().addScaledVector(this.side[i], sd * (WALL + 1.5));
-        if (!far(p.x, p.z, WALL)) continue;
-        const b = makeBush(rand, 1.4);
-        b.position.copy(p);
-        s.add(b);
-      }
-    }
-    const hillCols = [0x9be37f, 0x7ed36a, 0xb4ec8f];
-    for (let i = 0; i < 14; i++) {
-      const a = (i / 14) * Math.PI * 2;
-      const r = 200 + rand() * 40;
-      const h = new THREE.Mesh(sharedGeo('khill', () => new THREE.SphereGeometry(1, 20, 12)), toon(hillCols[i % 3]));
-      h.scale.set(40 + rand() * 20, 18 + rand() * 18, 40);
-      h.position.set(Math.cos(a) * r, -6, Math.sin(a) * r + 15);
-      s.add(h);
-    }
-    for (let i = 0; i < 12; i++) {
-      const c = makeCloud(rand, 4 + rand() * 3);
-      const a = rand() * Math.PI * 2;
-      c.position.set(Math.cos(a) * 150, 40 + rand() * 25, Math.sin(a) * 150);
-      s.add(c);
-    }
-  }
-
   // ---------- karts ----------
 
-  makeKart(p, i) {
+  makeKart(p, i, ch = new Character(p.color, { hat: p.hat })) {
     const group = new THREE.Group();
     const body = new THREE.Mesh(sharedGeo('kBody', () => new RoundedBoxGeometry(1.7, 0.55, 2.6, 3, 0.22)), toon(p.color));
     body.position.y = 0.55;
@@ -236,9 +78,9 @@ export class KartScene extends MiniGame {
       group.add(w);
       wheels.push(w);
     }
-    const ch = new Character(p.color, { hat: p.hat });
-    ch.group.scale.setScalar(0.66);
+    ch.group.scale.setScalar(p.bot ? 1.05 : 0.66);
     ch.group.position.set(0, 0.72, -0.2);
+    for (const x of [-0.45, 0.45]) { const pipe = new THREE.Mesh(sharedGeo('kPipe', () => new THREE.CylinderGeometry(0.13, 0.16, 0.7, 10).rotateX(Math.PI / 2 - 0.25)), toon(0xb8bccd)); pipe.position.set(x, 0.62, -1.5); group.add(pipe); }
     group.add(ch.group);
     const bubble = new THREE.Mesh(sharedGeo('kBubble', () => new THREE.SphereGeometry(1.8, 22, 16)), toon(0xbfe9ff, { transparent: true, opacity: 0.4 }));
     bubble.position.y = 1;
@@ -246,27 +88,20 @@ export class KartScene extends MiniGame {
     group.add(bubble);
     this.scene.add(group);
 
-    const row = Math.floor(i / 2), sd = i % 2 ? 1 : -1;
-    const idx = (N - 8 - row * 7) % N;
-    const pos = this.pts[idx].clone().addScaledVector(this.side[idx], sd * 2.8);
-    const heading = Math.atan2(this.tan[idx].x, this.tan[idx].z);
-    const cam = new THREE.PerspectiveCamera(62, 1, 0.3, 400);
-    const hud = this.game.ui.label('kart-hud');
-    hud.style.setProperty('--c', p.css);
-    return {
-      p, group, body, wheels, ch, bubble, cam, hud, hudCache: '',
-      x: pos.x, z: pos.z, y: 0, vy: 0, heading, camH: heading, speed: 0,
-      idx, lap: 0, halfway: true, finished: false, place: i,
-      item: null, rollT: 0, boostT: 0, spinT: 0, bubbleT: 0, immuneT: 0,
-      drift: 0, driftT: 0, steerVis: 0, onTrack: true, bumpCd: 0,
-      camPos: new THREE.Vector3(), camLook: new THREE.Vector3(),
-    };
+    const shield = new THREE.Mesh(sharedGeo('kShield', () => new THREE.IcosahedronGeometry(2, 1)), new THREE.MeshBasicMaterial({ color: 0x7dffc8, wireframe: true, transparent: true, opacity: 0.75 }));
+    shield.position.y = 0.9;
+    shield.visible = false;
+    group.add(shield);
+    group.rotation.order = 'YXZ';
+    const cam = p.bot ? null : new THREE.PerspectiveCamera(62, 1, 0.3, 600), hud = p.bot ? null : this.game.ui.label('kart-hud');
+    hud?.style.setProperty('--c', p.css);
+    return { p, group, body, wheels, ch, bubble, shield, cam, hud, hudCache: '', points: 0, places: [], camPos: new THREE.Vector3(), camLook: new THREE.Vector3() }; // (lineUp sets the rest)
   }
 
   snapCamera(k) {
     const f = new THREE.Vector3(Math.sin(k.heading), 0, Math.cos(k.heading));
-    k.camPos.set(k.x, 3.6, k.z).addScaledVector(f, -8);
-    k.camLook.set(k.x, 1, k.z).addScaledVector(f, 4);
+    k.camPos.set(k.x, k.abs + 3.6, k.z).addScaledVector(f, -8);
+    k.camLook.set(k.x, k.abs + 1, k.z).addScaledVector(f, 4);
   }
 
   nearest(k) {
@@ -285,12 +120,31 @@ export class KartScene extends MiniGame {
   }
 
   rollItem(k) {
-    const n = this.karts.length;
-    const behind = n > 1 ? k.place / (n - 1) : 0.5;
-    const r = Math.random();
-    const boostP = 0.2 + behind * 0.35;
-    const bubbleP = 0.3;
-    return r < boostP ? 'boost' : r < boostP + bubbleP ? 'bubble' : 'banana';
+    const behind = k.place / Math.max(1, this.karts.length - 1), r = Math.random(); // in front: peels and shields; at the back: speed
+    const odds = [['boost', 0.1 + behind * 0.42], ['bubble', 0.1 + behind * 0.18], ['horn', 0.16], ['shield', 0.27 - behind * 0.12], ['banana', 1]];
+    let sum = 0;
+    return odds.find(([, p]) => r < (sum += p))[0];
+  }
+
+  /** A short word in this player's own window. */
+  tell(k, key) { k.msg = key; k.msgT = this.time + 1.1; }
+
+  /** Something hits a kart. A shield takes it, and nobody is hit twice in a row. */
+  hit(k, how, sec) {
+    if (k.immuneT > 0 || k.bubbleT > 0 || k.fallT > 0) return false;
+    if (k.shieldT > 0) {
+      k.shieldT = 0;
+      k.immuneT = 1;
+      this.game.audio.play('trap');
+      if (!k.p.bot) this.tell(k, 'kc.blocked');
+      return false;
+    }
+    if (how === 'bubble') k.bubbleT = sec; else k.spinT = sec;
+    k.immuneT = sec + 1.4;
+    k.drift = 0;
+    k.boostT = 0;
+    this.game.audio.play(how === 'bubble' ? 'trap' : 'dizzy');
+    return true;
   }
 
   useItem(k) {
@@ -307,39 +161,50 @@ export class KartScene extends MiniGame {
       tip.position.set(0.45, 0.25, 0);
       mesh.add(peel, tip);
       const x = k.x - f.x * 2.6, z = k.z - f.z * 2.6;
-      mesh.position.set(x, 0, z);
+      const i = this.nearest({ x, z, idx: k.idx }).i, y = this.groundAt(i, x, z);
+      mesh.position.set(x, y, z);
       this.scene.add(mesh);
-      this.bananas.push({ mesh, x, z, owner: k, t: 0 });
+      this.bananas.push({ mesh, x, z, y, owner: k, t: 0 });
       this.game.audio.play('select');
     } else if (k.item === 'bubble') {
       const mesh = new THREE.Mesh(sharedGeo('kShot', () => new THREE.SphereGeometry(0.75, 16, 12)), toon(0xbfe9ff, { transparent: true, opacity: 0.6 }));
       this.scene.add(mesh);
       this.shots.push({ mesh, x: k.x + f.x * 2.5, z: k.z + f.z * 2.5, idx: k.idx, owner: k, t: 0, heading: k.heading });
       this.game.audio.play('bubble');
+    } else if (k.item === 'shield') {
+      k.shieldT = 9;
+      this.game.audio.play('go');
+    } else if (k.item === 'horn') { // pushes everybody near away, and clears peels and bubbles
+      this.game.audio.play('beep');
+      this.confetti.burst(new THREE.Vector3(k.x, k.abs + 1.2, k.z), 0xff8c42, { count: 26, speed: 11, up: 2, size: 0.3 });
+      for (const o of this.karts) if (o !== k && Math.hypot(o.x - k.x, o.z - k.z) < 9 && Math.abs(o.abs - k.abs) < 3) this.hit(o, 'spin', 0.7);
+      this.bananas = this.bananas.filter((b) => { const near = Math.hypot(b.x - k.x, b.z - k.z) < 9; if (near) this.scene.remove(b.mesh); return !near; });
+      for (const q of this.shots) if (q.owner !== k && Math.hypot(q.x - k.x, q.z - k.z) < 12) q.t = 99;
     }
     k.item = null;
   }
 
   updateKart(k, dt) {
-    const inp = this.input(k.p) || { x: 0, y: 0, a: false, b: false, aPressed: false, bPressed: false };
+    const inp = (k.p.bot ? this.state === 'play' && !k.finished && this.rivalInput(k, dt) : this.input(k.p)) || { x: 0, y: 0, a: false, b: false, aPressed: false, bPressed: false };
     const racing = this.state === 'play';
-    k.boostT -= dt; k.spinT -= dt; k.bubbleT -= dt; k.immuneT -= dt; k.bumpCd -= dt;
+    k.boostT -= dt; k.spinT -= dt; k.bubbleT -= dt; k.immuneT -= dt; k.bumpCd -= dt; k.shieldT -= dt; k.padT -= dt;
+    if (k.fallT > 0) { this.updateFall(k, dt); return; }
     if (k.rollT > 0) {
       k.rollT -= dt;
-      if (k.rollT <= 0) { k.item = k.pendingItem; this.game.audio.play('coin'); }
+      if (k.rollT <= 0) { k.item = k.pendingItem; if (!k.p.bot) this.game.audio.play('coin'); }
     }
 
     let steer = racing && !k.finished ? inp.x : 0;
     if (k.finished) steer = this.autoSteer(k);
     const n = this.karts.length;
-    const rubber = n > 1 ? 1 + (k.place / (n - 1)) * 0.12 : 1;
-    let max = MAX_SPEED * rubber * (k.onTrack ? 1 : 0.55);
+    const rubber = k.p.bot ? 0.9 + k.skill * 0.105 : 1 + (k.place / Math.max(1, n - 1)) * 0.05; // (whoever is behind gets a little; the rivals never do)
+    let max = MAX_SPEED * rubber * (k.onTrack || !k.grounded ? 1 : 0.55) * (1 - THREE.MathUtils.clamp(k.slope, -0.3, 0.3) * 0.55);
     if (k.boostT > 0) max *= 1.5;
     if (k.finished) max *= 0.6;
 
     if (k.bubbleT > 0) {
       k.speed *= Math.max(0, 1 - 4 * dt);
-      k.y = THREE.MathUtils.lerp(k.y, 1.6, Math.min(1, dt * 6));
+      k.lift = THREE.MathUtils.lerp(k.lift, 1.6, Math.min(1, dt * 6));
       k.bubble.visible = true;
     } else if (k.spinT > 0) {
       k.speed *= Math.max(0, 1 - 2.5 * dt);
@@ -360,15 +225,25 @@ export class KartScene extends MiniGame {
 
       // Hop into a drift: hold A while steering; let go after a while for a mini boost.
       if (racing && !k.finished) {
-        if (inp.aPressed && k.y <= 0.01) {
-          k.vy = 5;
-          this.game.audio.play('jump');
+        if (inp.aPressed && this.raceTime < 0.45 && !k.zoomed) { // right on "go"
+          k.zoomed = true;
+          k.speed = 14;
+          k.boostT = 1;
+          this.game.audio.play('whoosh');
+          if (!k.p.bot) this.tell(k, 'kc.start');
+        } else if (inp.aPressed && k.trickOk && !k.trick) { // in the air off a ramp
+          k.trick = 0.01;
+          this.game.audio.play('doubleJump');
+        } else if (inp.aPressed && k.grounded) {
+          k.vy = 5 + Math.max(0, k.vy);
+          k.grounded = false;
+          if (!k.p.bot) this.game.audio.play('jump');
           if (Math.abs(inp.x) > 0.3 && k.speed > 10) { k.drift = Math.sign(inp.x); k.driftT = 0; }
         }
         if (k.drift && (!inp.a || k.speed < 8)) {
           if (k.driftT > 0.8) {
             k.boostT = Math.max(k.boostT, k.driftT > 1.6 ? 1.2 : 0.7);
-            this.game.audio.play('whoosh');
+            if (!k.p.bot) this.game.audio.play('whoosh');
           }
           k.drift = 0;
         }
@@ -380,12 +255,6 @@ export class KartScene extends MiniGame {
       k.heading -= turn * grip * dt;
     }
 
-    k.vy -= 22 * dt;
-    if (k.bubbleT <= 0) {
-      k.y += k.vy * dt;
-      if (k.y <= 0) { k.y = 0; k.vy = 0; }
-    }
-
     const fx = Math.sin(k.heading), fz = Math.cos(k.heading);
     k.x += fx * k.speed * dt;
     k.z += fz * k.speed * dt;
@@ -395,11 +264,12 @@ export class KartScene extends MiniGame {
     const near = this.nearest(k);
     k.idx = near.i;
     k.onTrack = near.d < HW + 0.8;
-    if (near.d > WALL) {
+    if (near.d > WALL && this.railAt(near.i)) {
       const p = this.pts[near.i];
       const dx = k.x - p.x, dz = k.z - p.z;
-      k.x = p.x + (dx / near.d) * WALL;
-      k.z = p.z + (dz / near.d) * WALL;
+      const off = near.d; near.d = WALL;
+      k.x = p.x + (dx / off) * WALL;
+      k.z = p.z + (dz / off) * WALL;
       k.speed *= Math.max(0, 1 - 2 * dt);
       // Turn the kart back along the track so nobody stays pinned against the edge.
       const t = this.tan[near.i];
@@ -407,8 +277,9 @@ export class KartScene extends MiniGame {
       let dh = along - k.heading;
       dh = Math.atan2(Math.sin(dh), Math.cos(dh));
       if (Math.abs(dh) < Math.PI * 0.75) k.heading += dh * Math.min(1, dt * 3);
-      if (k.bumpCd <= 0) { this.game.audio.play('bump'); k.bumpCd = 0.6; }
+      if (k.bumpCd <= 0) { if (!k.p.bot) this.game.audio.play('bump'); k.bumpCd = 0.6; }
     }
+    if (this.updateHeight(k, near.i, dt)) return;
 
     // Laps.
     if (prevIdx > N * 0.85 && k.idx < N * 0.15) {
@@ -416,7 +287,7 @@ export class KartScene extends MiniGame {
         k.halfway = false;
         k.lap++;
         if (k.lap > this.laps && !k.finished) this.finishKart(k);
-        else if (k.lap === this.laps && k.p) this.game.ui.toast(t('kart.final', { name: k.p.name }));
+        else if (k.lap === this.laps && !k.p.bot) this.game.ui.toast(t('kart.final', { name: k.p.name }));
       }
     }
     if (prevIdx < N * 0.15 && k.idx > N * 0.85 && !k.finished) {
@@ -427,8 +298,15 @@ export class KartScene extends MiniGame {
     if (k.idx > N * 0.45 && k.idx < N * 0.6) k.halfway = true;
 
     // Visuals.
-    k.group.position.set(k.x, k.y, k.z);
-    k.group.rotation.y = k.heading;
+    if (k.bubbleT <= 0) k.lift *= Math.max(0, 1 - dt * 9);
+    if (k.trick) k.trick += dt;
+    const flip = k.trick ? Math.min(1, k.trick / 0.45) * Math.PI * 2 : 0;
+    k.group.position.set(k.x, k.abs + k.lift, k.z);
+    k.group.rotation.y = k.heading + flip;
+    k.pitch = THREE.MathUtils.lerp(k.pitch, k.grounded ? -Math.atan(k.slope) : THREE.MathUtils.clamp(-k.vy * 0.03, -0.35, 0.35), Math.min(1, dt * 10));
+    k.group.rotation.x = k.pitch;
+    k.shield.visible = k.shieldT > 0 && (k.shieldT > 1.5 || blinkOn(this.time, 3));
+    k.shield.rotation.y += dt * 1.5;
     k.steerVis = THREE.MathUtils.lerp(k.steerVis, steer + k.drift * 0.6, Math.min(1, dt * 8));
     k.group.rotation.z = k.steerVis * 0.08;
     k.wheels[0].rotation.y = k.wheels[1].rotation.y = -steer * 0.4;
@@ -439,13 +317,14 @@ export class KartScene extends MiniGame {
       const col = k.driftT > 1.6 ? 0xff8c42 : 0x4cc9f0;
       for (const sd of [-1, 1]) {
         const wx = k.x - fx * 1 + Math.cos(k.heading) * sd * 0.9, wz = k.z - fz * 1 - Math.sin(k.heading) * sd * 0.9;
-        this.confetti.burst(new THREE.Vector3(wx, 0.3, wz), col, { count: 1, speed: 2, up: 2, size: 0.15, life: 0.3 });
+        this.confetti.burst(new THREE.Vector3(wx, k.abs + 0.3, wz), col, { count: 1, speed: 2, up: 2, size: 0.15, life: 0.3 });
       }
     }
     if (k.boostT > 0 && Math.random() < 0.7) {
-      this.puffs.burst(new THREE.Vector3(k.x - fx * 1.6, 0.6, k.z - fz * 1.6), 0xffffff, { count: 1, speed: 1, up: 0.5, size: 0.4, life: 0.4, gravity: 0 });
+      this.puffs.burst(new THREE.Vector3(k.x - fx * 1.6, k.abs + 0.6, k.z - fz * 1.6), 0xffffff, { count: 1, speed: 1, up: 0.5, size: 0.4, life: 0.4, gravity: 0 });
     }
 
+    if (!k.cam) return;
     // Camera keeps its own heading so spins don't make anyone dizzy.
     if (k.spinT <= 0) {
       let d = k.heading - k.camH;
@@ -453,12 +332,76 @@ export class KartScene extends MiniGame {
       k.camH += d * Math.min(1, dt * 5);
     }
     const cf = new THREE.Vector3(Math.sin(k.camH), 0, Math.cos(k.camH));
-    const want = new THREE.Vector3(k.x, 3.6 + k.y * 0.5, k.z).addScaledVector(cf, -8);
+    const want = new THREE.Vector3(k.x, k.abs + 3.6, k.z).addScaledVector(cf, -8);
     k.camPos.lerp(want, Math.min(1, dt * 8));
-    k.camLook.lerp(new THREE.Vector3(k.x, 1.2 + k.y * 0.5, k.z).addScaledVector(cf, 4), Math.min(1, dt * 10));
+    k.camLook.lerp(new THREE.Vector3(k.x, k.abs + 1.2, k.z).addScaledVector(cf, 4), Math.min(1, dt * 10));
     k.cam.position.copy(k.camPos);
     k.cam.lookAt(k.camLook);
     k.cam.fov = THREE.MathUtils.lerp(k.cam.fov, k.boostT > 0 ? 72 : 62, Math.min(1, dt * 4));
+  }
+
+  /** Up and down hills, off the ramps, and off the road. True if the kart fell. */
+  updateHeight(k, i, dt) {
+    const g = this.groundAt(i, k.x, k.z), falls = k.abs - g;
+    if (k.grounded && falls < 0.7) { // stick to the road
+      const vg = THREE.MathUtils.clamp((g - k.abs) / dt, -12, 9);
+      k.slope = THREE.MathUtils.lerp(k.slope, THREE.MathUtils.clamp((vg / Math.max(4, k.speed)), -0.5, 0.5), Math.min(1, dt * 12));
+      k.vy = k.speed > 3 ? THREE.MathUtils.lerp(k.vy, vg, Math.min(1, dt * 14)) : 0;
+      k.abs = g;
+      if (k.onTrack) k.safeIdx = i;
+    } else {
+      if (k.grounded) { // off a ramp
+        k.grounded = false;
+        k.trickOk = k.vy > 2.5;
+        if (k.trickOk && !k.p.bot) this.game.audio.play('jump');
+      }
+      k.vy -= 22 * dt;
+      k.abs += k.vy * dt;
+      if (k.vy < 0 && k.abs <= g && g - k.abs < 2) {
+        k.abs = g;
+        k.grounded = true;
+        k.vy = 0;
+        if (k.trick) {
+          k.boostT = Math.max(k.boostT, 0.9);
+          this.confetti.burst(new THREE.Vector3(k.x, k.abs + 0.5, k.z), 0, { count: 18, speed: 6, colors: PLAYER_COLORS.map((c) => c.hex) });
+          if (!k.p.bot) { this.game.audio.play('star'); this.tell(k, 'kc.trick'); }
+        }
+        k.trick = 0;
+        k.trickOk = false;
+      }
+    }
+    k.y = Math.max(0, k.abs - g);
+    if (k.abs > this.pts[i].y - 9) return false;
+    k.fallT = 1.7;
+    k.drift = k.trick = 0;
+    k.trickOk = false;
+    if (!k.p.bot) { this.game.audio.play('bubble'); this.tell(k, 'kc.fell'); }
+    return true;
+  }
+
+  /** Floats back to the road in a bubble, past the gap if that was the trouble. */
+  updateFall(k, dt) {
+    k.fallT -= dt;
+    let i = k.safeIdx;
+    const gap = this.track.gaps.find(([a, b]) => i / N > a - 0.02 && i / N < b);
+    if (gap) i = Math.ceil(gap[1] * N) + 4;
+    const p = this.pts[i], f = Math.min(1, dt * 5);
+    k.x += (p.x - k.x) * f;
+    k.z += (p.z - k.z) * f;
+    k.abs += (p.y + Math.max(0, k.fallT - 0.2) * 3 - k.abs) * f;
+    k.heading = k.camH = Math.atan2(this.tan[i].x, this.tan[i].z);
+    k.idx = this.nearest(k).i;
+    k.speed = k.vy = k.slope = k.pitch = 0;
+    k.bubble.visible = k.fallT > 0;
+    k.group.position.set(k.x, k.abs, k.z);
+    k.group.rotation.set(0, k.heading, 0);
+    if (k.fallT <= 0) { Object.assign(k, { idx: i, x: p.x, z: p.z, abs: p.y, grounded: true, immuneT: 1.5, speed: 8 }); }
+    if (!k.cam) return;
+    const c = new THREE.Vector3(Math.sin(k.camH), 0, Math.cos(k.camH));
+    k.camPos.lerp(new THREE.Vector3(k.x, k.abs + 3.6, k.z).addScaledVector(c, -8), Math.min(1, dt * 5));
+    k.camLook.lerp(new THREE.Vector3(k.x, k.abs + 1.2, k.z).addScaledVector(c, 4), Math.min(1, dt * 6));
+    k.cam.position.copy(k.camPos);
+    k.cam.lookAt(k.camLook);
   }
 
   autoSteer(k) {
@@ -474,20 +417,18 @@ export class KartScene extends MiniGame {
     k.finishTime = this.raceTime;
     this.finishOrder.push(k);
     k.drift = 0;
-    this.game.audio.play('star');
-    this.confetti.burst(new THREE.Vector3(k.x, 2, k.z), 0, { count: 40, speed: 8, colors: PLAYER_COLORS.map((c) => c.hex) });
-    if (this.finishOrder.length === 1) {
-      this.finishTimer = FINISH_WAIT;
-      if (this.karts.length > 1) this.game.ui.toast(t('kart.winsRace', { name: k.p.name }), 2400);
-    }
-    if (this.karts.every((x) => x.finished)) this.later(1.5, () => this.end());
+    this.game.audio.play(k.p.bot ? 'beep' : 'star');
+    this.confetti.burst(new THREE.Vector3(k.x, k.abs + 2, k.z), 0, { count: 40, speed: 8, colors: PLAYER_COLORS.map((c) => c.hex) });
+    if (this.finishOrder.length === 1) this.game.ui.toast(t('kart.winsRace', { name: k.p.name }), 2400);
+    if (!k.p.bot && this.finishTimer === null) this.finishTimer = FINISH_WAIT; // (a rival over the line hurries nobody)
+    if (this.karts.every((x) => x.finished || x.p.bot)) this.later(2, () => this.end());
   }
 
   updateObjects(dt) {
     for (const b of this.boxes) {
       b.mesh.rotation.y += dt * 1.5;
       b.mesh.rotation.x = Math.sin(this.time + b.phase) * 0.3;
-      b.mesh.position.y = 1.2 + Math.sin(this.time * 2 + b.phase) * 0.15;
+      b.mesh.position.y = b.y + Math.sin(this.time * 2 + b.phase) * 0.15;
       b.mat.color.setHSL((this.time * 0.3 + b.phase) % 1, 0.8, 0.7);
       if (b.t > 0) {
         b.t -= dt;
@@ -497,14 +438,14 @@ export class KartScene extends MiniGame {
       }
       b.mesh.scale.lerp(new THREE.Vector3(1, 1, 1), Math.min(1, dt * 5));
       for (const k of this.karts) {
-        if (Math.hypot(k.x - b.x, k.z - b.z) < 1.8) {
+        if (Math.hypot(k.x - b.x, k.z - b.z) < 1.8 && Math.abs(k.abs + 1 - b.y) < 2.5) {
           b.t = 3;
           b.mesh.visible = false;
-          this.confetti.burst(new THREE.Vector3(b.x, 1.2, b.z), 0, { count: 14, speed: 5, colors: PLAYER_COLORS.map((c) => c.hex) });
+          this.confetti.burst(new THREE.Vector3(b.x, b.y, b.z), 0, { count: 14, speed: 5, colors: PLAYER_COLORS.map((c) => c.hex) });
           if (!k.item && k.rollT <= 0) {
             k.pendingItem = this.rollItem(k);
             k.rollT = 0.7;
-            this.game.audio.play('select');
+            if (!k.p.bot) this.game.audio.play('select');
           }
           break;
         }
@@ -513,12 +454,11 @@ export class KartScene extends MiniGame {
     for (const bn of this.bananas) {
       bn.t += dt;
       for (const k of this.karts) {
-        if ((k === bn.owner && bn.t < 0.6) || k.bubbleT > 0 || k.y > 0.8) continue;
+        if ((k === bn.owner && bn.t < 0.6) || k.bubbleT > 0 || k.fallT > 0 || k.abs > bn.y + 0.8 || k.abs < bn.y - 2) continue;
         if (Math.hypot(k.x - bn.x, k.z - bn.z) < 1.4) {
-          k.spinT = 0.9;
+          this.hit(k, 'spin', 0.9);
           bn.dead = true;
           this.scene.remove(bn.mesh);
-          this.game.audio.play('dizzy');
           break;
         }
       }
@@ -529,7 +469,7 @@ export class KartScene extends MiniGame {
       // Follow the track and home in on the closest kart ahead.
       let target = this.pts[(s.idx + 10) % N];
       for (const k of this.karts) {
-        if (k === s.owner || k.bubbleT > 0) continue;
+        if (k === s.owner || k.bubbleT > 0 || Math.abs(k.abs - this.pts[s.idx].y) > 4) continue;
         const dx = k.x - s.x, dz = k.z - s.z;
         const d = Math.hypot(dx, dz);
         if (d < 22 && dx * Math.sin(s.heading) + dz * Math.cos(s.heading) > 0) { target = { x: k.x, z: k.z }; break; }
@@ -542,24 +482,34 @@ export class KartScene extends MiniGame {
       s.z += Math.cos(s.heading) * 34 * dt;
       const near = this.nearest(s);
       s.idx = near.i;
-      s.mesh.position.set(s.x, 1, s.z);
+      const sy = this.pts[s.idx].y;
+      s.mesh.position.set(s.x, sy + 1, s.z);
       for (const k of this.karts) {
-        if (k === s.owner || k.bubbleT > 0) continue;
+        if (k === s.owner || k.bubbleT > 0 || Math.abs(k.abs - sy) > 2.5) continue;
         if (Math.hypot(k.x - s.x, k.z - s.z) < 1.8) {
-          k.bubbleT = 1.3;
-          k.drift = 0;
+          this.hit(k, 'bubble', 1.3);
           s.t = 99;
-          this.game.audio.play('trap');
           break;
         }
       }
       if (s.t > 4) {
         s.dead = true;
         this.scene.remove(s.mesh);
-        this.puffs.burst(new THREE.Vector3(s.x, 1, s.z), 0xffffff, { count: 8, size: 0.4 });
+        this.puffs.burst(new THREE.Vector3(s.x, sy + 1, s.z), 0xffffff, { count: 8, size: 0.4 });
       }
     }
     this.shots = this.shots.filter((s) => !s.dead);
+
+    // Boost pads, and what crosses the road.
+    for (const k of this.karts) {
+      if (k.fallT > 0) continue;
+      if (k.padT <= 0 && k.y < 0.6 && this.pads.some((p) => Math.hypot(k.x - p.x, k.z - p.z) < 2.3 && Math.abs(k.abs - p.y) < 2)) { k.padT = 1; k.boostT = Math.max(k.boostT, 0.9); if (!k.p.bot) this.game.audio.play('zap'); }
+      for (const c of this.crossers) {
+        if (k.abs > c.y + 2.4 || k.abs < c.y - 2 || Math.hypot(k.x - c.x, k.z - c.z) > (c.kind === 'boulder' ? 2.6 : 2.1)) continue;
+        if (c.kind !== 'sheep') this.hit(k, 'spin', 0.9);
+        else if (k.bumpCd <= 0) { k.speed *= 0.35; k.boostT = 0; k.bumpCd = 0.7; if (!k.p.bot) this.game.audio.play('boing'); this.puffs.burst(new THREE.Vector3(c.x, c.y + 1.2, c.z), 0xffffff, { count: 8, size: 0.4 }); }
+      }
+    }
 
     // Karts bump each other.
     for (let i = 0; i < this.karts.length; i++) {
@@ -567,11 +517,11 @@ export class KartScene extends MiniGame {
         const a = this.karts[i], b = this.karts[j];
         const dx = b.x - a.x, dz = b.z - a.z;
         const d = Math.hypot(dx, dz);
-        if (d < 1.9 && d > 1e-3) {
+        if (d < 1.9 && d > 1e-3 && Math.abs(a.abs - b.abs) < 1.5 && a.fallT <= 0 && b.fallT <= 0) {
           const push = (1.9 - d) / 2;
           a.x -= (dx / d) * push; a.z -= (dz / d) * push;
           b.x += (dx / d) * push; b.z += (dz / d) * push;
-          if (a.bumpCd <= 0) { this.game.audio.play('bump'); a.bumpCd = b.bumpCd = 0.4; }
+          if (a.bumpCd <= 0) { if (!a.p.bot || !b.p.bot) this.game.audio.play('bump'); a.bumpCd = b.bumpCd = 0.4; }
         }
       }
     }
@@ -589,7 +539,7 @@ export class KartScene extends MiniGame {
 
   layout() {
     const W = window.innerWidth, H = window.innerHeight;
-    const n = this.karts.length;
+    const n = this.players.length;
     const cols = n <= 2 ? 1 : n <= 4 ? 2 : 3;
     const rows = n === 1 ? 1 : 2;
     const cells = [];
@@ -609,7 +559,7 @@ export class KartScene extends MiniGame {
     renderer.shadowMap.needsUpdate = true;
     renderer.setScissorTest(true);
     cells.forEach((cell, i) => {
-      const k = this.karts[i];
+      const k = i < this.players.length ? this.karts[i] : null; // (the players come first)
       const cam = k ? k.cam : this.overview;
       cam.aspect = cell.w / cell.h;
       cam.updateProjectionMatrix();
@@ -624,10 +574,11 @@ export class KartScene extends MiniGame {
   updateHud() {
     const cells = this.layout();
     this.karts.forEach((k, i) => {
+      if (!k.hud) return;
       const c = cells[i];
       const lap = Math.min(this.laps, Math.max(1, k.lap));
       const item = k.rollT > 0 ? '<div class="kart-item rolling">?</div>' : k.item ? `<div class="kart-item" style="--ic:${ITEMS[k.item].css}">${t(`kart.item.${k.item}`)}</div>` : '<div class="kart-item empty"></div>';
-      const status = k.finished ? `<div class="kart-done">${t('kart.finished', { ord: ord(this.finishOrder.indexOf(k)) })}</div>` : '';
+      const status = k.finished ? `<div class="kart-done">${t('kart.finished', { ord: ord(this.finishOrder.indexOf(k)) })}</div>` : k.msg && this.time < k.msgT ? `<div class="kart-msg">${t(k.msg)}</div>` : '';
       const html = `<div class="kart-place">${ord(k.place)}</div><div class="kart-lap">${esc(k.p.name)} · ${t('kart.lap', { a: lap, b: this.laps })}</div>${item}${status}`;
       if (html !== k.hudCache) { k.hud.innerHTML = html; k.hudCache = html; }
       k.hud.style.transform = `translate(${c.x}px, ${c.y}px)`;
@@ -640,22 +591,17 @@ export class KartScene extends MiniGame {
     if (this.state === 'results') return;
     this.updatePlaces();
     const ranked = [...this.karts].sort((a, b) => a.place - b.place);
-    for (const k of this.karts) k.hud.style.display = 'none';
-    this.finish({
-      title: this.karts.length === 1 ? t('kart.solo') : t('kart.winsRace', { name: ranked[0].p.name }),
-      subtitle: t('kart.sub', { n: this.laps }),
-      rows: ranked.map((k, i) => ({
-        css: k.p.css, name: k.p.name, value: ord(i),
-        detail: k.finished ? `${k.finishTime.toFixed(1)} s` : t('kart.lapShort', { n: Math.max(1, Math.min(this.laps, k.lap)) }), crown: i === 0,
-      })),
-      stars: 2,
-    });
+    if (this.raceOver(ranked)) return;
+    for (const k of this.karts) if (k.hud) k.hud.style.display = 'none';
+    this.finish(this.cupResult());
   }
 
   update(dt) {
     if (this.state === 'vote') this.picker?.update(dt);
     if (this.state === 'play') this.raceTime += dt;
+    this.updateTrack(dt);
     for (const k of this.karts) this.updateKart(k, dt);
+    this.updateMap();
     if (this.updateResults(dt)) return;
     this.updateObjects(dt);
     this.updatePlaces();
@@ -664,8 +610,8 @@ export class KartScene extends MiniGame {
       this.finishTimer -= dt;
       if (this.finishTimer <= 0) this.end();
     }
-    const timer = this.finishTimer !== null && this.state === 'play' && this.karts.length > 1 ? `<div class="pill">${t('kart.closes')} <b>${Math.ceil(this.finishTimer)}</b></div>` : '';
-    this.game.ui.setTop(timer);
+    const timer = this.finishTimer !== null && this.state === 'play' && this.karts.some((k) => !k.p.bot && !k.finished) ? `<div class="pill">${t('kart.closes')} <b>${Math.ceil(this.finishTimer)}</b></div>` : '';
+    this.game.ui.setTop((this.list.length > 1 && this.state === 'play' ? `<div class="pill"><b>${t('kc.race', { n: Math.min(3, this.leg + 1) })}</b></div>` : '') + timer);
   }
 
   dispose() {
@@ -673,3 +619,5 @@ export class KartScene extends MiniGame {
     this.game.renderer.shadowMap.autoUpdate = true;
   }
 }
+
+Object.assign(KartScene.prototype, Tracks, KartCup);

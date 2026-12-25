@@ -105,7 +105,7 @@ const en = {
   'brawl.botWins': 'Bonk Bot wins this time!', 'brawl.sub': 'Last one on the island',
   'brawl.left': '{n} left', 'brawl.ghost': 'Ghost', 'brawl.ghostTag': 'ghost', 'brawl.detail': '{k} bonks · {f} falls',
 
-  'kart.intro': 'Steer with the stick · [A]: hop & drift · [B]: use item · 3 laps',
+  'kart.intro': 'Stick: steer · [A]: hop, drift, and tricks · [B]: use item · [A] on go: zoom start',
   'kart.item.boost': 'Zoom', 'kart.item.banana': 'Banana', 'kart.item.bubble': 'Bubble',
   'kart.final': '{name}: final lap!', 'kart.winsRace': '{name} wins the race!',
   'kart.lap': 'Lap {a}/{b}', 'kart.finished': 'Finished {ord}!', 'kart.closes': 'Finish closes in',
@@ -268,7 +268,7 @@ const no = {
   'brawl.botWins': 'Dunkebot vant denne gangen!', 'brawl.sub': 'Sist igjen på øya',
   'brawl.left': '{n} igjen', 'brawl.ghost': 'Spøkelse', 'brawl.ghostTag': 'spøkelse', 'brawl.detail': '{k} dunk · {f} fall',
 
-  'kart.intro': 'Styr med pinnen · [A]: hopp og drift · [B]: bruk ting · 3 runder',
+  'kart.intro': 'Pinnen: styr · [A]: hopp, drift og triks · [B]: bruk ting · [A] på start: turbostart',
   'kart.item.boost': 'Turbo', 'kart.item.banana': 'Banan', 'kart.item.bubble': 'Boble',
   'kart.final': '{name}: siste runde!', 'kart.winsRace': '{name} vinner løpet!',
   'kart.lap': 'Runde {a}/{b}', 'kart.finished': 'I mål som nr. {ord}!', 'kart.closes': 'Målet stenger om',
