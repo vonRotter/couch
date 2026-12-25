@@ -30,8 +30,8 @@ import { THEMES } from './breach/models.js';
 // of the map's landing zone ([A] lands the current mech or picks a landed one up again, [B] takes the
 // last one back, then [A] on Start! or hold [C]). The first bug plans and spawn mounds already show.
 //
-// Campaign: pick Easy or Hard and one of three squads, then Clover Isle, Sandy Isle and Frosty Isle
-// (3-4 battles each) and the finale at the Grumble Hive. Stars from battles and bonus objectives buy
+// Campaign: pick Easy or Hard and one of three squads (a fourth joins once a campaign is won), then Clover Isle,
+// Sandy Isle, Frosty Isle and Toy Works (3-4 battles each) and the finale at the Grumble Hive. Stars from battles and bonus objectives buy
 // upgrades between islands. Easy: all intents shown, unlimited move undo, one rewind per battle,
 // +2 grid power per battle won, a lost battle is retried. Hard: one undo per turn, no rewind, no power
 // per battle won (only per island cleared and from batteries), an empty grid restarts the campaign.
@@ -133,6 +133,11 @@ export class BreachScene extends MiniGame {
       case 'step': a.tone(180 * r, 0.06, { type: 'square', vol: 0.04, slide: 0.7 }); break;
       case 'dash': a.noise(0.2, { vol: 0.12, freq: 1600, q: 0.6 }); break;
       case 'push': a.noise(0.16, { vol: 0.1, freq: 380, q: 0.7, type: 'lowpass' }); break;
+      case 'belt': a.tone(130 * r, 0.12, { type: 'square', vol: 0.035 }); a.tone(260 * r, 0.05, { type: 'triangle', vol: 0.05, delay: 0.06 }); break;
+      case 'clink': a.tone(1900 * r, 0.09, { type: 'triangle', vol: 0.1 }); a.tone(2600 * r, 0.12, { type: 'sine', vol: 0.06, delay: 0.02 }); break;
+      case 'freeze': [88, 91, 95].forEach((n, i) => a.tone(NOTE(n), 0.14, { type: 'sine', vol: 0.07, delay: i * 0.04 })); break;
+      case 'gust': a.noise(0.5, { vol: 0.18, freq: 700, q: 0.7 }); a.noise(0.35, { vol: 0.1, freq: 1700, q: 0.8 }); break;
+      case 'zap': a.tone(1200 * r, 0.12, { type: 'sawtooth', vol: 0.06, slide: 0.3 }); a.noise(0.1, { vol: 0.12, freq: 3200, q: 0.8 }); break;
       case 'swap': a.tone(500, 0.25, { type: 'sine', vol: 0.08, slide: 2.2 }); a.tone(1000, 0.25, { type: 'sine', vol: 0.05, slide: 0.5, delay: 0.1 }); break;
       case 'swing': a.noise(0.1, { vol: 0.12, freq: 2200 * r, q: 0.8 }); break;
       case 'shoot': a.tone(380 * r, 0.12, { type: 'square', vol: 0.07, slide: 0.5 }); a.noise(0.08, { vol: 0.1, freq: 900 }); break;
@@ -284,14 +289,20 @@ export class BreachScene extends MiniGame {
     this.renderSquads(true);
   }
 
+  /** The Weather Squad joins once a whole campaign has been won. */
+  squadLocked(id) {
+    return R.LOCKED_SQUADS.includes(id) && !this.save.done;
+  }
+
   renderSquads(rebuild) {
     const { opts, i } = this.menuSel;
     const cols = opts.map((id, k) => {
+      if (this.squadLocked(id)) return `<div class="br-squad lock ${k === i ? 'on' : ''}"><h3>${esc(t(`breach.sq.${id}`))}</h3><p>${esc(t(`breach.sq.${id}Sub`))}</p><div class="lk">${esc(t('breach.sq.locked'))}</div></div>`;
       const medal = this.save.medals[id] ? ` <span class="medal">★ ${this.save.medals[id]} ${esc(t('breach.medal'))}</span>` : '';
       const mechs = R.SQUADS[id].map((m) => `<div class="m" style="--c:#${R.MECHS[m].color.toString(16).padStart(6, '0')}"><i></i><div>${esc(t(`breach.m.${m}`))}<small>${esc(t(`breach.d.${m}`))}</small></div></div>`).join('');
       return `<div class="br-squad ${k === i ? 'on' : ''}"><h3>${esc(t(`breach.sq.${id}`))}${medal}</h3><p>${esc(t(`breach.sq.${id}Sub`))}</p>${mechs}</div>`;
     }).join('');
-    this.hud.setCard(`<h2>${esc(t('breach.squad.title'))}</h2><div class="br-squads">${cols}</div><div class="foot">${esc(tFor(this.player, 'breach.squadHint'))}</div>`);
+    this.hud.setCard(`<h2>${esc(t('breach.squad.title'))}</h2><div class="br-squads">${cols}</div><div class="foot">${esc(tFor(this.player, 'breach.squadHint'))}</div>`, 'wide');
     const id = opts[i];
     if (rebuild) this.showBackdrop(0, id);
   }
@@ -301,6 +312,7 @@ export class BreachScene extends MiniGame {
     const d = inp.dx || inp.dy;
     if (d) { M.i = (M.i + d + M.opts.length) % M.opts.length; this.sfx('select'); this.renderSquads(true); }
     if (inp.b) { this.sfx('select'); this.showDiff(); return; }
+    if (inp.a && this.squadLocked(M.opts[M.i])) { this.sfx('error'); return; }
     if (inp.a) {
       this.sfx('fanfare');
       this.newCampaign(this.pickDiff || 'easy', M.opts[M.i]);
@@ -744,7 +756,7 @@ export class BreachScene extends MiniGame {
     this.sfx('select');
     this.refresh();
     const w = R.MECHS[u.type].weapon;
-    if (u.moved) this.explainAim(u);
+    if (u.moved || R.held(this.bs, u)) this.explainAim(u);
     this.tutEvent('select');
   }
 
@@ -752,6 +764,7 @@ export class BreachScene extends MiniGame {
     const why = R.cantAct(this.bs, m);
     if (why === 'smoke') { this.hud.banner(t('breach.cantSmoke'), '', 1600); }
     else if (m.wet) { this.hud.banner(t('breach.cantWet'), '', 1600); }
+    else if (!m.moved && R.held(this.bs, m)) this.hud.banner(t('breach.cantWalk'), '', 1800);
   }
 
   doMove(m, x, y) {
@@ -1017,6 +1030,7 @@ export class BreachScene extends MiniGame {
     const bits = [];
     if (u.wet) bits.push(t('breach.st.wet'));
     else if (this.bs.tiles[R.idx(u.x, u.y)].smoke) bits.push(t('breach.st.smoke'));
+    if (R.held(this.bs, u)) bits.push(t('breach.st.silk'));
     if (u.fire) bits.push(t('breach.st.fire'));
     if (u.shield) bits.push(t('breach.st.shield'));
     bits.unshift(u.moved ? t('breach.st.moved') : t('breach.st.ready'));
@@ -1053,6 +1067,7 @@ export class BreachScene extends MiniGame {
         parts.push(`<h4>${esc(u.alpha ? t('breach.big', { name }) : name)} <small>${esc(t('breach.hp', { n: u.hp, m: u.maxHp }))}</small></h4>`);
         parts.push(`<p>${esc(t(`breach.bd.${u.type}`))}${u.alpha ? ` ${esc(t('breach.bigd'))}` : ''}${order ? ` ${esc(t('breach.attackN', { n: order }))}` : ''}</p>`);
         if (u.fire) parts.push(`<p>${esc(t('breach.st.fire'))}</p>`);
+        if (u.frozen) parts.push(`<p>${esc(t('breach.st.frozen'))}</p>`);
       } else {
         parts.push(`<h4>${esc(t('breach.b.rock'))}</h4><p>${esc(t('breach.bd.rock'))}</p>`);
       }

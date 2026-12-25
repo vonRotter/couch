@@ -146,6 +146,28 @@ export function makeMech(type, def, pilot) {
       body.add(mesh(geo.ico(0.13, 0), 0xbdb8cf, -0.12, 0.86, -0.18));
       arm.add(mesh(geo.sph(0.11, 10, 8), 0x8a5a32, 0.02, -0.08, 0.1));
       break;
+    case 'gust': {
+      // a big round fan on the back, blowing forward over the dome's shoulder
+      const fan = new THREE.Group();
+      fan.position.set(0, 0.06, 0.2);
+      for (let i = 0; i < 4; i++) { const b = mesh(geo.box(0.1, 0.2, 0.02), i % 2 ? 0xffffff : 0x4cc9f0, 0, 0.09, 0, false); const p = new THREE.Group(); p.rotation.z = (i * Math.PI) / 2; p.add(b); fan.add(p); }
+      arm.add(mesh(geo.cyl(0.05, 0.07, 0.2, 10), 0x5a5470, 0, 0.06, 0.06).rotateX(Math.PI / 2), mesh(geo.tor(0.2, 0.03), tr, 0, 0.06, 0.2, false), fan);
+      g.userData.fan = fan;
+      break;
+    }
+    case 'frost':
+      body.add(mesh(geo.cyl(0.11, 0.14, 0.3, 12), 0x4c8bd6, -0.14, 0.76, -0.18).rotateX(-0.4));
+      body.add(mesh(geo.sph(0.12, 12, 10), 0xffffff, -0.14, 0.94, -0.1));
+      arm.add(mesh(geo.sph(0.13, 12, 10), 0xffffff, 0.04, -0.06, 0.12), mesh(geo.ico(0.07, 0), 0x9adcff, 0.04, 0.08, 0.16, false));
+      break;
+    case 'spark': {
+      arm.add(mesh(geo.cyl(0.025, 0.035, 0.42, 8), 0xbdb8cf, 0.02, 0.1, 0.12).rotateX(0.7));
+      for (let i = 0; i < 3; i++) arm.add(mesh(geo.tor(0.06 - i * 0.012, 0.015), 0xffe14a, 0.02, 0.1 + i * 0.05, 0.12 + i * 0.045, false).rotateX(Math.PI / 2 + 0.7));
+      const orb = mesh(geo.ico(0.08, 1), basic(0xfff3a0), 0.02, 0.27, 0.26, false);
+      arm.add(orb);
+      g.userData.orb = orb;
+      break;
+    }
     default:
   }
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
@@ -165,6 +187,8 @@ const BUG_COLORS = {
   firefly: { body: 0xffd23f, belly: 0xfff3a0, leg: INK },
   boomer: { body: 0xff6b4a, belly: 0xffb7a0, leg: INK },
   queen: { body: 0x9b5de5, belly: 0xff9fd0, leg: INK },
+  snail: { body: 0xf2a65a, belly: 0xffe0b8, leg: 0x8a5a32 },
+  weaver: { body: 0x4a4468, belly: 0xff9fd0, leg: INK },
 };
 
 /** A goofy bug-grumble. userData: { body, legs, wings, glow, drill }. Faces +z. */
@@ -280,6 +304,42 @@ export function makeBug(type, alpha = false) {
       addLegs(3, 0.3, 0.4, 0.28);
       break;
     }
+    case 'snail': {
+      // a soft foot, a hard spiral shell with rivets, and two eyes on stalks
+      const foot = mesh(geo.sph(0.26, 14, 10), col.belly, 0, 0.12, 0.06);
+      foot.scale.set(0.9, 0.5, 1.7);
+      body.add(foot);
+      const shell = new THREE.Group();
+      shell.position.set(0, 0.4, -0.08);
+      const disc = mesh(geo.sph(0.32, 18, 14), 0x6f7fa8, 0, 0, 0);
+      disc.scale.set(0.72, 1, 1);
+      shell.add(disc);
+      for (const s of [-1, 1]) for (const [r, x] of [[0.22, 0.13], [0.13, 0.19], [0.05, 0.22]]) shell.add(mesh(geo.tor(r, 0.03), r > 0.2 ? 0xffc93c : 0xdfe6f5, s * x, 0, 0, false).rotateY(Math.PI / 2));
+      for (let i = 0; i < 5; i++) shell.add(mesh(geo.sph(0.035, 6, 4), 0xffc93c, 0, Math.cos(i * 0.6 - 1.2) * 0.32, Math.sin(i * 0.6 - 1.2) * 0.32, false));
+      body.add(shell);
+      for (const s of [-1, 1]) body.add(mesh(geo.cyl(0.025, 0.03, 0.26, 6), col.belly, s * 0.09, 0.32, 0.4, false).rotateX(0.2));
+      eyes(body, 0.48, 0.42, 0.09, 0.075);
+      g.userData.shell = shell;
+      break;
+    }
+    case 'weaver': {
+      const b = mesh(geo.sph(0.24, 16, 12), col.body, 0, 0.4, 0.12);
+      body.add(b);
+      const ab = mesh(geo.sph(0.3, 16, 12), col.body, 0, 0.46, -0.24);
+      body.add(ab);
+      for (const [x, y, z] of [[0, 0.76, -0.24], [0.16, 0.68, -0.32], [-0.16, 0.68, -0.32]]) body.add(mesh(geo.sph(0.055, 8, 6), col.belly, x, y, z, false));
+      // a woolly hat and a ball of yarn: it knits
+      body.add(mesh(geo.sph(0.17, 12, 8), 0xff5d73, 0, 0.56, 0.1), mesh(geo.sph(0.06, 8, 6), 0xffffff, 0, 0.74, 0.1, false));
+      eyes(body, 0.44, 0.32, 0.1, 0.075);
+      for (let i = 0; i < 4; i++) for (const s of [-1, 1]) {
+        const z = (i - 1.5) * 0.15;
+        const up = mesh(geo.cyl(0.022, 0.022, 0.3, 5), col.leg, s * 0.32, 0.46, z * 1.5, false); up.rotation.z = s * -1.1;
+        const dn = mesh(geo.cyl(0.02, 0.012, 0.46, 5), col.leg, s * 0.48, 0.3, z * 1.9, false); dn.rotation.z = s * 0.2;
+        body.add(up, dn);
+        legs.push(dn);
+      }
+      break;
+    }
     default:
   }
   if (alpha) {
@@ -312,6 +372,7 @@ export const THEMES = {
   meadow: { ground: [0x8ad65a, 0x7cc94f], side: 0x9a6a44, cliff: 0xb87a48, sea: 0x56c6f0, sky: ['#7fd3ff', '#fff1d6'], roof: [0xff5d73, 0x4c8bd6, 0xffa630], wall: 0xfff3dc, leaf: [0x3fae4a, 0x58c46a], snow: false, deco: 0x4cc46a },
   desert: { ground: [0xf3d48a, 0xe9c877], side: 0xc98e4e, cliff: 0xd9a066, sea: 0x4cc9f0, sky: ['#7fd3ff', '#ffe6b8'], roof: [0x3ddc97, 0xff8c42, 0x9b5de5], wall: 0xffe9c2, leaf: [0x6aa312, 0x8ac926], snow: false, deco: 0x8ac926 },
   snow: { ground: [0xf2f7ff, 0xe4eefb], side: 0x8a9ab8, cliff: 0xb8c4dc, sea: 0x6ab8e8, sky: ['#a8d8ff', '#f4f8ff'], roof: [0xff5d73, 0x4cc9f0, 0x9b5de5], wall: 0xfff3dc, leaf: [0x2f8f5a, 0x3fa46a], snow: true, deco: 0x2f8f5a },
+  toys: { ground: [0xffd9a0, 0xffcb88], side: 0xd9736a, cliff: 0x4c8bd6, sea: 0x7a6cf0, sky: ['#8fe0ff', '#ffe3f3'], roof: [0xff5d73, 0x4cc9f0, 0x3ddc97], wall: 0xffffff, leaf: [0x3ddc97, 0xff9fd0, 0xffc93c], snow: false, deco: 0xff9fd0, toy: true },
   hive: { ground: [0xc6a3e8, 0xb791df], side: 0x6a4a8a, cliff: 0x7a5a9a, sea: 0xff9fd0, sky: ['#ff9fd0', '#ffe0b0'], roof: [0xffc93c, 0x4cc9f0, 0x3ddc97], wall: 0xfff3dc, leaf: [0xff5d73, 0xff8c42], snow: false, deco: 0xff8c42 },
 };
 
@@ -326,6 +387,25 @@ function tree(theme, rnd, x, z, s = 1) {
   if (theme.snow) g.add(mesh(geo.cone(0.09, 0.12, 7), 0xffffff, 0, 0.6, 0, false));
   g.position.set(x, 0, z);
   g.scale.setScalar(s);
+  return g;
+}
+
+/** Toy Works: a stack of building blocks with a lit window in every block. */
+function blockHouse(theme, floors, roofColor, broken, x, y) {
+  const g = new THREE.Group();
+  const cols = [0xff8fa3, 0x8fd8ff, 0xffe08a, 0xa8f0c0];
+  for (let f = 0; f < floors; f++) {
+    const c = new THREE.Group();
+    c.position.y = 0.2 + f * 0.38;
+    c.rotation.y = f ? 0.22 * (f % 2 ? 1 : -1) : 0;
+    c.add(mesh(geo.rbox(0.6 - f * 0.06, 0.38, 0.58 - f * 0.06, 0.05), cols[(x + y * 2 + f) % 4], 0, 0, 0));
+    const lit = f < floors - broken;
+    c.add(mesh(geo.box(0.24, 0.2, 0.02), 0xffffff, 0, 0.01, 0.29 - f * 0.03, false), mesh(geo.box(0.17, 0.13, 0.02), lit ? toon(0xffe47a, { emissive: 0x554400 }) : toon(0x55507a), 0, 0.01, 0.3 - f * 0.03, false));
+    g.add(c);
+  }
+  const roof = mesh(geo.cyl(0.02, 0.34, 0.26, 3), roofColor, 0, floors * 0.38 + 0.14, 0);
+  roof.rotation.y = Math.PI / 6;
+  g.add(roof);
   return g;
 }
 
@@ -364,6 +444,20 @@ function special(theme, what, floors) {
     const orb = mesh(geo.sph(0.18, 14, 10), toon(0xffe14a, { emissive: 0x886600 }), 0, 1.06, 0);
     g.add(orb);
     g.userData.orb = orb;
+  } else if (what === 'music') {
+    // a music box with a dancing bean on top
+    g.add(mesh(geo.rbox(0.68, 0.42, 0.62, 0.06), 0x9b5de5, 0, 0.21, 0), mesh(geo.box(0.7, 0.06, 0.64), COLORS.gold, 0, 0.42, 0, false));
+    const key = new THREE.Group();
+    key.position.set(0.38, 0.24, 0);
+    key.add(mesh(geo.cyl(0.03, 0.03, 0.12, 6), COLORS.gold, 0, 0, 0).rotateZ(Math.PI / 2));
+    for (const s of [-1, 1]) key.add(mesh(geo.tor(0.07, 0.025), COLORS.gold, 0.08, s * 0.08, 0, false).rotateY(Math.PI / 2));
+    const dancer = new THREE.Group();
+    dancer.position.y = 0.45;
+    dancer.add(mesh(geo.cyl(0.1, 0.1, 0.04, 12), 0xffffff, 0, 0.02, 0), mesh(geo.cone(0.17, 0.16, 10), 0xff9fd0, 0, 0.16, 0), mesh(geo.sph(0.1, 12, 10), 0xffe08a, 0, 0.32, 0), mesh(geo.sph(0.04, 8, 6), 0xff5d73, 0, 0.43, 0, false));
+    for (const s of [-1, 1]) dancer.add(mesh(geo.sph(0.02, 6, 4), INK, s * 0.04, 0.34, 0.09, false));
+    g.add(key, dancer);
+    g.userData.turn = dancer;
+    g.userData.blades = null;
   } else if (what === 'cocoa') {
     g.add(house(theme, floors, 0x8a5a32, 0));
     const mug = new THREE.Group();
@@ -403,6 +497,7 @@ export function makeTile(tile, x, y, theme, objWhat) {
   const rnd = mulberry(x * 31 + y * 17 + 5);
   const checker = (x + y) % 2;
   let top = theme.ground[checker];
+  if (tile.t === 'belt') top = 0x5a5470;
   if (tile.t === 'sand') top = 0xf7e1a6;
   if (tile.t === 'ice') top = tile.hp >= 2 ? 0xcff0ff : 0xb3e2f7;
   if (tile.t === 'rubble') top = theme.snow ? 0xd8deea : 0xb9b0a0;
@@ -423,7 +518,8 @@ export function makeTile(tile, x, y, theme, objWhat) {
       const floors = tile.max || tile.hp;
       const broken = (tile.max || tile.hp) - tile.hp;
       const roofs = theme.roof;
-      const b = tile.obj ? special(theme, objWhat, floors) : house(theme, floors, roofs[(x * 3 + y) % roofs.length], broken);
+      const b = tile.obj ? special(theme, objWhat, floors) : (theme.toy ? blockHouse : house)(theme, floors, roofs[(x * 3 + y) % roofs.length], broken, x, y);
+      if (b.userData.turn) anim.push({ kind: 'spin', obj: b.userData.turn });
       if (b.userData.blades) anim.push({ kind: 'blades', obj: b.userData.blades });
       if (b.userData.orb) anim.push({ kind: 'orb', obj: b.userData.orb });
       b.rotation.y = tile.obj ? 0 : (rnd() - 0.5) * 0.3;
@@ -448,6 +544,20 @@ export function makeTile(tile, x, y, theme, objWhat) {
     case 'forest':
       g.add(tree(theme, rnd, -0.2, -0.15, 1.1), tree(theme, rnd, 0.22, -0.05, 0.9), tree(theme, rnd, -0.02, 0.24, 0.8));
       break;
+    case 'belt': {
+      // rails on both sides and arrows that slide along
+      const along = new THREE.Group();
+      along.rotation.y = [Math.PI, Math.PI / 2, 0, -Math.PI / 2][tile.dir]; // local +z is the way it runs
+      for (const s of [-1, 1]) along.add(mesh(geo.box(0.07, 0.1, 0.98), 0xffc93c, s * 0.44, 0.02, 0));
+      for (let i = 0; i < 3; i++) {
+        const a = new THREE.Group();
+        for (const s of [-1, 1]) { const b = mesh(geo.box(0.3, 0.012, 0.08), i % 2 ? 0xffe9a8 : 0xffffff, s * 0.1, 0.008, 0, false); b.rotation.y = s * 0.7; a.add(b); }
+        along.add(a);
+        anim.push({ kind: 'belt', obj: a, ph: i / 3 });
+      }
+      g.add(along);
+      break;
+    }
     case 'sand': {
       const dune = mesh(geo.sph(0.3, 10, 6), 0xf0d48a, (rnd() - 0.5) * 0.3, -0.12, (rnd() - 0.5) * 0.3, false);
       dune.scale.set(1.2, 0.4, 0.9);

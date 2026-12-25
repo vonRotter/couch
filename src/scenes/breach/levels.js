@@ -1,8 +1,9 @@
-// Bean Brigade: the campaign. Three islands of battles plus the finale at the Grumble Hive.
+// Bean Brigade: the campaign. Four islands of battles plus the finale at the Grumble Hive.
 // Maps are 8 rows of 8 characters, row 0 is the far side (bugs come up there), row 7 the near side.
 //   .  ground      B  house (1 floor)      D  house (2 floors)     O  star building (protect it)
 //   P  battery (protect it: +1 grid power) M  mountain (2 hits)     ~  water   F  forest (burns)
 //   S  sand (a hit makes smoke)            I  ice (2 hits: water)  C  supply crate   R  rock
+//   ^ > v <  conveyor belts (after the bugs' attacks they carry whoever stands on them one tile)
 // start: the three mechs' tiles (the tutorial battle keeps them; elsewhere they are the suggested
 // landing tiles). deploy: the landing zone (6-8 tiles, the start tiles first) where the player puts the
 // mechs before turn 1: no water, buildings, mountains, crates or bugs, and no spawn mounds there. bugs: bugs already there. waves[i]: bugs that come up after turn
@@ -212,6 +213,83 @@ export const ISLANDS = [
     ],
   },
   {
+    id: 'toys', theme: 'toys',
+    battles: [
+      {
+        id: 't1', turns: 4,
+        map: [
+          'F......F',
+          '..M.....',
+          '.>>>>>~~',
+          '......~~',
+          'B..~~..B',
+          '.<<<<<<.',
+          '.B..D.B.',
+          'F..B...F',
+        ],
+        start: [[2, 4], [5, 4], [6, 4]],
+        deploy: [[2, 4], [5, 4], [6, 4], [1, 4], [2, 3], [5, 3], [3, 6], [5, 6]],
+        bugs: [{ type: 'snail', x: 3, y: 1 }, { type: 'beetle', x: 5, y: 0 }, { type: 'spitter', x: 0, y: 1 }],
+        waves: [2, 2, 1], pool: ['snail', 'beetle', 'spitter'],
+        objectives: [{ kind: 'drown', n: 2 }, { kind: 'power', n: 2 }],
+      },
+      {
+        id: 't2', turns: 4,
+        map: [
+          '..F..F..',
+          '........',
+          'M.v..v.M',
+          '..v..v..',
+          'B.v..v.B',
+          '..~..~..',
+          '.D.PB.D.',
+          'F..B..BF',
+        ],
+        start: [[1, 4], [4, 4], [6, 4]],
+        deploy: [[1, 4], [4, 4], [6, 4], [3, 4], [1, 5], [3, 5], [4, 5], [6, 5]],
+        bugs: [{ type: 'weaver', x: 3, y: 1 }, { type: 'beetle', x: 6, y: 1 }, { type: 'snail', x: 1, y: 1 }],
+        waves: [2, 1, 2], pool: ['weaver', 'beetle', 'snail'],
+        objectives: [{ kind: 'battery' }, { kind: 'kills', n: 4 }],
+      },
+      {
+        id: 't3', turns: 5,
+        map: [
+          'M......M',
+          '..>>>v..',
+          '..^..v..',
+          'B.^C.v.B',
+          '..^..v..',
+          '..^<<<..',
+          '.D....D.',
+          'B..BB..B',
+        ],
+        start: [[1, 4], [6, 4], [3, 6]],
+        deploy: [[1, 4], [6, 4], [3, 6], [1, 5], [6, 5], [4, 6], [2, 6], [5, 6]],
+        bugs: [{ type: 'weaver', x: 1, y: 1 }, { type: 'boomer', x: 4, y: 0 }, { type: 'beetle', x: 6, y: 1 }],
+        waves: [2, 1, 2, 1], pool: ['weaver', 'boomer', 'beetle', 'snail'], alphaChance: 0.1,
+        objectives: [{ kind: 'crate' }, { kind: 'kills', n: 5 }],
+      },
+      {
+        id: 't4', turns: 5,
+        map: [
+          '~......~',
+          '^..MM..^',
+          '^......^',
+          '^.B..B.^',
+          '........',
+          '.>>~~<<.',
+          '.D.OB.D.',
+          'F..B...F',
+        ],
+        start: [[1, 4], [6, 4], [3, 4]],
+        deploy: [[1, 4], [6, 4], [3, 4], [4, 4], [2, 4], [5, 4], [3, 3], [4, 3]],
+        bugs: [{ type: 'snail', x: 3, y: 2, alpha: true }, { type: 'weaver', x: 6, y: 1 }, { type: 'spitter', x: 1, y: 0 }],
+        waves: [1, 2, 1, 1], pool: ['snail', 'weaver', 'spitter', 'firefly', 'beetle'],
+        objectives: [{ kind: 'boss' }, { kind: 'protect', what: 'music' }],
+      },
+    ],
+  },
+  {
     id: 'hive', theme: 'hive', finale: true,
     battles: [
       {
@@ -229,7 +307,7 @@ export const ISLANDS = [
         start: [[2, 4], [5, 4], [3, 6]],
         deploy: [[2, 4], [5, 4], [3, 6], [3, 4], [4, 4], [4, 6], [1, 5], [6, 5]],
         bugs: [{ type: 'queen', x: 3, y: 1 }, { type: 'beetle', x: 0, y: 2 }, { type: 'boomer', x: 6, y: 1 }],
-        waves: [1, 2, 1, 1], pool: ['beetle', 'spitter', 'boomer', 'firefly', 'burrower'],
+        waves: [1, 2, 1, 1], pool: ['beetle', 'spitter', 'boomer', 'firefly', 'burrower', 'weaver'],
         objectives: [{ kind: 'protect', what: 'tower' }, { kind: 'boss' }],
       },
     ],

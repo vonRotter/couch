@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { COLORS, toon, basic } from '../../core/palette.js';
 import { makeTree, makeRock as makeWorldRock, makeCloud, seeded } from '../../core/world.js';
 import { t } from '../../core/i18n.js';
-import { W, H, DIRS, MECHS, tileAt, unitAt, intentTiles, attackers, solid } from './rules.js';
+import { decorate, decorSpots } from './decor.js';
+import { W, H, DIRS, MECHS, BUGS, held, tileAt, unitAt, intentTiles, attackers, solid } from './rules.js';
 import { makeMech, makeBug, makeRock, makeTile, makeMound, makeArrow, THEMES, mesh, geo, glassMat } from './models.js';
 
 // Bean Brigade board view: builds the 8x8 board on its little island, keeps one model per unit, plays
@@ -90,6 +91,7 @@ export class BoardView {
     const rnd = seeded(this.themeName.length * 97 + 3);
     // the cliff block under the board and a wider grassy shelf around it
     g.add(mesh(geo.box(8.4, 1.4, 8.4), th.cliff, 0, -0.97, 0, false));
+    g.add(mesh(geo.box(7.98, 0.2, 7.98), th.side, 0, -0.36, 0, false)); // one colour in all the thin gaps between tiles
     const shelf = mesh(geo.box(12.6, 0.9, 10.6), th.side, 0, -1.25, 0.2, false);
     shelf.receiveShadow = true;
     g.add(shelf);
@@ -108,16 +110,18 @@ export class BoardView {
       let x, z;
       if (side === 0) { x = -5.4 - rnd() * 0.8; z = along * 0.85; } else if (side === 1) { x = 5.4 + rnd() * 0.8; z = along * 0.85; } else if (side === 2) { x = along; z = -4.8 - rnd() * 0.3; } else { x = along; z = 4.9 + rnd() * 0.4; }
       if (side === 3 && Math.abs(x) < 4.6) continue; // keep the front edge clear
+      const free = decorSpots(this.themeName).every(([a, b, r]) => Math.hypot(a - x, b - z) > r);
       const obj = rnd() < 0.7 ? makeTree(rnd, 0.55 + rnd() * 0.25, th.leaf) : makeWorldRock(rnd, 0.5 + rnd() * 0.3);
       if (th.snow && obj.children.length > 1) obj.add(mesh(geo.cone(0.4, 0.3, 7), 0xffffff, 0, 1.75, 0, false));
       obj.position.set(x, -0.72, z);
-      g.add(obj);
+      if (free) g.add(obj);
     }
     for (let i = 0; i < 5; i++) {
       const c = makeCloud(rnd, 0.8 + rnd() * 0.6);
       c.position.set(-16 + i * 8 + rnd() * 3, 4 + rnd() * 2, -14 - rnd() * 6);
       g.add(c);
     }
+    this.decor = decorate(g, this.themeName);
     this.island = g;
     this.root.add(g);
   }
@@ -216,7 +220,19 @@ export class BoardView {
   /** Shield bubble, flames, KO tilt and floaties on a unit model. */
   setStatus(v, u) {
     const st = v.state;
-    const want = { shield: !!u.shield, fire: !!u.fire, ko: !!u.ko, wet: !!u.wet };
+    const want = { shield: !!u.shield, fire: !!u.fire, ko: !!u.ko, wet: !!u.wet, ice: !!u.frozen, silk: this.state && u.side === 'mech' && u.x >= 0 ? held(this.state, u) : false };
+    if (want.ice !== !!st.ice) {
+      if (st.ice) { st.ice.removeFromParent(); disposeTree(st.ice); st.ice = null; }
+      if (want.ice) { st.ice = new THREE.Mesh(geo.rbox(0.86, 0.86, 0.86, 0.1), glassMat(0x9adcff, 0.5)); st.ice.position.y = 0.44; v.g.add(st.ice); }
+    }
+    if (want.silk !== !!st.silk) {
+      if (st.silk) { st.silk.removeFromParent(); st.silk = null; }
+      if (want.silk) {
+        st.silk = new THREE.Group();
+        for (let i = 0; i < 3; i++) { const r = mesh(geo.tor(0.36 - i * 0.03, 0.022), 0xffffff, 0, 0.12 + i * 0.13, 0, false); r.rotation.x = Math.PI / 2 + (i - 1) * 0.16; st.silk.add(r); }
+        v.g.add(st.silk);
+      }
+    }
     if (want.shield !== !!st.shield) {
       if (st.shield) { st.shield.removeFromParent(); disposeTree(st.shield); st.shield = null; }
       if (want.shield) { st.shield = new THREE.Mesh(geo.sph(0.55, 16, 12), glassMat(0x8fd8ff, 0.32)); st.shield.position.y = 0.45; v.g.add(st.shield); }
@@ -314,7 +330,7 @@ export class BoardView {
 
   drawIntentArrow(state, b, tiles) {
     const from = tileWorld(b.x, b.y);
-    const kind = { beetle: 'melee', spitter: 'spit', burrower: 'sweep', firefly: 'flame', boomer: 'boom', queen: 'royal' }[b.type];
+    const kind = BUGS[b.type].atk;
     if (kind === 'boom') {
       for (const h of tiles) this.beam(this.intentGroup, from, tileWorld(h.x, h.y), RED, 0.3, 0.12, 0.35);
       return;
@@ -409,10 +425,12 @@ export class BoardView {
       } else if (u.ko) { this.pvLabel(t('breach.p.ko'), { x: u.to?.[0] ?? u.x, y: u.to?.[1] ?? u.y }, 'pv-bad'); this.pvHp.set(u.id, 0); }
       else if (u.dmg > 0) { this.pvLabel(`-${u.dmg}`, { x: u.to?.[0] ?? u.x, y: u.to?.[1] ?? u.y }, 'pv-dmg'); this.pvHp.set(u.id, u.hp); }
       else if (u.dmg < 0) { this.pvLabel(t('breach.p.heal'), { x: u.x, y: u.y }, 'pv-good'); this.pvHp.set(u.id, u.hp); }
+      if (u.frozen) this.pvLabel(t('breach.p.freeze'), { x: u.to?.[0] ?? u.x, y: u.to?.[1] ?? u.y }, 'pv-ice', 0.35);
       if (u.shield === true) this.pvLabel(t('breach.p.shield'), { x: u.x, y: u.y }, 'pv-good');
       if (u.fire) this.pvLabel(t('breach.p.fire'), { x: u.to?.[0] ?? u.x, y: u.to?.[1] ?? u.y }, 'pv-bad', 0.35);
       void end;
     }
+    for (const e of ev) if (e.k === 'clink') this.pvLabel(t('breach.p.clink'), e, 'pv-info', 0.3);
     for (const e of ev) {
       if (e.k !== 'bump') continue;
       this.pvLabel(t('breach.p.bonk'), { x: e.x, y: e.y }, 'pv-bonk', 0.3);
@@ -469,9 +487,13 @@ export class BoardView {
       case 'move': return SPEED.move * (e.path.length - 1) + 0.05;
       case 'jump': case 'dash': return 0.26;
       case 'push': case 'pull': return SPEED.push;
+      case 'belt': return 0.16;
+      case 'clink': return 0.22;
+      case 'freeze': return 0.18;
+      case 'thaw': return 0.08;
       case 'swap': return 0.4;
       case 'bump': return 0.2;
-      case 'shot': return e.style === 'lob' || e.style === 'boulder' || e.style === 'bubble' ? 0.42 : e.style === 'laser' ? 0.3 : SPEED.shot;
+      case 'shot': return e.style === 'lob' || e.style === 'boulder' || e.style === 'bubble' || e.style === 'frost' ? 0.42 : e.style === 'gust' ? 0.36 : e.style === 'spark' ? 0.16 : e.style === 'laser' ? 0.3 : SPEED.shot;
       case 'swing': return 0.16;
       case 'attack': return SPEED.attack;
       case 'hurt': return SPEED.hurt;
@@ -519,6 +541,24 @@ export class BoardView {
         if (v) { q.from = v.pos.clone(); q.to = tileWorld(e.x, e.y); }
         sfx('push');
         break;
+      case 'belt':
+        if (v) { q.from = v.pos.clone(); q.to = tileWorld(e.x, e.y); }
+        sfx('belt');
+        break;
+      case 'clink':
+        if (v) {
+          this.floatText(t('breach.p.clink'), v.pos, 'fx-info');
+          v.flash = 0.2;
+          this.host.confetti.burst(v.pos.clone().setY(0.6), 0, { count: 8, speed: 4, up: 3, life: 0.4, gravity: -8, size: 0.08, colors: [0xffffff, 0xdfe6f5] });
+        }
+        sfx('clink');
+        break;
+      case 'freeze':
+        if (v) { this.setStatus(v, { ...v.u, frozen: true }); this.floatText(t('breach.p.freeze'), v.pos, 'fx-ice'); this.host.puffs.burst(v.pos.clone().setY(0.5), 0xe8f8ff, { count: 12, size: 0.35, life: 0.5, speed: 2.5 }); }
+        sfx('freeze');
+        break;
+      case 'thaw': if (v) { this.setStatus(v, { ...v.u, frozen: false }); this.host.puffs.burst(v.pos.clone().setY(0.4), 0x9adcff, { count: 8, size: 0.25, life: 0.4, speed: 2.5 }); } break;
+      case 'dry': if (v) this.setStatus(v, { ...v.u, wet: false }); break;
       case 'swap': {
         q.a = tileWorld(...e.a); q.b = tileWorld(...e.b);
         q.o = e.other ? this.units.get(e.other) : null;
@@ -638,13 +678,31 @@ export class BoardView {
       obj = new THREE.Group();
       obj.add(mesh(geo.tor(0.1, 0.03, Math.PI * 1.3), 0xd0d0e0, 0, 0, 0, false));
     } else if (style === 'boulder') obj = mesh(geo.ico(0.22, 0), 0xa9a4bf, 0, 0, 0, false);
-    else if (style === 'bubble') obj = new THREE.Mesh(geo.sph(0.18, 12, 10), glassMat(0x8fd8ff, 0.6));
+    else if (style === 'frost') obj = mesh(geo.sph(0.17, 12, 10), 0xffffff, 0, 0, 0, false);
+    else if (style === 'spark') { // a zigzag of short bars
+      obj = new THREE.Group();
+      const N = 5, d = to.clone().sub(from), side = new THREE.Vector3(-d.z, 0, d.x).normalize();
+      let a = from.clone();
+      for (let i = 1; i <= N; i++) {
+        const b = from.clone().lerp(to, i / N).addScaledVector(side, i < N ? (i % 2 ? 0.13 : -0.13) : 0);
+        const bar = new THREE.Mesh(geo.cyl(0.035, 0.035, 1, 6), basic(i % 2 ? 0xffe14a : 0xffffff));
+        bar.scale.y = a.distanceTo(b);
+        bar.position.copy(a).lerp(b, 0.5);
+        bar.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+        obj.add(bar);
+        a = b;
+      }
+    } else if (style === 'gust') { // rings of wind rolling along the line
+      obj = new THREE.Group();
+      obj.rotation.y = Math.atan2(to.x - from.x, to.z - from.z);
+      for (let i = 0; i < 4; i++) { const r = new THREE.Mesh(geo.tor(0.2 + i * 0.06, 0.03, Math.PI * 1.6), glassMat(0xffffff, 0.75)); r.position.z = -i * 0.35; obj.add(r); }
+    } else if (style === 'bubble') obj = new THREE.Mesh(geo.sph(0.18, 12, 10), glassMat(0x8fd8ff, 0.6));
     else if (style === 'goo' || style === 'royal') obj = mesh(geo.sph(style === 'royal' ? 0.2 : 0.12, 10, 8), toon(0xb7ff6a, { emissive: 0x224400 }), 0, 0, 0, false);
     else obj = mesh(geo.sph(0.11, 10, 8), 0x2b2340, 0, 0, 0, false);
     this.fxGroup.add(obj);
-    const shot = { obj, from, to, style, arc: style === 'lob' || style === 'boulder' || style === 'bubble' || style === 'royal' };
+    const shot = { obj, from, to, style, arc: style === 'lob' || style === 'boulder' || style === 'bubble' || style === 'frost' || style === 'royal' };
     (parent || q).shot = shot;
-    this.host.sfx?.(style === 'laser' ? 'laser' : shot.arc ? 'lob' : style === 'hook' ? 'hook' : style === 'goo' ? 'spit' : 'shoot');
+    this.host.sfx?.(style === 'laser' ? 'laser' : style === 'gust' ? 'gust' : style === 'spark' ? 'zap' : shot.arc ? 'lob' : style === 'hook' ? 'hook' : style === 'goo' ? 'spit' : 'shoot');
   }
 
   stepEvent(q, k, dt) {
@@ -671,7 +729,7 @@ export class BoardView {
         }
         break;
       }
-      case 'push': case 'pull':
+      case 'push': case 'pull': case 'belt':
         if (v && q.from) { v.pos.lerpVectors(q.from, q.to, k); v.g.position.copy(v.pos); }
         break;
       case 'swap': {
@@ -731,7 +789,9 @@ export class BoardView {
 
   stepShot(s, k) {
     if (s.style === 'laser') { s.obj.material = basic(k < 0.8 ? 0xff9fd0 : 0xffffff); s.obj.scale.x = s.obj.scale.z = 1 - k * 0.7; return; }
+    if (s.style === 'spark') { s.obj.visible = Math.floor(k * 9) % 3 !== 2; return; }
     s.obj.position.lerpVectors(s.from, s.to, k);
+    if (s.style === 'gust') { s.obj.children.forEach((r, i) => { r.rotation.z += 0.35 + i * 0.05; }); return; }
     if (s.arc) s.obj.position.y += Math.sin(k * Math.PI) * (1.4 + s.from.distanceTo(s.to) * 0.18);
     if (s.style === 'hook') s.obj.rotation.y += 0.4;
   }
@@ -742,7 +802,7 @@ export class BoardView {
     if (q.shot) { q.shot.obj.removeFromParent(); disposeTree(q.shot.obj); q.shot = null; }
     switch (e.k) {
       case 'move': case 'jump': case 'dash': if (v) { const [x, y] = e.path[e.path.length - 1]; tileWorld(x, y, v.pos); v.g.position.copy(v.pos); } break;
-      case 'push': case 'pull': if (v) { v.pos.copy(q.to); v.g.position.copy(v.pos); } break;
+      case 'push': case 'pull': case 'belt': if (v && q.to) { v.pos.copy(q.to); v.g.position.copy(v.pos); } break;
       case 'bump': case 'swing': case 'attack': if (v) { v.g.position.copy(v.pos); if (e.kind !== 'boom') v.g.scale.setScalar(v.g.userData.baseScale || 1); } break;
       case 'swap': for (const u of [v, q.o]) if (u) { u.g.position.copy(u.pos); u.g.scale.setScalar(1); } break;
       case 'spawn': case 'rock': if (v) v.g.position.y = 0; break;
@@ -761,6 +821,7 @@ export class BoardView {
 
   update(dt, camera) {
     this.time += dt;
+    this.decor?.(this.time);
     // events
     let budget = dt * this.speed;
     while (this.queue.length && budget > 0) {
@@ -784,10 +845,13 @@ export class BoardView {
       if (v.side === 'mech') {
         ud.pilot?.update(dt, {});
         if (!v.state.koOn && ud.body) ud.body.position.y = Math.sin(T * 2.2 + v.bob) * 0.025 + (MECHS[v.type].flying ? 0.18 + Math.sin(T * 3 + v.bob) * 0.05 : 0);
+        if (ud.fan) ud.fan.rotation.z += dt * (this.busy ? 22 : 5);
+        if (ud.orb) ud.orb.scale.setScalar(0.8 + Math.abs(Math.sin(T * 7 + v.bob)) * 0.5);
         if (ud.spin) ud.spin.rotation.y += dt * (v.type === 'puff' ? 14 : 3);
         if (v.state.ko) v.state.ko.rotation.y += dt * 3;
       } else if (v.side === 'bug') {
-        if (ud.body) {
+        if (ud.shell) ud.shell.rotation.x = Math.sin(T * 1.6 + v.bob) * 0.08;
+        if (v.state.ice) { v.g.userData.body.rotation.z = 0; } else if (ud.body) {
           ud.body.position.y = ud.hover ? 0.12 + Math.sin(T * 4 + v.bob) * 0.06 : Math.abs(Math.sin(T * 3 + v.bob)) * 0.03;
           ud.body.rotation.z = Math.sin(T * 2.4 + v.bob) * 0.05;
         }
@@ -812,6 +876,7 @@ export class BoardView {
     for (const g of this.tileGroups || []) {
       for (const a of g.userData.anim) {
         if (a.kind === 'wave') a.obj.position.y = -0.2 + Math.sin(T * 1.5 + a.ph) * 0.02;
+        else if (a.kind === 'belt') { const f = (T * 0.6 + a.ph) % 1; a.obj.position.z = f - 0.5; a.obj.scale.setScalar(Math.min(1, Math.sin(f * Math.PI) * 2)); }
         else if (a.kind === 'blades') a.obj.rotation.z += dt * 1.2;
         else if (a.kind === 'orb') a.obj.scale.setScalar(1 + Math.sin(T * 3) * 0.08);
         else if (a.kind === 'flame') a.obj.scale.set(1, 0.8 + Math.abs(Math.sin(T * 9 + a.ph)) * 0.5, 1);

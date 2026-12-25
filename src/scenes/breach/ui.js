@@ -49,6 +49,7 @@ const CSS = `
   font-size: .8em; box-shadow: 0 0 0 2px #fff; }
 .br-pv { font-size: clamp(14px, 1.6vw, 26px); -webkit-text-stroke: 0.2em #fff; }
 .br-pv.pv-dmg, .br-pv.pv-bad { color: #e8243f; }
+.br-pv.pv-ice, .br-fx.fx-ice { color: #1f86c9; }
 .br-pv.pv-poof { color: #9b3bd6; }
 .br-pv.pv-power { color: #e07f00; }
 .br-pv.pv-good { color: #16a46a; }
@@ -94,6 +95,11 @@ const CSS = `
 .br-card .foot { margin-top: 12px; font-size: clamp(12px, 1.2vw, 18px); font-weight: 600; opacity: .8; }
 .br-squads { display: flex; gap: 12px; justify-content: center; }
 .br-squad { flex: 1; border-radius: 22px; padding: 10px 12px; background: rgba(43,35,64,.06); border: 4px solid transparent; text-align: left; }
+.br-card.wide { width: min(1240px, 95vw); }
+.br-card.wide .br-squad p { font-size: clamp(11px, 1.02vw, 17px); }
+.br-card.wide .br-squad .m { font-size: clamp(11px, 1vw, 16px); }
+.br-squad.lock { opacity: .75; }
+.br-squad.lock .lk { font-weight: 700; font-size: clamp(13px, 1.25vw, 20px); margin-top: 14px; }
 .br-squad.on { border-color: #ffd84a; background: #fffbe6; }
 .br-squad h3 { margin: 0 0 4px; font-size: clamp(16px, 1.8vw, 28px); }
 .br-squad .medal { color: #e0a000; font-size: .8em; }
@@ -163,7 +169,7 @@ export class BreachHud {
   }
 
   setCard(html, side = false) {
-    this.set('card', html, side ? 'br-card side' : 'br-card');
+    this.set('card', html, side === 'wide' ? 'br-card wide' : side ? 'br-card side' : 'br-card');
   }
 
   setTip(text, ok = '') {

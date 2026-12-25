@@ -166,11 +166,17 @@ afterwards. Houses that get hit cost grid power, shared over the whole campaign.
 bug plan shown, unlimited move undo, one rewind per battle, +2 grid power for every battle won, a lost
 battle is just tried again) or Hard (one undo per turn, no rewind, +1 grid power for every battle won,
 an empty grid restarts the campaign); on both, clearing an island gives +2 grid power and a battery
-kept safe gives +1. Then pick one of three squads: the Bonk Squad (punch, cannon, mortar), the Twisty
+kept safe gives +1. Then pick a squad: the Bonk Squad (punch, cannon, mortar), the Twisty
 Squad (hook, swap, laser; the Grabby Mech has 4 hearts and the Switcheroo Mech's first upgrade swaps
-3 tiles away) or the Bubble Squad (bubble shields, smoke dash, boulders). Clover Isle, Sandy Isle and Frosty Isle have 3 or 4 battles
-each (sand makes smoke, ice cracks into water, forests burn), then the Grumble Queen waits at the
-Grumble Hive. Six bug types: beetles, goo spitters, diggers, fire flies, boom bugs and the queen.
+3 tiles away), the Bubble Squad (bubble shields, smoke dash, boulders) or, once a whole campaign has been
+won, the Weather Squad (a wind that blows a whole line away, a snow lob that freezes a bug so it skips its
+attack and turns water to ice, and lightning that jumps along everyone standing side by side). Clover Isle, Sandy Isle, Frosty Isle and
+Toy Works have 3 or 4 battles each (sand makes smoke, ice cracks into water, forests burn, and conveyor
+belts carry whoever stands on them one tile along after the bugs' attacks), then the Grumble Queen waits at the
+Grumble Hive. Eight bug types: beetles, goo spitters, diggers, fire flies, boom bugs, shell snails (every
+hit does 1 less, but bonks, water, and fire count in full), knitting spiders (a mech next to one is tied up and
+can not walk, only act) and the queen. Every island has its own big things standing around the board
+(`breach/decor.js`). `tests/games/breach.test.mjs` lets the helper bean win every battle with every squad.
 Stars from battles and bonus objectives buy upgrades between islands (+hearts, +steps, better
 weapons). Before every battle except the first (First Day keeps fixed tiles) comes a deploy step:
 the bugs already show their first attacks and the spawn mounds are out, and you land each mech on a

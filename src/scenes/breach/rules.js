@@ -8,7 +8,7 @@
 //   first spawn mounds are out; the player puts each mech on a tile of the landing zone, then turn 1.
 //   player turn: every mech may move once, then act once (attack or repair). Moves can be undone.
 //   enemy phase: burning bugs take 1 → bugs attack in order (with their current position; a pushed
-//   bug's attack moves with it) → smoke clears → (last turn: win) → new bugs emerge from the spawn
+//   bug's attack moves with it) → smoke clears → belts carry whoever stands on them → (last turn: win) → new bugs emerge from the spawn
 //   markers (a unit standing on one blocks it and takes 1) → every bug moves and shows its next
 //   attack → new spawn markers → burning mechs take 1 → player turn.
 
@@ -18,7 +18,7 @@ export const inside = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
 
 // ---------- the cast ----------
 
-/** The nine bean mechs. pow upgrades: see the weapon functions below. */
+/** The twelve bean mechs. pow upgrades: see the weapon functions below. */
 export const MECHS = {
   punch: { hp: 3, move: 3, weapon: 'punch', color: 0xff5d73, trim: 0xffc93c },
   cannon: { hp: 3, move: 3, weapon: 'cannon', color: 0x4cc9f0, trim: 0xffffff },
@@ -29,15 +29,21 @@ export const MECHS = {
   bubble: { hp: 3, move: 3, weapon: 'bubble', color: 0x8fd8ff, trim: 0xff9fd0 },
   puff: { hp: 2, move: 4, weapon: 'puff', color: 0xfffaf2, trim: 0x9b5de5, flying: true },
   boulder: { hp: 3, move: 3, weapon: 'boulder', color: 0xb87a48, trim: 0x9ff0c8 },
+  gust: { hp: 3, move: 3, weapon: 'gust', color: 0x9ff0c8, trim: 0x4cc9f0 },
+  frost: { hp: 3, move: 3, weapon: 'frost', color: 0xcfeaff, trim: 0x4c8bd6 },
+  spark: { hp: 3, move: 4, weapon: 'spark', color: 0x5a5fd6, trim: 0xffe14a },
 };
 
-/** Three starter squads: push and punch, pull and swap, shields and smoke. */
+/** Push and punch, pull and swap, shields and smoke; wind, frost and lightning come after the first campaign won. */
 export const SQUADS = {
   bonk: ['punch', 'cannon', 'lob'],
   twist: ['hook', 'swap', 'laser'],
   bubble: ['bubble', 'puff', 'boulder'],
+  weather: ['gust', 'frost', 'spark'],
 };
 export const SQUAD_IDS = Object.keys(SQUADS);
+/** Squads that wait until a whole campaign has been won. */
+export const LOCKED_SQUADS = ['weather'];
 
 /** Bug-grumbles. atk: how they attack (see attackTiles). */
 export const BUGS = {
@@ -46,6 +52,8 @@ export const BUGS = {
   burrower: { hp: 3, move: 3, atk: 'sweep', dmg: 1, burrow: true },
   firefly: { hp: 2, move: 4, atk: 'flame', dmg: 1, flying: true },
   boomer: { hp: 1, move: 3, atk: 'boom', dmg: 1 },
+  snail: { hp: 2, move: 2, atk: 'melee', dmg: 1, armor: 1 }, // every hit does 1 less; bonks, fire and water do not care
+  weaver: { hp: 2, move: 3, atk: 'melee', dmg: 1, web: true }, // a mech next to it can not walk away
   queen: { hp: 7, move: 2, atk: 'royal', dmg: 1, heavy: true, boss: true },
 };
 
@@ -59,6 +67,9 @@ export const solid = (t) => !!t && (t.t === 'building' || t.t === 'mountain');
 export const mechs = (s) => s.units.filter((u) => u.side === 'mech');
 export const bugs = (s) => s.units.filter((u) => u.side === 'bug' && !u.dead);
 const opposite = (d) => (d + 2) % 4;
+/** Is this mech stuck in the silk of a weaver next to it? (not when the weaver is frozen or in smoke) */
+export const held = (s, u) => u.side === 'mech' && !u.ko && u.x >= 0
+  && s.units.some((b) => b.type === 'weaver' && !b.dead && !b.frozen && Math.abs(b.x - u.x) + Math.abs(b.y - u.y) === 1 && !tileAt(s, b.x, b.y).smoke);
 
 /** Seeded random 0..1 kept in the state, so a rewind or a test replays the same bugs. */
 export function rand(s) {
@@ -75,6 +86,7 @@ const LEGEND = {
   '.': { t: 'ground' }, B: { t: 'building', hp: 1 }, D: { t: 'building', hp: 2 }, O: { t: 'building', hp: 2, obj: true },
   P: { t: 'building', hp: 1, obj: true, battery: true }, M: { t: 'mountain', hp: 2 }, '~': { t: 'water' }, F: { t: 'forest' },
   S: { t: 'sand' }, I: { t: 'ice', hp: 2 }, C: { t: 'ground', crate: true }, R: { t: 'ground', rock: true }, X: { t: 'ground', fire: true },
+  '^': { t: 'belt', dir: 0 }, '>': { t: 'belt', dir: 1 }, v: { t: 'belt', dir: 2 }, '<': { t: 'belt', dir: 3 },
 };
 
 /**
@@ -98,6 +110,7 @@ export function makeBattle(def, { mechs: team, power, diff = 'easy', seed = 1, d
       const c = def.map[y][x];
       const base = LEGEND[c] || LEGEND['.'];
       const tile = { t: base.t, hp: base.hp || 0, max: base.hp || 0, obj: !!base.obj, battery: !!base.battery, fire: !!base.fire, smoke: false, shield: false, crate: !!base.crate };
+      if (base.t === 'belt') tile.dir = base.dir;
       s.tiles.push(tile);
       if (base.rock) addUnit(s, { side: 'rock', type: 'rock', x, y, hp: 1 });
     }
@@ -174,7 +187,7 @@ function addUnit(s, u) {
 export function spawnBug(s, type, x, y, alpha = false) {
   const d = BUGS[type];
   const hp = d.hp + (alpha ? 2 : 0);
-  return addUnit(s, { side: 'bug', type, x, y, hp, move: d.move, dmg: d.dmg + (alpha ? 1 : 0), alpha: !!alpha, flying: !!d.flying, burrow: !!d.burrow, heavy: !!d.heavy, boss: !!d.boss || !!alpha });
+  return addUnit(s, { side: 'bug', type, x, y, hp, move: d.move, dmg: d.dmg + (alpha ? 1 : 0), alpha: !!alpha, flying: !!d.flying, burrow: !!d.burrow, heavy: !!d.heavy, armor: d.armor || 0, boss: !!d.boss || !!alpha });
 }
 
 // ---------- movement ----------
@@ -203,6 +216,7 @@ export function standable(s, u, x, y) {
 /** Tiles unit u can move to: Map key -> path [[x, y], ...] (start excluded). */
 export function reach(s, u, maxMove = u.move) {
   const out = new Map();
+  if (held(s, u)) return out;
   const seen = new Map([[idx(u.x, u.y), []]]);
   let frontier = [[u.x, u.y]];
   for (let step = 0; step < maxMove && frontier.length; step++) {
@@ -247,6 +261,10 @@ function hurt(s, u, n, ev, opt = {}) {
     return;
   }
   if (u.shield) { u.shield = false; ev.push({ k: 'shieldPop', id: u.id }); return; }
+  if (u.armor && !opt.raw) { // a shell takes the edge off a hit (not off a bonk)
+    n -= u.armor;
+    if (n <= 0) { ev.push({ k: 'clink', id: u.id, x: u.x, y: u.y }); if (opt.fire) setFire(u, ev); return; }
+  }
   u.hp -= n;
   ev.push({ k: 'hurt', id: u.id, n, hp: Math.max(0, u.hp) });
   if (u.hp <= 0) kill(s, u, ev, 'poof');
@@ -356,8 +374,8 @@ export function push(s, u, d, ev) {
   const t = tileAt(s, nx, ny);
   if (b || solid(t)) {
     ev.push({ k: 'bump', id: u.id, x: nx, y: ny });
-    hurt(s, u, 1, ev);
-    if (b) hurt(s, b, 1, ev);
+    hurt(s, u, 1, ev, { raw: true });
+    if (b) hurt(s, b, 1, ev, { raw: true });
     else tileDamage(s, nx, ny, 1, ev);
     return;
   }
@@ -591,6 +609,85 @@ export const WEAPONS = {
   },
 };
 
+Object.assign(WEAPONS, {
+  // Gust Fan: a wind along a line that pushes everything in it one tile, the far ones first. +1: two tiles. +2: three lanes wide.
+  gust: {
+    line: true,
+    targets: (s, u) => [0, 1, 2, 3].flatMap((d) => lineTiles(u, d, 1, 7)),
+    fire(s, u, tg, ev) {
+      const [dx, dy] = DIRS[tg.d], lanes = u.pow >= 2 ? [0, -1, 1] : [0];
+      const blown = [];
+      for (const w of lanes) {
+        for (let k = 1; k < 8; k++) {
+          const x = u.x + dx * k - dy * w, y = u.y + dy * k + dx * w;
+          if (!inside(x, y) || solid(tileAt(s, x, y))) break;
+          const o = unitAt(s, x, y);
+          if (o) blown.push([k, o]);
+          ev.push({ k: 'hit', x, y, n: 0 });
+        }
+      }
+      let end = [u.x, u.y];
+      while (inside(end[0] + dx, end[1] + dy) && !solid(tileAt(s, end[0] + dx, end[1] + dy))) end = [end[0] + dx, end[1] + dy];
+      ev.push({ k: 'shot', id: u.id, style: 'gust', from: [u.x, u.y], to: end });
+      blown.sort((a, b) => b[0] - a[0]);
+      for (let n = 0; n < (u.pow >= 1 ? 2 : 1); n++) for (const [, o] of blown) push(s, o, tg.d, ev);
+    },
+  },
+  // Snow Lob: over anything, any distance in a line: a bug there freezes and skips its attack; water turns to ice, fire goes out. +1: 1 damage too. +2: the four tiles around freeze as well.
+  frost: {
+    dmg: (lv) => (lv >= 1 ? 1 : 0),
+    targets: (s, u) => [0, 1, 2, 3].flatMap((d) => lineTiles(u, d, 1, 7)),
+    fire(s, u, tg, ev) {
+      ev.push({ k: 'shot', id: u.id, style: 'frost', from: [u.x, u.y], to: [tg.x, tg.y] });
+      const spots = [[tg.x, tg.y], ...(u.pow >= 2 ? DIRS.map(([dx, dy]) => [tg.x + dx, tg.y + dy]) : [])];
+      spots.forEach(([x, y], i) => {
+        if (!inside(x, y)) return;
+        const o = unitAt(s, x, y);
+        if (o === u) return;
+        const t = tileAt(s, x, y);
+        // the hit first (ice would crack under it), then the frost
+        if (i === 0 && this.dmg(u.pow) && o) { ev.push({ k: 'hit', x, y, n: 1 }); hurt(s, o, 1, ev); } else ev.push({ k: 'hit', x, y, n: 0 });
+        if (o && !o.dead && o.side === 'bug' && !o.heavy) freeze(o, ev);
+        if (o?.fire) { o.fire = false; ev.push({ k: 'douse', id: o.id }); }
+        if (t.t === 'water') { t.t = 'ice'; t.hp = t.max = 2; if (o?.wet) { o.wet = false; ev.push({ k: 'dry', id: o.id }); } tileEv(s, x, y, ev); } else if (t.fire) { t.fire = false; tileEv(s, x, y, ev); }
+      });
+    },
+  },
+  // Storm Rod: zaps the neighbour for 2; the spark jumps on to everyone standing side by side for 1. +1: 3 and 2. +2: mechs are safe.
+  spark: {
+    dmg: (lv) => (lv >= 1 ? 3 : 2),
+    targets: (s, u) => [0, 1, 2, 3].flatMap((d) => lineTiles(u, d, 1, 1)),
+    fire(s, u, tg, ev) {
+      const n = this.dmg(u.pow), first = unitAt(s, tg.x, tg.y);
+      ev.push({ k: 'shot', id: u.id, style: 'spark', from: [u.x, u.y], to: [tg.x, tg.y] });
+      if (!first) { hitTile(s, tg.x, tg.y, n, ev); return; }
+      // who is in the chain is settled before anybody pops
+      const seen = new Set([u.id, first.id]), chain = [[first, null]];
+      for (let i = 0; i < chain.length; i++) {
+        const [o] = chain[i];
+        for (const [dx, dy] of DIRS) {
+          const q = unitAt(s, o.x + dx, o.y + dy);
+          if (q && !seen.has(q.id)) { seen.add(q.id); chain.push([q, [o.x, o.y]]); }
+        }
+      }
+      for (const [o, from] of chain) {
+        if (o.dead) continue;
+        if (from) ev.push({ k: 'shot', style: 'spark', from, to: [o.x, o.y] });
+        ev.push({ k: 'hit', x: o.x, y: o.y, n: from ? n - 1 : n });
+        hurt(s, o, from ? n - 1 : n, ev, u.pow >= 2 ? { safe: true } : {});
+      }
+    },
+  },
+});
+
+/** A frozen bug skips its attack this turn, then thaws. */
+function freeze(b, ev) {
+  if (b.shield) { b.shield = false; ev.push({ k: 'shieldPop', id: b.id }); return; }
+  b.frozen = true;
+  b.intent = null;
+  ev.push({ k: 'freeze', id: b.id, x: b.x, y: b.y });
+}
+
 /** Why a mech can't act right now (or null). */
 export function cantAct(s, u) {
   if (!u || u.side !== 'mech' || u.ko) return 'ko';
@@ -738,6 +835,7 @@ function planBug(s, b, ev) {
     if (s.phase === 'deploy' && path.length && inZone(s, x, y)) continue; // the landing zone stays free
     const t = tileAt(s, x, y);
     let pos = 0;
+    if (t.t === 'belt') pos -= 1.5; // it would be carried off
     if (t.fire && !b.flying) pos -= 4;
     if (t.smoke) pos -= 12;
     if (s.spawns.some((sp) => sp.x === x && sp.y === y)) pos -= 3;
@@ -763,6 +861,7 @@ function planBug(s, b, ev) {
 
 /** Every bug moves and shows its next attack (oldest first, like they attack). */
 export function planBugs(s, ev) {
+  for (const b of bugs(s)) if (b.frozen) { b.frozen = false; ev.push({ k: 'thaw', id: b.id }); }
   for (const b of bugs(s)) planBug(s, b, ev);
   // the queen lays an egg next to her each turn
   const q = bugs(s).find((b) => b.type === 'queen');
@@ -781,7 +880,7 @@ export function planBugs(s, ev) {
 
 function spawnOk(s, x, y) {
   const t = tileAt(s, x, y);
-  return !!t && !solid(t) && t.t !== 'water' && !t.fire && !unitAt(s, x, y) && !s.spawns.some((sp) => sp.x === x && sp.y === y)
+  return !!t && !solid(t) && t.t !== 'water' && t.t !== 'belt' && !t.fire && !unitAt(s, x, y) && !s.spawns.some((sp) => sp.x === x && sp.y === y)
     && !(s.phase === 'deploy' && inZone(s, x, y));
 }
 
@@ -819,6 +918,29 @@ function emerge(s, ev) {
   }
 }
 
+// ---------- conveyor belts ----------
+
+/** After the bugs' attacks every belt carries whoever stands on it one tile along (never into something). */
+function runBelts(s, ev) {
+  const at = (u) => tileAt(s, u.x, u.y);
+  let list = s.units.filter((u) => !u.dead && u.x >= 0 && !u.flying && at(u).t === 'belt').map((u) => [u, at(u).dir]);
+  const riders = new Set(list.map(([u]) => u));
+  for (let moved = true; moved && list.length;) { // the front ones first, so a queue moves along together
+    moved = false;
+    for (const it of list) {
+      const [u, d] = it, x = u.x + DIRS[d][0], y = u.y + DIRS[d][1];
+      if (!inside(x, y) || solid(tileAt(s, x, y)) || unitAt(s, x, y)) continue;
+      u.x = x; u.y = y;
+      ev.push({ k: 'belt', id: u.id, x, y });
+      enterTile(s, u, ev);
+      list = list.filter((o) => o !== it);
+      moved = true;
+      break;
+    }
+  }
+  return riders.size;
+}
+
 // ---------- turns ----------
 
 function cleanup(s) {
@@ -838,7 +960,7 @@ export function endTurn(s) {
   const ev = [{ k: 'phase', phase: 'enemy' }];
   s.phase = 'enemy';
   // burning bugs
-  for (const b of bugs(s)) if (b.fire) { ev.push({ k: 'burnTick', id: b.id }); hurt(s, b, 1, ev); }
+  for (const b of bugs(s)) if (b.fire) { ev.push({ k: 'burnTick', id: b.id }); hurt(s, b, 1, ev, { raw: true }); }
   cleanup(s);
   // attacks, oldest bug first
   for (const b of bugs(s)) {
@@ -854,6 +976,10 @@ export function endTurn(s) {
     ev.push({ k: 'won' });
     return ev;
   }
+  runBelts(s, ev);
+  cleanup(s);
+  checkEnd(s, ev);
+  if (s.phase === 'won') return ev;
   emerge(s, ev);
   cleanup(s);
   checkEnd(s, ev);
@@ -916,6 +1042,7 @@ export function diffStates(a, b) {
     if (v.x !== u.x || v.y !== u.y) { ch.to = [v.x, v.y]; any = true; }
     if (v.hp !== u.hp) { ch.dmg = u.hp - v.hp; ch.hp = v.hp; any = true; }
     if (v.ko && !u.ko) { ch.ko = true; any = true; }
+    if (v.frozen && !u.frozen) { ch.frozen = true; any = true; }
     if (v.shield !== u.shield) { ch.shield = v.shield; any = true; }
     if (v.fire && !u.fire) { ch.fire = true; any = true; }
     if (v.wet && !u.wet) { ch.wet = true; any = true; }
