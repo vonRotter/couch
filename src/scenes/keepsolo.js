@@ -25,6 +25,7 @@ import { ControlMixin } from './keepsolo/control.js';
 import { HeroMixin } from './keepsolo/hero.js';
 import { LightMixin } from './keepsolo/light.js';
 import { MonsterMixin } from './keepsolo/monsters.js';
+import { KeepMore } from './keepsolo/more.js';
 import { CharPanel, TreePanel } from './keepsolo/tree.js';
 import { invulnBlink, struggle, markSkipped } from '../core/assist.js';
 import { StepTeacher, wantsTutorial, playerWants, markTutorial } from '../core/tutorial.js';
@@ -721,6 +722,7 @@ export class KeepSoloScene extends MiniGame {
     this.updateGrumbles(dt, active);
     this.keepApart();
     this.updateMods(dt, active);
+    this.updateMore(dt, active);
     this.updateShots(dt);
     this.updateZones(dt);
     this.updateItems(dt, active);
@@ -791,7 +793,7 @@ export class KeepSoloScene extends MiniGame {
       e.blocking = this.cls === 'knight' && (inp.b || holdBlock) && this.kind === 'dungeon';
       if (e.blocking) this.teach?.did(this.player, 'move');
       if (e.blocking && this.ground && (holdBlock && !inp.b)) { const dx = this.ground.x - e.x, dz = this.ground.z - e.z, d = Math.hypot(dx, dz); if (d > 0.2) { e.fx = dx / d; e.fz = dz / d; } }
-      const sp = SPEED * e.st.speed * (e.blocking ? 0.45 : 1) * (this.kind === 'town' ? 1.1 : 1);
+      const sp = SPEED * e.st.speed * (e.blocking ? 0.45 : 1) * (this.kind === 'town' ? 1.1 : 1) * this.walkK();
       e.vx += (mx * sp - e.vx) * Math.min(1, dt * 14);
       e.vz += (mz * sp - e.vz) * Math.min(1, dt * 14);
       this.moveCircle(e, e.vx * dt, e.vz * dt, PR);
@@ -897,7 +899,7 @@ export class KeepSoloScene extends MiniGame {
     const b = this.boss;
     const goal = this.kind === 'dungeon' && b && b.state !== 'idle' && !b.gone ? this.bossBar() : `<div class="pill">${esc(this.goalText())}</div>`;
     const sub = this.placeSub();
-    this.game.ui.setTop(`<div class="pill"><b>${esc(this.placeTitle())}</b>${sub ? ` · ${esc(sub)}` : ''}</div>${goal}`);
+    this.game.ui.setTop(`<div class="pill"><b>${esc(this.placeTitle())}</b>${sub ? ` · ${esc(sub)}` : ''}</div>${goal}${this.morePills()}`);
     this.hud.update();
   }
 
@@ -939,3 +941,5 @@ export class KeepSoloScene extends MiniGame {
 
 Object.assign(KeepSoloScene.prototype, FoeMixin, WorldMixin, TownMixin, SkillMixin, ControlMixin, HeroMixin, LightMixin, MonsterMixin);
 for (const k of BORROW) Object.defineProperty(KeepSoloScene.prototype, k, Object.getOwnPropertyDescriptor(KeepScene.prototype, k));
+// the newest layer goes on last: it wraps some of the methods above
+Object.assign(KeepSoloScene.prototype, { areaHit: SkillMixin.hitArea, baseRollDmg: SkillMixin.rollDmg }, KeepMore);

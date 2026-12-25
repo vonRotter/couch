@@ -98,10 +98,11 @@ export const ControlMixin = {
         for (const c of this.chests) if (!c.open && Math.hypot(c.x - gp.x, c.z - gp.z) < 1.1) take({ kind: 'chest', ref: c, x: c.x, z: c.z }, 0.5);
         for (const it of this.items) if (!it.taken && it.kind !== 'coin' && Math.hypot(it.x - gp.x, it.z - gp.z) < 0.8) take({ kind: 'item', ref: it, x: it.x, z: it.z }, 0.4);
         if (this.portal && Math.hypot(this.portal.x - gp.x, this.portal.z - gp.z) < 1.4) take({ kind: 'portal', ref: this.portal, x: this.portal.x, z: this.portal.z }, 0.6);
+        this.moreHover(gp, take); // jars, wishing stones, a cracked wall
         const c = this.tileC(gp.x), r = this.tileR(gp.z);
         if (this.cell(c, r) === 3) {
           const dr = this.doorAt.get(r * this.W + c);
-          if (dr && !dr.open) take({ kind: 'door', ref: dr, x: this.cx(c), z: this.cz(r) }, 0.7);
+          if (dr && !dr.open && !dr.secret) take({ kind: 'door', ref: dr, x: this.cx(c), z: this.cz(r) }, 0.7);
         }
       }
     } else {
@@ -127,7 +128,8 @@ export const ControlMixin = {
       case 'nest': return t('ks.h.nest');
       case 'boss': return t(h.ref.nameKey);
       case 'item': return h.ref.kind === 'gear' ? itemName(h.ref.item) : t(`ks.h.${h.ref.kind}`);
-      case 'chest': return t('ks.h.chest');
+      case 'chest': return t(h.ref.grumpy ? 'ks.h.grumpy' : 'ks.h.chest');
+      case 'jar': case 'stone': case 'crack': return t(`ks.h.${h.kind}`);
       case 'door': return t(this.hero.hasKey ? 'ks.h.doorKey' : 'ks.h.door');
       case 'portal': case 'tportal': return t('ks.h.portal');
       case 'npc': return t(`ks.npc.${h.ref.id}`);
@@ -288,6 +290,9 @@ export const ControlMixin = {
       case 'item': return 1.1;
       case 'chest': return h.ref.r + PR + 0.55;
       case 'door': return CELL * 0.5 + PR + 0.45;
+      case 'crack': return CELL * 0.5 + PR + 0.6;
+      case 'jar': return 1.3;
+      case 'stone': return 0.3;
       case 'portal': case 'tportal': return 0.35;
       case 'npc': return 1.9;
       case 'station': return Math.min(1.6, h.ref.r * 0.7);
@@ -309,7 +314,8 @@ export const ControlMixin = {
       if (h.ref.open) return;
       if (e.hasKey) this.unlock(h.ref, e);
       else { this.game.ui.toast(t('ks.needKey'), 1600); this.game.audio.play('bump'); }
-    } else if (h.kind === 'npc') this.talkTo(h.ref);
+    } else if (h.kind === 'jar' || h.kind === 'crack') { if (e.cdA <= 0) this.attackAt(h.x, h.z); }
+    else if (h.kind === 'npc') this.talkTo(h.ref);
     else if (h.kind === 'station') this.useStation(h.ref.id);
   },
 

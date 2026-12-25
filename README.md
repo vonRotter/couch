@@ -191,6 +191,14 @@ lots of mana; Magic). It plays with mouse and keyboard like Diablo (the gamepad 
 first floors the controls come one at a time, each when it is useful, for the input in use (skippable; see
 *Onboarding (tutorials)*):
 
+Each act has its own look (patchwork walls, hedges, foam, clouds), its own trap (a circle on the floor first;
+it hurts grumbles too, so lure them in), and its own grumble: the *Balloon Grumble* pops and takes its friends
+along, the *Nurse Grumble* mends the others, the *Soap Skater* bounces off the walls, and the *Dreamer* hides
+between two echoes (the real one has the star). Floors can hold two **wishing stones** (stand on one for 45
+seconds of its blessing; the other goes out), **jars** to smash, a **coin thief** to corner, a **grumpy chest**
+(three waves, then treasure), and a **secret closet** behind a cracked, glittering wall (bonk it three times).
+The first floor stays plain. Code: `src/scenes/keepsolo/more.js`; test: `tests/games/keepmore.test.mjs`.
+
 | Mouse and keyboard | |
 |---|---|
 | Left click the floor (hold to keep walking) | walk there, on a path around walls |

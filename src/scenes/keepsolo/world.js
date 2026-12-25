@@ -7,7 +7,7 @@ import { esc } from '../../core/ui.js';
 import { CELL, mesh, sph, rbox, bx, cyl, cone, disposeTree } from '../keep/common.js';
 import { generateFloor } from '../keep/dungeon.js';
 import { Hazards } from '../keep/hazards.js';
-import { FoeMixin } from '../keep/foes.js';
+import { FoeMixin, TYPES } from '../keep/foes.js';
 import { TeddyBoss, SheepBoss } from '../keep/bosses.js';
 import { GooseBoss, DuckBoss } from './bosses.js';
 import { floorPlan, themeOf, mixOf, bossHpAt, foeHpAt, xpAt, isDeep, ACT_FLOORS, diffOffset } from './acts.js';
@@ -23,9 +23,11 @@ import { toScreen } from './mouse.js';
 // A "world" is the set of fields below. The town and a dungeon floor are both worlds; the floor the
 // hero left through a town portal (or fainted on) is kept as it is and swapped back in later.
 
+const PAD = 4; // tiles of rock around the generated map
+
 export const WORLD_KEYS = ['level', 'floorDef', 'theme', 'cells', 'W', 'H', 'doorAt', 'flow', 'hazards', 'grumbles', 'items', 'shots', 'fx',
   'nests', 'chests', 'doors', 'torches', 'boss', 'fog', 'arena', 'stairs', 'stairsArrow', 'wallTiles', 'g', 'floorSeed', 'start', 'portal',
-  'zones', 'kind', 'stations', 'npcs', 'floorIndex', 'bg', 'signs', 'townPortal', 'gateSpiral', 'featherTop', 'chimney', 'puddles'];
+  'zones', 'kind', 'stations', 'npcs', 'floorIndex', 'bg', 'signs', 'townPortal', 'gateSpiral', 'featherTop', 'chimney', 'puddles', 'more'];
 
 const BOSSES = { teddy: TeddyBoss, goose: GooseBoss, duck: DuckBoss, sheep: SheepBoss };
 
@@ -57,6 +59,7 @@ export const WorldMixin = {
     for (const it of w.items || []) if (it.label) it.label.style.display = 'none';
     for (const g of w.grumbles || []) if (g.label) g.label.style.display = 'none';
     for (const s of w.signs || []) s.el.style.display = 'none';
+    for (const l of w.more?.labels || []) l.style.display = 'none';
     for (const n of w.npcs || []) { n.label.style.display = 'none'; n.sayT = 0; }
   },
 
@@ -67,6 +70,7 @@ export const WorldMixin = {
     for (const g of w.grumbles || []) g.label?.remove();
     for (const n of w.npcs || []) n.label?.remove();
     for (const s of w.signs || []) s.el.remove();
+    for (const l of w.more?.labels || []) l.remove();
     w.hazards?.clear();
     if (w.level?.parent) w.level.parent.remove(w.level);
     if (w.level) disposeTree(w.level);
@@ -92,7 +96,10 @@ export const WorldMixin = {
     Object.assign(this, { grumbles: [], items: [], shots: [], fx: [], nests: [], chests: [], doors: [], torches: [], zones: [], stations: [], npcs: [], signs: [], puddles: [] });
     this.boss = null; this.fog = null; this.arena = null; this.portal = null;
     this.townPortal = null; this.gateSpiral = null; this.featherTop = null; this.chimney = null;
-    const map = this.floorDef.map;
+    // rock all around the map: room for a secret closet (keepsolo/more.js); the middle stays where it was
+    const wide = Math.max(...this.floorDef.map.map((r) => r.length)), side = ' '.repeat(PAD), rock = Array(PAD).fill(' '.repeat(wide + PAD * 2));
+    const map = this.floorDef.map = [...rock, ...this.floorDef.map.map((r) => side + r.padEnd(wide) + side), ...rock];
+    if (this.floorDef.arenaRow) this.floorDef.arenaRow += PAD;
     this.H = map.length;
     this.W = Math.max(...map.map((r) => r.length));
     const { W, H } = this;
@@ -113,8 +120,10 @@ export const WorldMixin = {
       for (let r = 0; r < this.floorDef.arenaRow; r++) for (let c = 0; c < W; c++) if (this.cells[r * W + c] >= 2) { c0 = Math.min(c0, c); c1 = Math.max(c1, c); r0 = Math.min(r0, r); r1 = Math.max(r1, r); }
       this.arena = { x0: (c0 - W / 2) * CELL, x1: (c1 + 1 - W / 2) * CELL, z0: (r0 - H / 2) * CELL, z1: (r1 + 1 - H / 2) * CELL };
     }
+    this.carveSecret(marks);
     this.buildTiles();
     this.buildDoors();
+    this.shutSecret();
     this.buildStairs();
     this.buildDecor(marks);
     this.buildProps(marks);
@@ -541,7 +550,7 @@ export const WorldMixin = {
 
   /** Grumble health grows with the difficulty (keep/foes.js gives the kind and elite factors). */
   foeHp(kind, elite, trait) {
-    const T = { basic: 1, charger: 1.5, thrower: 1, shield: 2.2 }[kind] || 1;
+    const T = TYPES[kind]?.hp || 1;
     let hp = foeHpAt(this.D) * T;
     if (elite) hp *= 5 * (trait === 'tough' ? 1.6 : 1);
     return hp;

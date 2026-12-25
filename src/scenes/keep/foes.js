@@ -25,6 +25,8 @@ export const TYPES = {
   thrower: { hp: 1, speed: 0.85, yawn: 0.2, xp: 1.5, color: 0x58c26a },
   shield: { hp: 2.2, speed: 0.72, yawn: 0.26, xp: 2, color: 0x4f7fd9 },
 };
+// Extra looks for kinds a scene adds to TYPES (Pillow Keep Solo, keepsolo/more.js): kind -> fn(group).
+export const LOOKS = {};
 const TRAITS = ['swift', 'tough', 'sleepy', 'splitter'];
 const NAMES = ['Grumbo', 'Mopsy', 'Snorkel', 'Bramble', 'Puddle', 'Waffles', 'Noodle', 'Biscuit', 'Fuzzlebert', 'Pickles', 'Dumpling', 'Mumble'];
 // Which kinds nests send, by depth.
@@ -36,7 +38,7 @@ const MIX = [
   { basic: 0.35, charger: 0.22, thrower: 0.23, shield: 0.2 },
 ];
 
-function pickKind(depth) {
+export function pickKind(depth) {
   const mix = MIX[Math.min(depth, MIX.length - 1)];
   let x = Math.random();
   for (const k in mix) { x -= mix[k]; if (x <= 0) return k; }
@@ -67,7 +69,7 @@ function makeFoeMesh(kind, color, elite) {
     const btn = mesh(sph(0.08), toon(COLORS.cream), 0, 0, 0.1, false);
     sh.add(pad, btn);
     g.add(sh);
-  }
+  } else LOOKS[kind]?.(g);
   if (elite) {
     // Golden aura on the floor and a little crown: "this one is special".
     const ring = mesh(sharedGeo('gAura', () => new THREE.RingGeometry(0.62, 0.8, 32)), basic(COLORS.gold, { transparent: true, opacity: 0.8, depthWrite: false }), 0, 0.06, 0, false);
@@ -149,7 +151,7 @@ export const FoeMixin = {
       const a = (i / count) * Math.PI * 2 + Math.random();
       const px = x + Math.cos(a) * 1.5, pz = z + Math.sin(a) * 1.5;
       const ok = this.walkableAt(px, pz);
-      this.spawnGrumble(ok ? px : x, ok ? pz : z, null, pickKind(d), null, { idle: true, pack });
+      this.spawnGrumble(ok ? px : x, ok ? pz : z, null, this.rollKind ? this.rollKind(d) : pickKind(d), null, { idle: true, pack });
     }
   },
 
@@ -197,7 +199,7 @@ export const FoeMixin = {
         nest.spawnT = interval * (0.8 + Math.random() * 0.4);
         if (nest.alive < perNest && this.grumbles.length < cap) {
           const elite = d >= 2 && Math.random() < 0.04;
-          this.spawnGrumble(nest.x, nest.z, nest, pickKind(d), null, { elite });
+          this.spawnGrumble(nest.x, nest.z, nest, this.rollKind ? this.rollKind(d) : pickKind(d), null, { elite });
         }
       }
     }
@@ -445,6 +447,9 @@ export const FoeMixin = {
         let goal = this.chaseDir(g);
         const near = this.nearestEnt(g, 14);
         let k = 1;
+        // a kind with its own way of walking (keepsolo/more.js)
+        const own = g.type.walk?.(this, g, near, dt);
+        if (own) { if (own.goal !== undefined) goal = own.goal; k = own.k ?? k; }
         if (g.kind === 'charger' && near && near.d < 8 && near.d > 2 && g.actCd <= 0 && this.clearLine(g.x, g.z, near.e.x, near.e.z)) {
           // Charge: paint the line, wait, then go.
           g.state = 'aim';
@@ -469,7 +474,7 @@ export const FoeMixin = {
         }
         if (g.state === 'walk') {
           let s2 = sp * k;
-          if (!goal && g.kind !== 'thrower') {
+          if (!goal && g.kind !== 'thrower' && !(own && own.goal === null)) {
             // Nobody close: potter around home.
             g.wanderT -= dt;
             if (g.wanderT <= 0) {
