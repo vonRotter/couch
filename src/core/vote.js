@@ -49,7 +49,7 @@ export const VOTES = {
 
 /**
  * Pre-game vote. Every player moves between the options with the stick and taps jump to lock
- * in. The option with the most votes wins; a tie (or a winning "Random") picks at random.
+ * in. An option may have a note (a line of small text). The option with the most votes wins; a tie (or a winning "Random") picks at random.
  * Same shape as TeamPicker (update / render) so a scene can hold either in `this.picker`.
  */
 export class VotePicker {
@@ -74,7 +74,7 @@ export class VotePicker {
         const c = this.choice.get(p);
         return `<div class="ball-pick ${c.locked ? 'done' : ''}" style="--c:${p.css}">${symHtml(p)}${esc(p.name)}${c.locked ? ' ✓' : ''}</div>`;
       }).join('');
-      return `<div class="vote-opt"><div class="vote-label">${esc(o.label())}</div>${chips}</div>`;
+      return `<div class="vote-opt"><div class="vote-label">${esc(o.label())}</div>${o.note ? `<div class="vote-note">${esc(o.note())}</div>` : ''}${chips}</div>`;
     }).join('');
     this.el.innerHTML = `<div class="results-title">${esc(this.title())}</div>
       <div class="results-sub">${esc(this.question())}</div>
@@ -94,7 +94,7 @@ export class VotePicker {
       if (!c.locked && d.stepX) {
         c.i = Math.min(this.options.length - 1, Math.max(0, c.i + d.stepX));
         scene.game.audio.play('select');
-        say(this.options[c.i].label(), 'narrator');
+        say(`${this.options[c.i].label()}${this.options[c.i].note ? `. ${this.options[c.i].note()}` : ''}`, 'narrator');
         changed = true;
       }
       if (d.aPressed) {

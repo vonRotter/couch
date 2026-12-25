@@ -12,6 +12,7 @@ import { CELL, WALL_H, PR, GR, SPEED, CLASSES, GLYPH, clamp, angDiff, clock, mes
 import { generateFloor, FLOOR_PLAN } from './keep/dungeon.js';
 import { Hazards } from './keep/hazards.js';
 import { TeddyBoss, SheepBoss } from './keep/bosses.js';
+import { DareMixin } from './keep/dares.js';
 import { FoeMixin } from './keep/foes.js';
 import { LootMixin, BASE, starterWeapon, itemName } from './keep/loot.js';
 
@@ -24,7 +25,8 @@ import { LootMixin, BASE, starterWeapon, itemName } from './keep/loot.js';
 // both attack only with pink floor telegraphs that can be dodged.
 //
 // Code: keep/dungeon.js (random floors), keep/foes.js (grumbles and nests), keep/loot.js (gear),
-// keep/hazards.js (floor telegraphs), keep/bosses.js (Big Teddy, Sleepy Sheep), keep/strings.js.
+// keep/hazards.js (floor telegraphs), keep/bosses.js (Big Teddy, Sleepy Sheep), keep/dares.js (free play: the vote
+// on the stairs, its rewards, and what happens when everybody naps), keep/strings.js.
 
 const FLOORS = FLOOR_PLAN.length;
 // Per-floor colors: warm wood hall, blue vaults, peach toy attic, mint library, lavender bedroom.
@@ -145,6 +147,7 @@ export class KeepScene extends MiniGame {
       this.lamps.push(pl);
     }
     this.lampT = 0;
+    this.setupDares();
 
     // Each run is a new dungeon (opts.seed makes it repeatable for tests).
     this.seed = (opts.seed ?? Math.floor(Math.random() * 1e9)) >>> 0;
@@ -388,6 +391,7 @@ export class KeepScene extends MiniGame {
       e.bubble.visible = false;
       e.ch.pivot.rotation.x = 0;
     });
+    this.dareFloor();
     this.updateFlow();
     this.updateCamera(0, true);
   }
@@ -1055,7 +1059,7 @@ export class KeepScene extends MiniGame {
     const n = this.ents.length;
     for (let i = 0; i < 5 + n; i++) this.spawnItem('coin', chest.x, chest.z + 0.5, true);
     if (Math.random() < 0.7) this.spawnItem('snack', chest.x, chest.z + 0.5, true);
-    if (Math.random() < 0.5) this.dropLoot(chest.x, chest.z + 0.6, 'chest', 1); // half the chests hold gear
+    if (this.dare === 'tough' || Math.random() < 0.5) this.dropLoot(chest.x, chest.z + 0.6, 'chest', 1); // half the chests hold gear
     this.gainXp(5, chest.x, chest.z);
   }
 
@@ -1319,9 +1323,16 @@ export class KeepScene extends MiniGame {
     this.game.audio.play('fanfare');
     this.confetti.burst(new THREE.Vector3(this.stairs.x, 1.5, this.stairs.z), 0, { count: 60, speed: 8, up: 5, colors: PLAYER_COLORS.map((c) => c.hex).concat(COLORS.gold), life: 1.3, size: 0.18 });
     if (this.floorIndex >= FLOORS - 1) {
+      this.payDare();
       this.later(1.0, () => this.end());
       return;
     }
+    this.payDare();
+    if (this.free) this.later(1.2, () => this.askDare(() => this.climb()));
+    else this.climb();
+  }
+
+  climb() {
     this.game.ui.wipe();
     this.later(0.45, () => {
       this.loadFloor(this.floorIndex + 1);
@@ -1339,7 +1350,7 @@ export class KeepScene extends MiniGame {
     this.confettiOrigin = this.camCenter.clone().setY(2);
     this.finish({
       title: t('keep.title'),
-      subtitle: `${t('keep.sub', { coins, time: clock(total), lv: this.teamLevel, naps: this.naps })} · ${this.floorTimes.map((s, i) => `${i + 1}: ${clock(s)}`).join(' · ')}`,
+      subtitle: `${t('keep.sub', { coins, time: clock(total), lv: this.teamLevel, naps: this.naps })} ${this.dareDone ? ` · ${t('dare.count', { n: this.dareDone })}` : ''} · ${this.floorTimes.map((s, i) => `${i + 1}: ${clock(s)}`).join(' · ')}`,
       rows: ranked.map((e) => ({
         css: e.p.css,
         name: e.p.name,
@@ -1347,7 +1358,8 @@ export class KeepScene extends MiniGame {
         detail: `${t('keep.detail', { cls: `${t(`keep.cls.${e.cls}`)} ${t('keep.lv', { n: e.level })}`, fluffed: e.fluffed, nests: e.nests, woken: e.woken })}${e.best ? ` · ${itemName(e.best)}` : ''}`,
         crown: top > 0 && e.coins === top,
       })),
-      stars: this.naps <= 3 + 2 * this.ents.length ? 3 : 2,
+      // free play: the whole keep is three stars, one more for two dares, and one for never being put to sleep all together
+      stars: this.free ? 3 + (this.dareDone >= 2 ? 1 : 0) + (this.outs ? 0 : 1) : this.naps <= 3 + 2 * this.ents.length ? 3 : 2,
     });
   }
 
@@ -1381,6 +1393,7 @@ export class KeepScene extends MiniGame {
 
   updateLamps(dt) {
     for (const tc of this.torches) tc.flame.scale.set(1, 1 + Math.sin(this.time * 11 + tc.phase) * 0.15 + Math.sin(this.time * 17 + tc.phase) * 0.08, 1);
+    if (this.darkLamps()) return;
     this.lampT -= dt;
     if (this.lampT > 0) return;
     this.lampT = 0.3;
@@ -1389,6 +1402,7 @@ export class KeepScene extends MiniGame {
     this.lamps.forEach((pl, i) => {
       const tc = near[i];
       pl.intensity = tc ? 4 : 0;
+      pl.distance = 10;
       if (tc) pl.position.set(tc.x, 1.6, tc.z);
     });
   }
@@ -1451,7 +1465,7 @@ export class KeepScene extends MiniGame {
     const b = this.boss;
     const goal = b && b.state !== 'idle' && !b.gone ? this.bossBar() : `<div class="pill">${this.goalText()}</div>`;
     this.game.ui.setTop(`<div class="pill"><b>${esc(t('keep.floor', { n: this.floorIndex + 1, total: FLOORS }))}</b></div>`
-      + `${lv}<div class="pill">${COIN} <b>${coins}</b></div><div class="pill">${clock(this.floorT)}</div>${goal}`);
+      + `${lv}<div class="pill">${COIN} <b>${coins}</b></div><div class="pill">${clock(this.floorT)}</div>${this.dareHud()}${goal}`);
     this.game.ui.bar(this.players, (p) => {
       const e = this.ents.find((x) => x.p === p);
       return e ? `${GLYPH[e.cls]} ${esc(t('keep.lv', { n: e.level }))} · ${COIN} ${e.coins}` : '';
@@ -1459,7 +1473,7 @@ export class KeepScene extends MiniGame {
   }
 
   update(dt) {
-    if (this.state === 'pick') this.picker?.update(dt);
+    if (this.state === 'pick' || this.state === 'play') this.picker?.update(dt);
     const active = this.state === 'play' && !this.moving;
     this.teach?.update(active ? dt : 0);
     this.toastCd -= dt;
@@ -1480,6 +1494,7 @@ export class KeepScene extends MiniGame {
     this.hazards.update(dt, active);
     this.updateFx(dt);
     this.updateStairs(dt, active);
+    this.updateDare(dt, active && !this.moving);
     if (this.stairsArrow) {
       this.stairsArrow.visible = !this.fog;
       this.stairsArrow.position.y = 3 + Math.sin(this.time * 3) * 0.3;
@@ -1494,4 +1509,4 @@ export class KeepScene extends MiniGame {
   }
 }
 
-Object.assign(KeepScene.prototype, FoeMixin, LootMixin);
+Object.assign(KeepScene.prototype, FoeMixin, LootMixin, DareMixin);

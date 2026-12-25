@@ -328,6 +328,7 @@ html, body {
 /* Pre-game vote */
 .vote-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 16px 0 8px; }
 .vote-opt { min-width: clamp(90px, 10vw, 150px); border-radius: 18px; background: #f4efff; padding: 10px; display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+.vote-note { font-weight: 600; font-size: clamp(12px, 1.05vw, 17px); opacity: 0.8; text-align: center; max-width: 17em; margin: 0 auto 4px; }
 .vote-label { font-weight: 700; font-size: clamp(14px, 1.4vw, 22px); color: var(--purple, #8a45e0); text-align: center; margin-bottom: 4px; }
 
 /* Start menu: Island or Story */

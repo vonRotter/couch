@@ -709,6 +709,10 @@ levels up together and learns skills at levels 3, 5 and 8. Grumbles come as char
 shields and named elites. Every boss attack is drawn on the floor in pink before it lands, so it can
 be dodged. A grumble touch fills your yawn meter; a full meter means a nap until a teammate taps you
 (C) or a few seconds pass.
+In free play the team votes on the stairs (`src/scenes/keep/dares.js`): two **dares** or a calm night. Lights Out, Sleepover (twice the
+grumbles), Thick Pajamas, the Bedtime Bell (a time limit), and Pillow Fall each make the next floor harder and give a reward that lasts for
+the rest of the run. If everybody naps at once, you wake at the start of the floor with half of your coins gone. The whole keep is three
+stars, one more for two dares, and one for never napping all together. `tests/games/keepdares.test.mjs`, robot team in `keepbot.mjs`.
 
 **Grumble Guides** (co-op puzzle, Lemmings style, 12 levels). Grumbles pop out of a hot-air balloon
 and march along; guide enough of them home. Every player has a cursor ring: A gives the grumble under

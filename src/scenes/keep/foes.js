@@ -92,7 +92,7 @@ export const FoeMixin = {
     const n = this.ents.length, d = this.floorIndex;
     let hp = (1 + 1.1 * d) * TYPES[kind].hp * (1 + 0.12 * (n - 1));
     if (elite) hp *= 4 * (trait === 'tough' ? 1.8 : 1) * (1 + 0.15 * (n - 1));
-    return hp;
+    return hp * (this.dare === 'tough' ? 1.7 : 1);
   },
 
   /**
@@ -123,7 +123,7 @@ export const FoeMixin = {
       g, bubble, kind, type, elite, trait, x: sx, z: sz, vx: 0, vz: 0, kx: 0, kz: 0, state: opts.idle ? 'idle' : 'pop', t: 0,
       hp, max: hp, size: elite ? 1.4 : kind === 'shield' ? 1.1 : 1, nest, hitCd: 0.6, wx: sx, wz: sz, wanderT: 0, y: 0,
       phase: Math.random() * 6, yaw: Math.random() * Math.PI * 2, actCd: 1.5 + Math.random() * 1.5, pack: opts.pack || null, auraT: 0,
-      speed: type.speed * (trait === 'swift' ? 1.4 : 1),
+      speed: (this.foePace?.(type.speed) ?? type.speed) * (trait === 'swift' ? 1.4 : 1),
     };
     if (elite) {
       gr.name = t('keep.eliteName', { name: NAMES[Math.floor(Math.random() * NAMES.length)], trait: t(`keep.trait.${trait}`) });
@@ -145,7 +145,7 @@ export const FoeMixin = {
   spawnPack(x, z, elite) {
     const n = this.ents.length, d = this.floorIndex;
     const pack = { awake: false };
-    const count = elite ? 1 + Math.floor(n / 2) + Math.floor(d / 2) : 1 + Math.round(n * 0.4) + Math.floor(d / 2);
+    const base = elite ? 1 + Math.floor(n / 2) + Math.floor(d / 2) : 1 + Math.round(n * 0.4) + Math.floor(d / 2), count = this.packSize?.(base) ?? base;
     if (elite) this.spawnGrumble(x, z, null, pickKind(Math.max(1, d)), null, { idle: true, elite: true, pack });
     for (let i = 0; i < count; i++) {
       const a = (i / count) * Math.PI * 2 + Math.random();
@@ -399,7 +399,7 @@ export const FoeMixin = {
 
   updateGrumbles(dt, active) {
     const base = 2.5 * (1 + 0.05 * this.floorIndex);
-    const yawnK = 1 + 0.15 * this.floorIndex;
+    const yawnK = (this.foeYawn?.(1) ?? 1) * (1 + 0.15 * this.floorIndex);
     for (const g of this.grumbles) {
       if (g.dead) continue;
       g.hitCd -= dt;
