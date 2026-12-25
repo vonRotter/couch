@@ -187,6 +187,9 @@ html, body {
 @keyframes toast { 0% { transform: translateY(10px) scale(.6); opacity: 0; } 15% { transform: none; opacity: 1; } 80% { opacity: 1; } 100% { transform: translateY(-20px); opacity: 0; } }
 
 .level-row { display: flex; gap: clamp(10px, 1.4vw, 22px); justify-content: center; flex-wrap: wrap; margin: 22px 0 14px; }
+.level-row.six { display: grid; grid-template-columns: repeat(6, auto); gap: 10px; }
+.level-row.six .level-card { width: clamp(104px, 12vw, 180px); height: clamp(96px, 10.5vw, 150px); gap: 3px; }
+.level-row.six .level-num { font-size: clamp(24px, 2.6vw, 42px); }
 .level-card {
   width: clamp(130px, 14vw, 210px); height: clamp(110px, 12vw, 170px);
   border-radius: 26px; border: 6px solid #fff;

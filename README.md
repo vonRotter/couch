@@ -629,10 +629,13 @@ shields and named elites. Every boss attack is drawn on the floor in pink before
 be dodged. A grumble touch fills your yawn meter; a full meter means a nap until a teammate taps you
 (C) or a few seconds pass.
 
-**Grumble Guides** (co-op puzzle, Lemmings style, 5 levels). Grumbles pop out of a hot-air balloon
+**Grumble Guides** (co-op puzzle, Lemmings style, 12 levels). Grumbles pop out of a hot-air balloon
 and march along; guide enough of them home. Every player has a cursor ring: A gives the grumble under
 it the current job, C switches job, and holding B runs the game at triple speed. Jobs: Stopper (A
-again lets it go), Bridge, Stairs, Dig down, Tunnel and Umbrella; the job bar shows what is left.
+again lets it go), Bridge, Stairs, Dig down, Tunnel, Umbrella, Climber (straight up any wall), and Gum pop (a bubble that bursts
+and takes the dirt around it along; the grumble floats back to the start); the job bar shows what is left. Levels 6 to 12 add
+mushrooms that throw grumbles up, pipes, and a bell that opens the gates (`guides/levels2.js`, `guides/more.js`; worked solutions
+for every level in `tests/games/guides.test.mjs`).
 Grumbles never get hurt: a long fall bounces them back up dizzy, and water floats them back to the
 start in a bubble. 1 to 3 stars per level (goal, halfway to everyone, everyone home); levels unlock in
 order and progress is saved.

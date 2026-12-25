@@ -8,6 +8,8 @@ import { makeGrumble } from '../core/critters.js';
 import { COLORS, toon, basic, sharedGeo, faceted } from '../core/palette.js';
 import { addLights, skyTexture, makeCloud, makeTree, makeFlower, makeBush, makeMushroom, makeGem, seeded } from '../core/world.js';
 import { esc } from '../core/ui.js';
+import { MORE_LEVELS } from './guides/levels2.js';
+import { GuidesMore } from './guides/more.js';
 
 // Grumble Guides: co-op Lemmings. Grumbles march out of a hatch and turn at walls; every player
 // steers a cursor ring and hands out jobs (A), switches job (C) and fast-forwards (hold B).
@@ -107,7 +109,7 @@ const COLS = 40;
 const ROWS = 22;
 const DEPTH = 1.1;
 const GZ = 0.4; // grumbles walk near the front of the slice so tunnels never hide them
-const AIR = 0, DIRT = 1, STONE = 2, PLANK = 3, WATER = 4;
+const AIR = 0, DIRT = 1, STONE = 2, PLANK = 3, WATER = 4, GATE = 5;
 
 // ---------- timing (seconds of game time per step) ----------
 const WALK = 0.3;
@@ -125,9 +127,9 @@ const CURSOR_SPEED = 10;
 const PICK_R = 0.85;
 
 // Order = teaching order; also the job bar order.
-const JOBS = ['stopper', 'bridge', 'stairs', 'digger', 'tunnel', 'umbrella'];
-const JOB_COLOR = { stopper: 0xff5d73, bridge: 0x3ddc97, stairs: 0xffc93c, digger: 0xff8c42, tunnel: 0x4cc9f0, umbrella: 0xff6fae };
-const JOB_CSS = { stopper: '#ff5d73', bridge: '#2fbf80', stairs: '#e0a100', digger: '#f26b1d', tunnel: '#1aa7d8', umbrella: '#ff4f9a' };
+const JOBS = ['stopper', 'bridge', 'stairs', 'digger', 'tunnel', 'umbrella', 'climber', 'popper'];
+const JOB_COLOR = { stopper: 0xff5d73, bridge: 0x3ddc97, stairs: 0xffc93c, digger: 0xff8c42, tunnel: 0x4cc9f0, umbrella: 0xff6fae, climber: 0x3ddc97, popper: 0xff8fc4 };
+const JOB_CSS = { stopper: '#ff5d73', bridge: '#2fbf80', stairs: '#e0a100', digger: '#f26b1d', tunnel: '#1aa7d8', umbrella: '#ff4f9a', climber: '#1f9d63', popper: '#e0559a' };
 
 const svg = (body) => `<svg viewBox="0 0 24 24" width="1.4em" height="1.4em" style="display:block">${body}</svg>`;
 const ICONS = {
@@ -137,6 +139,8 @@ const ICONS = {
   digger: svg('<rect x="1" y="13" width="22" height="10" rx="2" fill="#b87a48"/><path d="M12 2 V15 M6.5 10 L12 15.5 L17.5 10" stroke="#2b2340" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'),
   tunnel: svg('<rect x="12" y="2" width="11" height="20" rx="2" fill="#b87a48"/><path d="M2 12 H17 M12 6.5 L17.5 12 L12 17.5" stroke="#2b2340" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'),
   umbrella: svg('<path d="M2 12 A10 10 0 0 1 22 12 Z" fill="#ff6fae" stroke="#c2185b" stroke-width="1.2"/><path d="M12 12 V20 A2 2 0 0 1 8 20" stroke="#2b2340" stroke-width="2" fill="none" stroke-linecap="round"/>'),
+  climber: svg('<rect x="15" y="1" width="8" height="22" rx="1.5" fill="#b0aac6"/><path d="M8 21 V4 M3.5 9 L8 3.5 L12.5 9" stroke="#1f9d63" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'),
+  popper: svg('<circle cx="12" cy="12" r="7" fill="#ff8fc4" stroke="#c2185b" stroke-width="1.2"/><path d="M12 1 V3 M12 21 V23 M1 12 H3 M21 12 H23 M4 4 L5.5 5.5 M20 4 L18.5 5.5 M4 20 L5.5 18.5 M20 20 L18.5 18.5" stroke="#c2185b" stroke-width="2" stroke-linecap="round"/><circle cx="9.5" cy="9.5" r="1.8" fill="#fff"/>'),
 };
 const HOUSE_ICON = svg('<path d="M3 11 L12 3 L21 11 Z" fill="#ff7a7a"/><rect x="5" y="11" width="14" height="11" rx="1.5" fill="#fff3dc" stroke="#b87a48" stroke-width="1.2"/><rect x="10" y="15" width="4" height="7" rx="1" fill="#8a5a32"/>');
 
@@ -148,6 +152,10 @@ const THEMES = {
   sunset: {
     sky: ['#ff9fb2', '#ffe2a8'], dirt: [0xd99a62, 0xcf8f58], deep: 0xa0603e, stone: [0xc2b2d6, 0xb4a4ca],
     cap: 0x86d45e, capStone: true, hole: 0x6e4a2e, hills: [0xd59bd6, 0xb98ad0], music: 'platformer',
+  },
+  night: {
+    sky: ['#1c2558', '#7a6cc0'], dirt: [0x8f7fae, 0x84749f], deep: 0x5f5484, stone: [0x8f9ac8, 0x828cba],
+    cap: 0x7fd8c0, capStone: true, hole: 0x2f2a50, hills: [0x3f4a8c, 0x4d559c], music: 'space', cloud: 0x8f98d8, leaves: [0x4f8fc0, 0x6f7fd8],
   },
   cave: {
     sky: ['#2f2550', '#6a4f86'], dirt: [0xb98060, 0xad7556], deep: 0x8a5a48, stone: [0x8f87ad, 0x847ca3],
@@ -294,6 +302,7 @@ const LEVELS = [
       'SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS',
     ],
   },
+  ...MORE_LEVELS,
 ];
 
 const wx = (c) => (c + 0.5) * S - (COLS * S) / 2;
@@ -323,7 +332,9 @@ export class GuidesScene extends MiniGame {
     super(game, opts);
     this.holdButtons = ['b']; // hold to toggle ("Help me play", input.js): fast-forward
     const saved = game.roster.progress.guides || {};
-    this.unlocked = Math.min(LEVELS.length - 1, saved.unlocked || 0);
+    // (a save from before levels 6 to 12: the last one of then, won, opens the next)
+    const open = saved.unlocked || 0;
+    this.unlocked = Math.min(LEVELS.length - 1, open + (saved.stars?.[open] > 0 ? 1 : 0));
     this.bestStars = saved.stars || [];
     this.picking = opts.level === undefined;
     this.levelIndex = this.picking ? this.unlocked : Math.max(0, Math.min(LEVELS.length - 1, opts.level));
@@ -355,6 +366,7 @@ export class GuidesScene extends MiniGame {
     this.buildDecor();
     this.buildHatch();
     this.buildHouse();
+    this.buildThings();
     this.rebuildTerrain();
     this.buildGrumbles();
     this.buildCursors();
@@ -411,6 +423,7 @@ export class GuidesScene extends MiniGame {
         else if (ch === '~') v = WATER;
         else if (ch === 'H') this.hatch = { c, r };
         else if (ch === 'E') this.door = { c, r };
+        else if (ch !== '.') v = this.addThing(ch, c, r);
         this.grid[r * COLS + c] = v;
       }
     }
@@ -425,7 +438,7 @@ export class GuidesScene extends MiniGame {
 
   solid(c, r) {
     const v = this.cell(c, r);
-    return v === DIRT || v === STONE || v === PLANK;
+    return v === DIRT || v === STONE || v === PLANK || v === GATE;
   }
 
   free(c, r) {
@@ -456,7 +469,7 @@ export class GuidesScene extends MiniGame {
 
   canBash(c, r) {
     if (c < 0 || c >= COLS) return false;
-    if (this.cell(c, r) === STONE || this.cell(c, r + 1) === STONE) return false;
+    if ([STONE, GATE].includes(this.cell(c, r)) || [STONE, GATE].includes(this.cell(c, r + 1))) return false;
     return this.diggable(c, r) || this.diggable(c, r + 1);
   }
 
@@ -594,6 +607,7 @@ export class GuidesScene extends MiniGame {
       }
       for (let i = 0; i < 7; i++) {
         const cl = makeCloud(rand, 0.9 + rand() * 0.8);
+        if (this.theme.cloud) cl.traverse((o) => { if (o.isMesh) o.material = toon(this.theme.cloud); });
         cl.position.set((rand() - 0.5) * 34, 7 + rand() * 6, -10 - rand() * 6);
         this.scene.add(cl);
       }
@@ -601,7 +615,7 @@ export class GuidesScene extends MiniGame {
         const r = this.topRow(c);
         if (r < 0 || !this.solid(c, r)) continue;
         if (rand() < 0.12 && c % 3 === 0) {
-          const tree = makeTree(rand, 0.45 + rand() * 0.2, this.level.theme === 'sunset' ? [0xffb36b, 0xff8f6b] : null);
+          const tree = makeTree(rand, 0.45 + rand() * 0.2, this.theme.leaves || (this.level.theme === 'sunset' ? [0xffb36b, 0xff8f6b] : null));
           tree.position.set(wx(c), (r + 1) * S - 0.25, -1.5 - rand() * 0.8);
           this.scene.add(tree);
         } else if (rand() < 0.12) {
@@ -716,7 +730,7 @@ export class GuidesScene extends MiniGame {
         id: i, root, body, feet, parts, out: false,
         cx: this.hatch.c, cy: this.hatch.r, px: this.hatch.c, py: this.hatch.r, dir: this.level.dir,
         state: 'wait', t: 0, dur: 1, job: null, activeJob: null, giver: null, phase: null, work: 0, planks: 0,
-        umbrella: false, floating: false, fallDist: 0, ground: null, dizzy: 0, yaw: 0, walk: 0, squash: 1,
+        umbrella: false, climber: false, floating: false, fallDist: 0, ground: null, dizzy: 0, yaw: 0, walk: 0, squash: 1,
         anchor: { c: 0, r: 0, t: 0 }, rx: 0, ry: 0, z: GZ + (i % 3) * 0.03,
       });
     }
@@ -784,6 +798,7 @@ export class GuidesScene extends MiniGame {
     umb.add(canopy, tip, stick);
     p.umbOpen = umb;
     body.add(p.umbClosed, umb);
+    this.addGear(body, p);
 
     // Dizzy stars and the rescue bubble live on the root so they don't spin with the body.
     const stars = new THREE.Group();
@@ -861,6 +876,9 @@ export class GuidesScene extends MiniGame {
       case 'bridge': this.bridgeStep(g); break;
       case 'dig': this.digStep(g); break;
       case 'bash': this.bashStep(g); break;
+      case 'climb': this.climbStep(g); break;
+      case 'launch': this.launchStep(g); break;
+      case 'pop': this.popStep(g); break;
       case 'bounce': g.state = 'walk'; g.dur = 0.15; break;
       case 'bubble': this.endBubble(g); break;
       case 'home': g.state = 'gone'; g.root.visible = false; break;
@@ -881,6 +899,7 @@ export class GuidesScene extends MiniGame {
     g.dur = WALK * (g.dizzy > 0 ? 1.7 : 1);
     if (this.water(g.cx, g.cy)) return this.toBubble(g);
     if (this.atDoor(g)) return this.goHome(g);
+    if (this.meetThing(g)) return;
     if (!this.solid(g.cx, g.cy - 1)) {
       this.beginFall(g);
       return this.fallStep(g);
@@ -903,6 +922,10 @@ export class GuidesScene extends MiniGame {
       g.cy = cy + 1;
     } else if (g.job === 'tunnel' && this.canBash(nx, cy)) {
       return this.startBash(g);
+    } else if (this.canClimb(g)) {
+      g.state = 'climb';
+      g.dur = 0.15;
+      return;
     } else {
       return this.turn(g);
     }
@@ -1176,9 +1199,10 @@ export class GuidesScene extends MiniGame {
   canTake(g, job) {
     if (!g.out || !this.counts[job]) return false;
     const st = g.state;
-    if (st === 'gone' || st === 'home' || st === 'bubble' || st === 'bounce' || st === 'wait') return false;
+    if (st === 'gone' || st === 'home' || st === 'bubble' || st === 'bounce' || st === 'wait' || st === 'pop') return false;
     if (job === 'umbrella') return !g.umbrella && st !== 'stop';
-    if (st === 'fall' || st === 'stop') return false;
+    if (job === 'climber') return !g.climber && st !== 'stop';
+    if (st === 'fall' || st === 'stop' || st === 'launch' || st === 'climb') return false;
     return this.shownJob(g) !== job;
   }
 
@@ -1188,6 +1212,8 @@ export class GuidesScene extends MiniGame {
     ent.total++;
     if (job === 'umbrella') {
       g.umbrella = true;
+    } else if (job === 'climber') {
+      g.climber = true;
     } else {
       // Replacing a job that never got going hands it back.
       if (g.state === 'walk' && g.job) this.refund(g.job, g.giver);
@@ -1210,6 +1236,8 @@ export class GuidesScene extends MiniGame {
       } else if (job === 'digger') {
         g.state = 'dig';
         g.activeJob = 'digger';
+      } else if (job === 'popper') {
+        this.startPop(g);
       } else {
         g.state = 'walk';
         g.job = job; // bridge / tunnel wait for a gap / wall
@@ -1361,12 +1389,12 @@ export class GuidesScene extends MiniGame {
       g.root.position.set(x, y, z);
 
       // Face sideways while walking, toward the camera while standing, digging or floating.
-      const front = g.state === 'stop' || g.state === 'dig' || g.state === 'bubble' || g.state === 'home' || g.floating;
+      const front = g.state === 'stop' || g.state === 'dig' || g.state === 'bubble' || g.state === 'home' || g.state === 'pop' || g.floating;
       const yawTarget = front ? 0 : g.dir * 0.95;
       g.yaw += (yawTarget - g.yaw) * Math.min(1, dt * 12);
       g.body.rotation.y = g.yaw;
 
-      const moving = g.state === 'walk' || g.state === 'bridge' || g.state === 'bash' || (g.state === 'stairs' && g.phase === 'place');
+      const moving = g.state === 'walk' || g.state === 'bridge' || g.state === 'bash' || g.state === 'climb' || (g.state === 'stairs' && g.phase === 'place');
       g.walk += sdt * (moving ? 13 : 3);
       const swing = moving ? Math.sin(g.walk) * 0.13 : 0;
       if (g.feet.length === 2) {
@@ -1412,6 +1440,7 @@ export class GuidesScene extends MiniGame {
           st.rotation.y += dt * 5;
         });
       }
+      this.drawGear(g, p, k);
       p.bubble.visible = p.shine.visible = g.state === 'bubble';
     }
   }
@@ -1443,6 +1472,7 @@ export class GuidesScene extends MiniGame {
       this.smokeT = 0.7;
       this.puffs.burst(this.chimneyTop, 0xffffff, { count: 1, size: 0.22, life: 1.6, speed: 0.3, up: 0.8, gravity: 0.4 });
     }
+    this.animateThings(sdt);
     // Water shimmer.
     this.waterMesh.position.y = Math.sin(this.time * 2) * 0.015;
     for (const w of this.windows) w.scale.setScalar(1 + (this.home >= this.level.goal ? Math.sin(this.time * 6) * 0.06 : 0));
@@ -1500,7 +1530,7 @@ export class GuidesScene extends MiniGame {
     }).join('');
     this.pickerEl.innerHTML = `<div class="results-title">${t('game.guides')}</div>
       <div class="results-sub">${t('guides.pick')}</div>
-      <div class="level-row">${cards}</div>
+      <div class="level-row six">${cards}</div>
       <div class="results-footer">${t('guides.intro')}</div>
       <div class="results-footer" style="opacity:0.7;margin-top:6px">${t('guides.unlock')}</div>`;
   }
@@ -1509,8 +1539,8 @@ export class GuidesScene extends MiniGame {
     for (const p of this.players) {
       const d = this.input(p);
       if (!d) continue;
-      if (d.stepX) {
-        const next = THREE.MathUtils.clamp(this.selection + d.stepX, 0, LEVELS.length - 1);
+      if (d.stepX || d.stepY) {
+        const next = THREE.MathUtils.clamp(this.selection + d.stepX - (d.stepY || 0) * 6, 0, LEVELS.length - 1);
         if (next !== this.selection) {
           this.selection = next;
           this.game.audio.play('select');
@@ -1674,3 +1704,5 @@ export class GuidesScene extends MiniGame {
     for (const m of this.instanced || []) m.dispose();
   }
 }
+
+Object.assign(GuidesScene.prototype, GuidesMore);
