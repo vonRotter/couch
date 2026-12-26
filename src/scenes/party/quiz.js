@@ -130,6 +130,7 @@ addStrings({
     'quiz.mode.classic': 'Classic', 'quiz.mode.classicSub': 'kids + grown-ups',
     'quiz.mode.grown': 'Grown-up', 'quiz.mode.grownSub': 'hard questions',
     'quiz.picked': "Let's play: {x}!",
+    'quiz.need': '{n} right · {need} to pass', 'quiz.passed': 'Quiz passed!', 'quiz.failed': 'Not passed yet', 'quiz.passedSub': '{n} of {m} right', 'quiz.failedSub': '{n} of {m} right. It takes {need} to pass. New questions next time!',
   },
   no: {
     ...bank.no,
@@ -144,6 +145,7 @@ addStrings({
     'quiz.mode.classic': 'Klassisk', 'quiz.mode.classicSub': 'barn + voksne',
     'quiz.mode.grown': 'Voksen', 'quiz.mode.grownSub': 'vanskelige spørsmål',
     'quiz.picked': 'Vi spiller: {x}!',
+    'quiz.need': '{n} riktige · {need} for å bestå', 'quiz.passed': 'Quizen er bestått!', 'quiz.failed': 'Ikke bestått ennå', 'quiz.passedSub': '{n} av {m} riktige', 'quiz.failedSub': '{n} av {m} riktige. Du trenger {need} for å bestå. Nye spørsmål neste gang!',
   },
 });
 
@@ -188,6 +190,9 @@ function orderFor(right) {
   const rest = shuffle([1, 2, 3]);
   return [0, 1, 2, 3].map((z) => (z === right ? 0 : rest.pop()));
 }
+
+/** Right answers it takes to pass the quiz in the school house (party.js). */
+export const passMark = (questions) => Math.ceil(questions * 0.7);
 
 const easeBack = (x) => { const c = 1.7; return 1 + (c + 1) * (x - 1) ** 3 + c * (x - 1) ** 2; };
 

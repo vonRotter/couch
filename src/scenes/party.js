@@ -24,7 +24,7 @@ import { MirrorRound } from './party/mirror.js';
 import { SpotRound } from './party/spot.js';
 import { PaintNumRound } from './party/paintnum.js';
 import { FollowRound } from './party/follow.js';
-import { QuizRound } from './party/quiz.js';
+import { QuizRound, passMark } from './party/quiz.js';
 import { TrailsRound } from './party/trails.js';
 import { FinaleRound, roundTitle } from './party/finale.js';
 import { say } from '../core/voice.js';
@@ -93,6 +93,11 @@ export class PartyScene extends MiniGame {
   }
 
   /** The school house's Quiz Run: the first player's own round scores (right answers), not place points. */
+  /** Quizløpet from the school house is a test of its own: seven in ten right to pass (6 of 8), and only passing gives stars. */
+  get quizTest() {
+    return !!this.schoolId && !!this.game.solo && this.order?.length === 1 && this.order[0]?.key === 'quiz';
+  }
+
   schoolScore() {
     return this.raw?.get(this.players[0]) ?? 0;
   }
@@ -215,6 +220,7 @@ export class PartyScene extends MiniGame {
   roundOver() {
     const r = this.round;
     if (r instanceof FinaleRound) { this.end(); return; }
+    if (this.quizTest) { this.asked = r.questions.length; this.quizMode = r.mode; }
     this.state = 'scores';
     this.stateT = 0;
     r.hideLabels();
@@ -294,6 +300,15 @@ export class PartyScene extends MiniGame {
     this.scene.add(ground);
     this.camera.position.set(0, 4, 14);
     this.camera.lookAt(0, 2, 0);
+    if (this.quizTest) {
+      const p = this.players[0], n = this.schoolScore(), need = passMark(this.asked), ok = n >= need;
+      this.finish({
+        title: t(ok ? 'quiz.passed' : 'quiz.failed'), subtitle: t(ok ? 'quiz.passedSub' : 'quiz.failedSub', { n, m: this.asked, need }),
+        rows: [{ css: p.css, name: p.name, value: `${n} / ${this.asked}`, detail: t(`quiz.mode.${this.quizMode}`), crown: ok }],
+        stars: ok ? 5 : 0,
+      });
+      return;
+    }
     this.finish({
       title: leaders.length > 1 && this.players.length > 1 ? t('tie') : t('win', { name: leaders[0].name }),
       subtitle: t('party.sub', { n: this.order.length }),
@@ -303,6 +318,11 @@ export class PartyScene extends MiniGame {
       })),
       stars: 3,
     });
+  }
+
+  quizPill(r) {
+    const m = r.questions.length;
+    return m ? t('quiz.need', { n: r.score(this.players[0]), need: passMark(m) }) : t('quiz.title');
   }
 
   onLanguage() {
@@ -329,7 +349,7 @@ export class PartyScene extends MiniGame {
     else if (this.state === 'scores') this.updateScores(dt);
     else if (playing && r.done) this.roundOver();
     if (this.state === 'play' || this.state === 'countdown') {
-      this.game.ui.setTop(`<div class="pill">${this.roundName()}</div>${r.hud()}`);
+      this.game.ui.setTop(`<div class="pill">${this.quizTest ? this.quizPill(r) : this.roundName()}</div>${r.hud()}`);
     }
     this.game.ui.bar(this.players, (p) => `${this.totals.get(p)}`);
   }
