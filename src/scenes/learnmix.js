@@ -137,6 +137,9 @@ export class LearnMixScene extends MiniGame {
     this.renderHowTo();
   }
 
+  /** A quick card goes by itself after a few seconds; a master test's card waits until it is read, except on another try. */
+  get quickCard() { return this.quickHowTo && (!this.finale || this.tries > 0); }
+
   renderHowTo() {
     const chips = this.players.map((p) => {
       const ok = this.ready.get(p);
@@ -147,8 +150,8 @@ export class LearnMixScene extends MiniGame {
       <div class="results-title">${esc(this.round.title)}</div>
       <div class="party-hint">${esc(this.round.hint)}</div>
       ${this.round.howto?.() || ''}
-      ${this.quickHowTo ? '' : `<div class="party-ready">${chips}</div>`}
-      <div class="results-footer blink">${t(this.quickHowTo ? 'learnmix.quick' : 'learnmix.ready')}</div>`;
+      ${this.quickCard ? '' : `<div class="party-ready">${chips}</div>`}
+      <div class="results-footer blink">${t(this.quickCard ? 'learnmix.quick' : 'learnmix.ready')}</div>`;
   }
 
   updateHowTo(dt) {
@@ -158,7 +161,7 @@ export class LearnMixScene extends MiniGame {
       if (this.input(p)?.aPressed && !this.ready.get(p)) { this.ready.set(p, true); this.game.audio.play('join'); changed = true; }
     }
     if (changed) this.renderHowTo();
-    const quick = this.quickHowTo && (this.stateT > QUICK_HOWTO || (changed && this.stateT > 0.4));
+    const quick = this.quickCard && (this.stateT > QUICK_HOWTO || (changed && this.stateT > 0.4));
     if (quick || [...this.ready.values()].every(Boolean) || this.stateT > HOWTO_MAX) {
       this.panelEl.remove();
       this.panelEl = null;
