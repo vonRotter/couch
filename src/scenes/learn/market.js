@@ -148,6 +148,7 @@ export class Market extends Finale {
     const b = (this.basket = new THREE.Group());
     const bowl = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 0.95, 0.95, 20, 1, true), toon(0xc98a4b));
     bowl.material = toon(0xc98a4b).clone();
+    bowl.material.userData = {}; // (its own copy: disposed with the round)
     bowl.material.side = THREE.DoubleSide;
     bowl.position.y = 0.48;
     bowl.castShadow = true;
