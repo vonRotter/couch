@@ -4,11 +4,13 @@ import { t, tFor, addStrings } from '../../core/i18n.js';
 import { esc } from '../../core/ui.js';
 import { say } from '../../core/voice.js';
 import { LEVELS, schoolSave, glyphMaterial } from '../../core/edu.js';
+import { GRADES } from '../learn/finale.js';
 import { mesh, box, cyl, cone, roofGeo, WOOD, WOOD_DARK } from './models.js';
 
 // The school house on a profile's own island: its door opens a small picker of the learning games
 // (spelling, maths, the clock, the money shop, rhymes, the learning mix and the quiz with its picture
-// mode). Each game's level and progress (times played, best score) are saved per profile in
+// mode). Klokka, Pengebutikken and Rimord also show the master tests passed at the level (three medals,
+// learn/finale.js). Each game's level and progress (times played, best score) are saved per profile in
 // progress.school (core/edu.js); the level can be changed right here with left/right, and the game's own
 // level picker starts on it. The learning games stay on the shared island too, unchanged.
 // Read-aloud: the games read their own words and puzzles (they rely on it); here the highlighted game is
@@ -17,13 +19,13 @@ import { mesh, box, cyl, cone, roofGeo, WOOD, WOOD_DARK } from './models.js';
 addStrings({
   en: {
     'game.school': 'School House',
-    'school.title': 'School House', 'school.sub': 'Learning games: you keep your own level and score here',
+    'school.title': 'School House', 'school.sub': 'Learning games: you keep your own level and score here · ★ master tests passed',
     'school.hint': '[A]/[B]: play · left/right: level · [BACK]: close', 'school.hintPad': 'Stick up/down: game · left/right: level · [OK]: play · [BACK]: close',
     'school.g.spelling': 'Bokstavballonger', 'school.d.spelling': 'Spell words with letter balloons',
     'school.g.math': 'Mattejakt', 'school.d.math': 'Run to the coin with the answer',
-    'school.g.klokka': 'Klokka', 'school.d.klokka': 'Read the clock',
-    'school.g.penger': 'Pengebutikken', 'school.d.penger': 'Pay the exact price with coins',
-    'school.g.rimord': 'Rimord', 'school.d.rimord': 'Find the word that rhymes',
+    'school.g.klokka': 'Klokka', 'school.d.klokka': 'Read the clock, then set the town clock',
+    'school.g.penger': 'Pengebutikken', 'school.d.penger': 'Pay the exact price, then go shopping',
+    'school.g.rimord': 'Rimord', 'school.d.rimord': 'Find rhymes, then cross the river',
     'school.g.learnmix': 'Læringsmiks', 'school.d.learnmix': 'Clock, money and rhymes in a row',
     'school.g.quiz': 'Quizløpet', 'school.d.quiz': 'Quiz with pictures or questions',
     'school.played': 'played {n}×', 'school.best': 'best {n}', 'school.new': 'new!', 'school.noLevel': 'pick in the game',
@@ -31,13 +33,13 @@ addStrings({
   },
   no: {
     'game.school': 'Skolehuset',
-    'school.title': 'Skolehuset', 'school.sub': 'Læringsspill: her har du ditt eget nivå og dine egne poeng',
+    'school.title': 'Skolehuset', 'school.sub': 'Læringsspill: her har du ditt eget nivå og dine egne poeng · ★ beståtte mesterprøver',
     'school.hint': '[A]/[B]: spill · venstre/høyre: nivå · [BACK]: lukk', 'school.hintPad': 'Pinne opp/ned: spill · venstre/høyre: nivå · [OK]: spill · [BACK]: lukk',
     'school.g.spelling': 'Bokstavballonger', 'school.d.spelling': 'Stav ord med bokstavballonger',
     'school.g.math': 'Mattejakt', 'school.d.math': 'Løp til mynten med svaret',
-    'school.g.klokka': 'Klokka', 'school.d.klokka': 'Les klokka',
-    'school.g.penger': 'Pengebutikken', 'school.d.penger': 'Betal akkurat riktig med mynter',
-    'school.g.rimord': 'Rimord', 'school.d.rimord': 'Finn ordet som rimer',
+    'school.g.klokka': 'Klokka', 'school.d.klokka': 'Les klokka, og still tårnklokka',
+    'school.g.penger': 'Pengebutikken', 'school.d.penger': 'Betal riktig, og dra på handletur',
+    'school.g.rimord': 'Rimord', 'school.d.rimord': 'Finn rim, og kom deg over elva',
     'school.g.learnmix': 'Læringsmiks', 'school.d.learnmix': 'Klokka, penger og rim etter hverandre',
     'school.g.quiz': 'Quizløpet', 'school.d.quiz': 'Quiz med bilder eller spørsmål',
     'school.played': 'spilt {n}×', 'school.best': 'beste {n}', 'school.new': 'nytt!', 'school.noLevel': 'velg i spillet',
@@ -49,9 +51,9 @@ addStrings({
 export const SCHOOL_GAMES = [
   { id: 'spelling', key: 'spelling', icon: '🎈' },
   { id: 'math', key: 'math', icon: '➕' },
-  { id: 'klokka', key: 'learnmix', opts: { rounds: ['klokka'] }, icon: '🕒' },
-  { id: 'penger', key: 'learnmix', opts: { rounds: ['penger'] }, icon: '🪙' },
-  { id: 'rimord', key: 'learnmix', opts: { rounds: ['rimord'] }, icon: '🎵' },
+  { id: 'klokka', key: 'learnmix', opts: { rounds: ['klokka'] }, test: true, icon: '🕒' },
+  { id: 'penger', key: 'learnmix', opts: { rounds: ['penger'] }, test: true, icon: '🪙' },
+  { id: 'rimord', key: 'learnmix', opts: { rounds: ['rimord'] }, test: true, icon: '🎵' },
   { id: 'learnmix', key: 'learnmix', icon: '🧩' },
   { id: 'quiz', key: 'party', opts: { rounds: ['quiz'], size: 1 }, icon: '❓', noLevel: true },
 ];
@@ -65,6 +67,9 @@ const CSS = `
 .isl-row.school .lv { display: flex; gap: 4px; }
 .isl-row.school .lv span { border-radius: 999px; padding: 1px 9px; font-size: .78em; background: rgba(138,90,50,.12); opacity: .6; }
 .isl-row.school .lv span.on { background: #3ddc97; color: #fff; opacity: 1; }
+.isl-row.school .tests { margin-right: 8px; font-size: 1.25em; letter-spacing: 1px; }
+.isl-row.school .tests i { font-style: normal; color: rgba(138,90,50,.28); }
+.isl-row.school .tests i.on { color: #e08a00; }
 .isl-row.school .st { display: block; font-size: .75em; opacity: .7; text-align: right; margin-top: 2px; }
 `;
 function injectStyle() {
@@ -163,9 +168,12 @@ export class School {
       const levels = g.noLevel ? `<small>${esc(t('school.noLevel'))}</small>` : `<div class="lv">${LEVELS.map((L, k) => `<span class="${k === lv ? 'on' : ''}">${esc(L.name)}</span>`).join('')}</div>`;
       const plays = S.plays[g.id] || 0;
       const stat = plays ? `${t('school.played', { n: plays })}${S.best[g.id] !== undefined ? ` · ${t('school.best', { n: S.best[g.id] })}` : ''}` : t('school.new');
+      // Klokka, Pengebutikken and Rimord: the master tests passed at this level (learn/finale.js), as three medals
+      const wins = S.wins?.[g.id + lv] || 0;
+      const medals = g.test ? `<span class="tests">${Array.from({ length: GRADES }, (_, k) => `<i class="${k < wins ? 'on' : ''}">★</i>`).join('')}</span>` : '';
       return `<div class="isl-row school ${i === Pn.i ? 'on' : ''}"><div class="ic">${g.icon}</div>
         <div>${esc(t(`school.g.${g.id}`))} <small>${esc(t(`school.d.${g.id}`))}</small></div>
-        <div>${levels}<span class="st">${esc(stat)}</span></div></div>`;
+        <div>${levels}<span class="st">${medals}${esc(stat)}</span></div></div>`;
     }).join('');
     host.hud.setPanel(`<h2>${esc(t('school.title'))}</h2><div class="school-sub">${esc(t('school.sub'))}</div>
       <div class="isl-rows">${rows}</div><div class="isl-foot">${esc(tFor(host.player?.p, host.onPad ? 'school.hintPad' : 'school.hint'))}</div>`);

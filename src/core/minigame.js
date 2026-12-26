@@ -57,9 +57,9 @@ export class MiniGame extends BaseScene {
       title,
       subtitle,
       rows,
-      footer: `<span class="star-icon"></span> ${t('footer.stars', { n: stars })} · <span class="blink">${action}</span>`,
+      footer: `${stars ? `<span class="star-icon"></span> ${t('footer.stars', { n: stars })} · ` : ''}<span class="blink">${action}</span>`,
     });
-    this.celebrate();
+    if (stars) this.celebrate();
   }
 
   celebrate() {

@@ -17,6 +17,9 @@ const S = {
 };
 addStrings({ en: S, no: S });
 
+/** The stars for a learning game with a last act: five for winning it. On a child's own island only a win gives stars. */
+export const actStars = (scene, won) => (won ? 5 : scene.game.solo ? 0 : 3);
+
 /** A right answer: the row grows. Returns true when it earns the bonus point (every third). */
 export function rowUp(e) {
   e.row = (e.row || 0) + 1;

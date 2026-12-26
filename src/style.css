@@ -278,6 +278,15 @@ html, body {
 .edu-hearts i.on { color: #ff3b54; }
 .edu-card.boss { min-width: min(420px, 60vw); max-width: none; }
 .edu-card.boss .edu-card-head { font-size: clamp(16px, 1.7vw, 28px); }
+.fin-tip { font-size: clamp(14px, 1.35vw, 22px); font-weight: 600; }
+.fin-want { display: inline-block; margin: 0 5px; padding: 0 12px; border-radius: 999px; background: #f0ecfa; letter-spacing: 0; }
+.fin-want.on { background: #c9f5dd; }
+.fin-purse { font-size: clamp(16px, 1.6vw, 26px); white-space: nowrap; }
+.fin-coin { display: inline-block; width: 1.75em; height: 1.75em; line-height: 1.6em; margin: 0 1px; border-radius: 50%; text-align: center; font-size: .82em; font-weight: 700; background: #d9dde8; border: 2px solid #aab0c2; }
+.fin-coin.gold { background: #ffd23f; border-color: #e0a100; }
+.fin-sink { display: inline-block; width: 4em; height: .5em; border-radius: 999px; background: rgba(43,35,64,.35); overflow: hidden; border: 2px solid #fff; }
+.fin-sink i { display: block; height: 100%; background: #3ddc97; }
+.fin-sink.low i { background: #ff5d73; }
 .label.edu-pop { font-size: clamp(18px, 2.2vw, 36px); }
 .label.edu-tag { font-size: clamp(16px, 1.8vw, 30px); }
 

@@ -100,6 +100,8 @@ for (const groups of Object.values(RHYMES)) {
 const ALL_WORDS = [...END_OF.keys()];
 
 export const rhymes = (a, b) => a !== b && END_OF.get(a) === END_OF.get(b);
+/** Every other word that rhymes with w, from all levels. */
+export const wordsLike = (w) => [...BY_END.get(END_OF.get(w))].filter((x) => x !== w);
 
 const vowelOf = (end) => end.match(/[AEIOUYÆØÅ]/)?.[0];
 

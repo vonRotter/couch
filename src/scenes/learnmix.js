@@ -1,17 +1,23 @@
 import * as THREE from 'three';
 import { MiniGame } from '../core/minigame.js';
 import { addLights, skyTexture } from '../core/world.js';
-import { LEVELS, fontsReady, chooseLevels } from '../core/edu.js';
+import { LEVELS, fontsReady, chooseLevels, schoolSave } from '../core/edu.js';
 import { t, addStrings } from '../core/i18n.js';
 import { esc } from '../core/ui.js';
 import { KlokkaRound } from './learn/klokka.js';
 import { PengerRound } from './learn/penger.js';
 import { RimordRound } from './learn/rimord.js';
+import { ClockTower } from './learn/clocktower.js';
+import { Market } from './learn/market.js';
+import { RaftRiver } from './learn/raftriver.js';
+import { GRADES, addWin } from './learn/finale.js';
+import { actStars } from './learn/more.js';
 import { symHtml } from '../core/palette.js';
 import { markTutorial } from '../core/tutorial.js';
 
-// Læringsmiks: pick a level, then three short learning rounds in a row
-// (clock, money, rhymes) and a shared results screen. Norwegian only.
+// Læringsmiks: pick a level, then three short learning rounds in a row (clock, money, rhymes), and in the end a
+// master test (learn/finale.js) that can be won or lost. The school house also plays each round on its own, with its own
+// master test. Norwegian only.
 
 addStrings({
   en: {
@@ -19,13 +25,12 @@ addStrings({
     'learnmix.round': 'Runde {n} av {total}',
     'learnmix.ready': 'alle trykker hopp når de er klare',
     'learnmix.next': 'trykk hopp for neste runde',
-    'learnmix.final': 'trykk hopp for å se hvordan det gikk',
+    'learnmix.final': 'trykk hopp: nå kommer mesterprøven!',
     'learnmix.roundSub': 'Runde {n} av {total}',
-    'learnmix.title': 'Supert jobbet!',
     'learnmix.sub': 'Dere fikk {n} poeng til sammen',
     'learnmix.right': 'poeng',
     'learnmix.badge': 'LÆRING',
-    'learnmix.continue': 'trykk hopp for å fortsette',
+    'learnmix.continue': 'trykk hopp for å fortsette', 'learnmix.again': '[A]: prøv mesterprøven en gang til · [B]: tilbake til øya',
     'learnmix.short.klokka': 'Klokka',
     'learnmix.short.penger': 'Penger',
     'learnmix.short.rimord': 'Rim',
@@ -36,13 +41,12 @@ addStrings({
     'learnmix.round': 'Runde {n} av {total}',
     'learnmix.ready': 'alle trykker hopp når de er klare',
     'learnmix.next': 'trykk hopp for neste runde',
-    'learnmix.final': 'trykk hopp for å se hvordan det gikk',
+    'learnmix.final': 'trykk hopp: nå kommer mesterprøven!',
     'learnmix.roundSub': 'Runde {n} av {total}',
-    'learnmix.title': 'Supert jobbet!',
     'learnmix.sub': 'Dere fikk {n} poeng til sammen',
     'learnmix.right': 'poeng',
     'learnmix.badge': 'LÆRING',
-    'learnmix.continue': 'trykk hopp for å fortsette',
+    'learnmix.continue': 'trykk hopp for å fortsette', 'learnmix.again': '[A]: prøv mesterprøven en gang til · [B]: tilbake til øya',
     'learnmix.short.klokka': 'Klokka',
     'learnmix.short.penger': 'Penger',
     'learnmix.short.rimord': 'Rim',
@@ -51,6 +55,7 @@ addStrings({
 });
 
 export const LEARN_ROUNDS = [KlokkaRound, PengerRound, RimordRound];
+export const MASTER_TESTS = [ClockTower, Market, RaftRiver];
 const HOWTO_MAX = 25;
 const QUICK_HOWTO = 4; // seconds a how-to card stays when the tutorial was skipped or done before
 const SCORES_MAX = 12;
@@ -100,15 +105,25 @@ export class LearnMixScene extends MiniGame {
     this.round?.dispose();
     this.round = null;
     this.index++;
-    if (this.index >= this.order.length) { this.end(); return; }
-    this.round = new this.order[this.index](this);
+    if (this.index >= this.order.length) {
+      if (this.finale) { this.end(); return; }
+      this.round = this.finale = new (this.pickFinale())(this);
+    } else this.round = new this.order[this.index](this);
     this.round.frame();
     this.round.prepare();
     this.game.ui.setTop('');
     this.showHowTo();
   }
 
+  /** One round on its own ends in its own master test; the mix takes them in turn, so the next play has another one. */
+  pickFinale() {
+    const keys = this.order.map((R) => R.key), tests = MASTER_TESTS.filter((F) => keys.includes(F.key));
+    const solo = this.game.solo && this.schoolId;
+    return tests[(solo ? schoolSave(this.game.roster).plays[this.schoolId] || 0 : Math.floor(Math.random() * tests.length)) % tests.length];
+  }
+
   roundLabel() {
+    if (this.finale) return t('fin.badge', { n: this.finale.grade });
     return t('learnmix.round', { n: this.index + 1, total: this.order.length });
   }
 
@@ -196,27 +211,53 @@ export class LearnMixScene extends MiniGame {
     }
   }
 
+  /** The master test is over: a win makes the next one at this level a grade harder. */
+  testOver() {
+    if (this.finale.won) addWin(this.game, this.players, this.finale.constructor.key);
+    this.end();
+  }
+
   end() {
     if (!this.quickHowTo) markTutorial(this.game, this.players, 'learnmix'); // every how-to card was shown
-    // Keep the last field as a backdrop for the results.
-    const last = this.order[this.order.length - 1];
-    this.round = new last(this);
-    this.round.frame();
-    this.round.hideLabels();
+    const F = this.finale, won = F.won; // its place stays as a backdrop for the results
+    F.hideLabels();
     const total = (p) => this.scores.get(p).reduce((s, v) => s + v, 0);
     const ranked = [...this.players].sort((a, b) => total(b) - total(a));
     const top = total(ranked[0]);
     const sum = this.players.reduce((s, p) => s + total(p), 0);
     this.finish({
-      title: t('learnmix.title'),
-      subtitle: t('learnmix.sub', { n: sum }),
+      title: t(won ? 'fin.won' : 'fin.lost'),
+      subtitle: won ? `${t('learnmix.sub', { n: sum })}. ${F.grade < GRADES ? t('fin.next', { n: F.grade + 1 }) : t('fin.top')}` : `${F.why} ${t('fin.got', { n: F.step, m: F.steps })}`,
       rows: ranked.map((p) => ({
         css: p.css, name: p.name, value: String(total(p)),
         detail: `${t('learnmix.right')}: ${this.order.map((R, i) => `${t(`learnmix.short.${R.key}`)} ${this.scores.get(p)[i] ?? 0}`).join(' · ')}`,
         crown: top > 0 && total(p) === top,
       })),
-      stars: 3,
-      action: t('learnmix.continue'),
+      stars: this.tries && !won ? 0 : actStars(this, won), // (another try only pays when it is won)
+      action: t(won ? 'learnmix.continue' : 'learnmix.again'),
+    });
+  }
+
+  /** After a loss: [A] goes straight to the same test again (new things to do, no need to practise first), [B] goes home. */
+  updateAgain(dt) {
+    this.resultsDelay -= dt;
+    if (this.resultsDelay > 0) return;
+    const pads = this.players.map((p) => this.input(p));
+    if (pads.some((d) => d?.bPressed)) { this.game.goHub(this.key); return; }
+    if (!pads.some((d) => d?.aPressed)) return;
+    this.state = 'wipe';
+    this.game.ui.wipe(() => {
+      if (this.game.current !== this) return;
+      this.game.ui.center.innerHTML = '';
+      this.game.audio.playMusic('hub');
+      const F = this.finale.constructor;
+      this.round.dispose();
+      this.round = this.finale = new F(this);
+      this.tries = (this.tries || 0) + 1;
+      this.round.frame();
+      this.round.prepare();
+      this.quickHowTo = true;
+      this.showHowTo();
     });
   }
 
@@ -237,13 +278,14 @@ export class LearnMixScene extends MiniGame {
       r?.update(dt, false);
       return;
     }
+    if (this.state === 'results' && !this.finale.won) { this.updateAgain(dt); r?.update(dt, false); return; }
     if (this.updateResults(dt)) { r?.update(dt, false); return; }
     if (!r) return;
     const playing = this.state === 'play';
     r.update(dt, playing);
     if (this.state === 'howto') this.updateHowTo(dt);
     else if (this.state === 'scores') this.updateScores(dt);
-    else if (playing && r.done) this.roundOver();
+    else if (playing && r.done) { if (r === this.finale) this.testOver(); else this.roundOver(); }
     if (this.state === 'play' || this.state === 'countdown') {
       this.game.ui.setTop(`<div class="pill">${esc(this.roundLabel())}</div>${r.hud()}`);
     }
