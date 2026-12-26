@@ -63,9 +63,10 @@ await test('a whistle gives a point and makes the props around it interesting', 
 await test('the detective: a hider who runs about is found far more often than one who sits still', async () => {
   const r = await page.evaluate(() => {
     const k = window.game.current, me = k.ents[0], res = {};
-    for (const mode of ['still', 'runs']) { let found = 0; for (let n = 0; n < 16; n++) { k.timers.length = 0; k.scoresEl?.remove(); k.roundIdx = 2; k.nextRound(); const d = k.decoys[n]; window.stick = {}; window.run(16, () => k.phase === 'seek'); me.x = d.x + 1; me.z = d.z; k.setDisguise(me, d.type, 0); window.run(46, (s) => { if (mode === 'runs') window.stick = { x: Math.sin(s), y: Math.cos(s) }; return me.found || k.phase !== 'seek'; }); if (me.found) found++; } res[mode] = found; } return res;
+    for (const mode of ['still', 'runs']) { let found = 0; for (let n = 0; n < 64; n++) { k.timers.length = 0; k.scoresEl?.remove(); k.roundIdx = 2; k.nextRound(); const d = k.decoys[n % 16]; window.stick = {}; window.run(16, () => k.phase === 'seek'); me.x = d.x + 1; me.z = d.z; k.setDisguise(me, d.type, 0); window.run(46, (s) => { if (mode === 'runs') window.stick = { x: Math.sin(s), y: Math.cos(s) }; return me.found || k.phase !== 'seek'; }); if (me.found) found++; } res[mode] = found; } return res;
   });
-  assert(r.runs >= r.still + 3 && r.still <= 13, JSON.stringify(r));
+  // measured over 128 tries each: 73 % of the runners and 31 % of the still ones are found; 16 tries were too few to tell
+  assert(r.runs >= r.still + 12 && r.still <= 52, JSON.stringify(r));
 });
 
 await test('five stars alone take everybody found and never being found', async () => {

@@ -66,11 +66,12 @@ await test('the ice rink: the broom sweeps paint away and pushes, the corners st
   assert(r.mid === -1 && r.corner === 0 && r.far > 0.5 && r.ok, JSON.stringify(r));
 });
 
+// (the grumbles are kept away: their mud on your trail hid what the cloud had painted, about one time in sixty)
 await test('the roller makes you fast and the cloud rains your colour', async () => {
   const r = await page.evaluate(() => {
     const k = window.game.current, me = k.ents[0]; window.round(0); for (const e of k.ents) if (e !== me) { e.rest = 99; e.plan = [{ x: 13, z: 8 }]; e.planT = 99; e.x = 13; e.z = 8; }
     k.takePickup('roller', me); me.x = -12; me.z = 0.2; k.input = () => ({ x: 1, y: 0 }); window.run(0.8); const v = me.vx; k.input = () => null; window.run(1);
-    const c = me.count; k.takePickup('cloud', me); window.run(3); const got = (me.count - c) / k.paintable; window.run(4);
+    const c = me.count; k.takePickup('cloud', me); window.run(3, () => { for (const g of k.grumbles) { g.dizzy = 1; g.x = 13; g.z = -8; } }); const got = (me.count - c) / k.paintable; window.run(4);
     return { v, got, left: k.clouds.length, ok: window.audit() };
   });
   assert(r.v > 8 && r.got > 0.01 && r.left === 0 && r.ok, JSON.stringify(r));
