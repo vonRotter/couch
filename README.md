@@ -967,6 +967,39 @@ your change after paying with a note, and some words want two rhymes. Each playe
 learning games the right answer is usually already on the field among other choices, so it is not
 simply the newest thing to appear.
 
+**The master tests (Mesterprøven).** Klokka, Pengebutikken and Rimord end in a last act that can be won or lost
+(`learn/finale.js`); the mix ends in one of the three, in turn. The 60 s round is practice; in the test everybody works on
+one thing together, with 3 hearts (4 from three players on) and a time limit, and a loss says exactly what was wrong. It has **three
+grades**: a win makes the next test of that game at that level a grade harder, a loss never takes a grade away. Passed grades are
+kept per profile in `progress.school.wins` (`{ klokka0: 2 }` is game + level; missing in older saves, which then start at
+grade 1) and shown as three medals in the School House; on the shared island they last for the session.
+
+| Test | What you do | What it teaches | Grades 1 / 2 / 3 |
+|---|---|---|---|
+| *Tårnklokka* (Klokka), `clocktower.js` | the town clock lies on the square: push the long hand round with your body, the short one follows; jump rings the bell. Five strokes | making a time instead of reading it, which way is shorter, where the short hand stands at "halv fire" | 140 / 110 / 80 s; tasks with before and after ("et kvarter før halv to") in the last 1 / 2 / 3 (at Lett from grade 2); the sleepy grumble who pushes the hand the wrong way (run at him) comes from task 4 / 3 / 2 |
+| *Handleturen* (Pengebutikken), `market.js` | four trips with a list and a purse; stand on a stall's mat, jump buys | comparing prices before spending, working out if a package deal pays. The purse is always enough for the cheapest way and for no other | 160 / 125 / 95 s; more package deals, two of the same, three things |
+| *Rimelva* (Rimord), `raftriver.js` | hop over three rivers on swaying rafts; only words that rhyme with the troll's carry you | listening to the end of a word, reading ahead and timing | 150 / 125 / 100 s; a raft sinks after 14 / 11.5 / 9.5 s; more rows; in grade 3 the troll changes his word half way |
+
+Every task is checked by its maker, so it can always be done. In the shopping trip a failed trip starts over with the same prices; in
+the river a wrong raft is gone and you are back where you hopped from; a bell stroke before anybody moved the hand is free.
+After a loss, jump starts the same test again at once with new things to do (only a win gives stars then), and [B] goes home.
+Forgiving timing (Help me play) gives more time and slower sinking. **Stars:** 5 for winning a learning game's last act (also the king and
+the airship); on your own island a loss gives none, on the shared island 3 (`actStars` in `learn/more.js`).
+
+Measured with simulated players (not people), 20 tests per cell, grade 1, levels Lett / Middels / Vanskelig, tests won: *practised*
+(thinks about 1 s per thing, 95-97 % right) and *newcomer* (about 3 s, 70 % right, in the shop 55 %), *random buttons*:
+
+| Test | practised | newcomer | random buttons |
+|---|---|---|---|
+| Tårnklokka | 20 / 18 / 20 | 7 / 12 / 13 | 0 / 0 / 0 |
+| Handleturen | 20 / 20 / 20 | 15 / 16 / 15 | 0 / 0 / 0 |
+| Rimelva | 19 / 20 / 20 | 5 / 7 / 5 | 0 / 1 / 0 |
+
+The next grades (10 per level, 30 per cell, grade 2 / grade 3): practised 29 / 30, 30 / 30 and 29 / 30 of 30; newcomer 18 / 11, 10 / 0 and
+9 / 2; random buttons 0 everywhere.
+
+Tests: `tests/games/mastertest.test.mjs`.
+
 ## Solo island
 
 The main game: every child's own island, opened by choosing their profile in the player picker (see
@@ -1000,8 +1033,10 @@ with its picture mode). Stick up/down picks a game, left/right sets its level (L
 Vanskelig), [B] or A plays and [C] or B closes. Each game's level, times played and best score are
 saved per profile (`progress.school`); the game's own level card starts on that level, and the sign
 says how many of the games you have played. The highlighted game is read aloud when read-aloud is on,
-and the learning games keep reading their words and puzzles (they rely on it). The learning games
-stay on the shared island too, unchanged (levels for that visit only).
+and the learning games keep reading their words and puzzles (they rely on it). Three medals show the master tests
+passed at the chosen level (see The master tests above). Quizløpet is a test of its own here: seven in ten right passes
+(6 of 8, 5 of 7 pictures; `passMark` in `party/quiz.js`), the score is the right answers, and only passing gives stars. The learning games
+stay on the shared island too (levels for that visit only).
 
 The solo island is a small farming town (inspired by Stardew Valley and Dave the Diver) and also the
 menu to the solo games: every game is a place you walk into. Time follows the real clock, so day and
@@ -1931,7 +1966,8 @@ src/
     castle-campaign.js  castle/   The Golden Bean campaign (levels, troopers, grumbles, siege props)
     story.js  story/   Story campaign map, stage data and the four Grumble King boss games
     spelling.js  math.js  edu-words.js   (learning games; shared helpers in core/edu.js)
-    learnmix.js  learn/  Læringsmiks and its rounds (klokka, penger, rimord)
+    learnmix.js  learn/  Læringsmiks and its rounds (klokka, penger, rimord), and their master tests
+                     (finale, clocktower, market, raftriver)
     party.js         Party Mix flow: vote, how-to cards, countdown, scoreboard
     party/           one file per round (20 rounds)
 ```

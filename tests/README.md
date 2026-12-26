@@ -70,6 +70,9 @@ Each file prints `PASS name` / `FAIL name: why` per test and exits with 1 if any
   on a profile's island from there, one player), 20 s of random-ish keys with no console errors (tutorial cards
   answered "I know how to play", the tutorial then off), and the pause menu (Esc opens and closes it, Retry restarts,
   End goes back). Titles and countdowns run on the real clock, so each game takes a few real seconds.
+- `tests/games/mastertest.test.mjs`: the last acts of Klokka, Pengebutikken and Rimord (`learn/finale.js`): the makers (asked
+  times, shopping trips, rivers) checked in the thousands, a walking player wins at every level and grade, random buttons
+  do not, what a mistake costs, wins and older saves, another try after a loss, four players, and Quizløpet's pass mark.
 - `tests/pad/gamepad.test.mjs`: a fake standard gamepad: Start pauses, A picks and B never picks in the pause menu of
   a co-op game, a Game Hall game, a puzzle lock, a hop trail's run, the dive and Pillow Keep Solo; on the island
   Start opens its own menu (B closes it), View opens the map and closes it again.

@@ -80,7 +80,7 @@ time**: Start (`Esc`) freezes every game, the solo island's activities, puzzle l
 | Game Hall: Paddle Pals | catches a little past the paddle's ends | marks where the ball comes | – | lost points: timing, speed | – | instant retry |
 | Game Hall: Rock Patrol | smaller bump, longer safe bubble | zaps bend (a lot: they curve) | push | bumps: timing; missed zaps: aim; speed | – | instant retry |
 | Your island: puzzle locks and doors | as their game | as their game | as their game | sooner: the assist at 2, speed at 3, skip at 4 tries | the lock (opens, reward given, marked skipped, playable again) | try again at once; leave and come back |
-| Mattejakt, Bokstavballonger, learning rounds | more time to answer | – | – | – | – | – |
+| Mattejakt, Bokstavballonger, learning rounds and their master tests | more time to answer; rafts sink slower | – | – | – | – | – |
 | Party Mix: quiz, Spot the Difference | more time | – | – | – | – | – |
 | Party Mix: Count the Critters | – | – | – | – | – | – (now shapes as well as colours) |
 | Other games (Bubble Buddies, Paint Party, Bonk Brawl, Kart, Mega Ball, Slalom, Hide & Seek, Cave, other Party Mix rounds; Dig and Paint by Numbers: hold to toggle) | – | – | – | – | – | pause menu Retry; the games' own (Cave: fresh cave) |

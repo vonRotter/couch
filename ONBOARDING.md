@@ -221,7 +221,7 @@ every tutorial again). The parent page lists "Tutorials and tips: off" and how m
 | Bean Brigade's first-battle tips | [C] "I know how to play" on the first tip; the pause menu | the battle as before; the deploy explanation is skipped too |
 | Lighthouse Caves' welcome (Keeper Bram) | the first card on a new game | the intro is done (`flags.intro`), the keeper says where the sword is and goes to the lighthouse |
 | Pudding Island's hello and help line | the first card on a new game | Pip stands on the dock; nothing in the story waits for it |
-| Læringsmiks' how-to cards (also the School House's Klokka, Pengebutikken, Rimord) | the first card | quick cards: shown 4 s, any jump starts |
+| Læringsmiks' how-to cards (also the School House's Klokka, Pengebutikken, Rimord) | the first card | quick cards: shown 4 s, any jump starts (a master test's own card waits for a jump, except on another try) |
 | The Game Hall's classics (`arc.<game>`: Wiggle Worm, Block Drop, Tunnel Trek, Crate Shove, Echo Bells, Sleepy Lanterns, Brick Bonk, Paddle Pals, Rock Patrol), also from a puzzle lock | the first card (per game, the first time it is played, in the hall or at a lock); the pause menu in the hall | – (the game is the same) |
 | First-time tips: Grumble Guides' level tips, Spacefall's ship tips, Snowball Fort's tips, Paint Pilots' stall tip, Rooftop Rush's signs | Tutorials and tips off | – |
 
