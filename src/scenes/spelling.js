@@ -9,7 +9,7 @@ import { moveBody, platformerControl } from '../core/physics2d.js';
 import { LEVELS, glyphMaterial, fontsReady, speak, chooseLevels, shuffle, pickByAge, nextSeq } from '../core/edu.js';
 import { WORDS, ALPHABET } from './edu-words.js';
 import { esc } from '../core/ui.js';
-import { actStars } from './learn/more.js';
+import { actStars, actCrown } from './learn/more.js';
 import { Crow, WordShip } from './learn/wordship.js';
 
 // Bokstavballonger: letter balloons drift slowly across the sky in lanes, coming in from the
@@ -414,7 +414,7 @@ export class SpellingScene extends MiniGame {
       subtitle: `Dere stavet ${this.teamWords} ord til sammen${this.ship ? ` og tømte ${this.ship.done} av 3 kasser` : ''}`,
       rows: ranked.map((e, i) => ({
         css: e.p.css, name: e.p.name, value: `${e.words} ord`,
-        detail: `${LEVELS[e.p.eduLevel ?? 0].name} · ${e.gifts} gaver`, crown: i === 0 && e.words > 0,
+        detail: `${LEVELS[e.p.eduLevel ?? 0].name} · ${e.gifts} gaver`, crown: i === 0 && e.words > 0 && actCrown(this, this.ship?.won),
       })),
       stars: actStars(this, this.ship?.won),
       action: 'trykk hopp for å fortsette',

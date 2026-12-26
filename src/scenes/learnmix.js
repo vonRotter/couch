@@ -11,7 +11,7 @@ import { ClockTower } from './learn/clocktower.js';
 import { Market } from './learn/market.js';
 import { RaftRiver } from './learn/raftriver.js';
 import { GRADES, addWin } from './learn/finale.js';
-import { actStars } from './learn/more.js';
+import { actStars, actCrown } from './learn/more.js';
 import { symHtml } from '../core/palette.js';
 import { markTutorial } from '../core/tutorial.js';
 
@@ -234,7 +234,7 @@ export class LearnMixScene extends MiniGame {
       rows: ranked.map((p) => ({
         css: p.css, name: p.name, value: String(total(p)),
         detail: `${t('learnmix.right')}: ${this.order.map((R, i) => `${t(`learnmix.short.${R.key}`)} ${this.scores.get(p)[i] ?? 0}`).join(' · ')}`,
-        crown: top > 0 && total(p) === top,
+        crown: top > 0 && total(p) === top && actCrown(this, won),
       })),
       stars: this.tries && !won ? 0 : actStars(this, won), // (another try only pays when it is won)
       action: t(won ? 'learnmix.continue' : 'learnmix.again'),

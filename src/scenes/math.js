@@ -8,7 +8,7 @@ import { addLights, skyTexture, makeTree, makeFlower, makeCloud, seeded } from '
 import { LEVELS, glyphMaterial, fontsReady, speak, chooseLevels, shuffle, pickByAge, nextSeq } from '../core/edu.js';
 import { esc } from '../core/ui.js';
 import { t } from '../core/i18n.js';
-import { AnswerThief, rowUp, rowBreak, rowStars, actStars } from './learn/more.js';
+import { AnswerThief, rowUp, rowBreak, rowStars, actStars, actCrown } from './learn/more.js';
 import { SumBoss, bossTime } from './learn/sumboss.js';
 
 // Mattejakt: everyone has their own sum; run to the coin with the answer. Three in a row: a bonus point and trickier
@@ -447,7 +447,7 @@ export class MathScene extends MiniGame {
       subtitle: `Dere fikk ${this.teamScore} poeng til sammen${this.boss && !this.boss.won ? '. Grumlekongen slapp unna, men han kommer tilbake!' : ''}`,
       rows: ranked.map((e, i) => ({
         css: e.p.css, name: e.p.name, value: `${e.score} poeng`,
-        detail: `${LEVELS[e.p.eduLevel ?? 0].name} · beste rad ${e.bestRow || 0}`, crown: i === 0 && e.score > 0,
+        detail: `${LEVELS[e.p.eduLevel ?? 0].name} · beste rad ${e.bestRow || 0}`, crown: i === 0 && e.score > 0 && actCrown(this, this.boss?.won),
       })),
       stars: actStars(this, this.boss?.won),
       action: 'trykk hopp for å fortsette',

@@ -149,6 +149,7 @@ for (const key of Object.keys(FILES)) {
       if (r.won) { won++; continue; }
       assert(r.state === 'results' && r.stars === s0 && r.wins[key + (seed % 3)] === 1, JSON.stringify(r));
       assert(r.why && r.sub.includes(r.why) && /Ikke bestått/.test(r.title), JSON.stringify(r));
+      assert(await page.locator('.results .crown-badge').count() === 0, 'a star on the card after a loss');
       if (seed === 5) await shot(page, `master-lost-${key}`);
     }
     assert(won <= 1, `${won} of 5 won with random buttons`); // (measured: 0-2 in 20 here, so one may be luck)
