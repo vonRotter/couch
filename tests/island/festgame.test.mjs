@@ -46,10 +46,11 @@ await test('catching: one point, three for gold, minus two for a bee; a jump rea
 await test('the twists: wind carries things off, a beach ball bounces once more, a pumpkin rolls on, a lantern rises away', async () => {
   const r = await page.evaluate(() => {
     const { P, F, begin, one, go } = T, out = {}; P.x = 6; P.z = -9;
-    let q = begin('plant'), o = one(q, 0, 14, 0); q.wind = { t: 1.5, x: -1, z: 0 }; go(1.4); out.wind = { x: o.x, ring: o.ring.position.x };
+    // (the player is put aside after each start: it moves one who stands outside the ring to a chance spot inside, now and then right under what falls)
+    let q = begin('plant'); P.x = 6; P.z = -9; let o = one(q, 0, 14, 0); q.wind = { t: 1.5, x: -1, z: 0 }; go(1.4); out.wind = { x: o.x, ring: o.ring.position.x };
     q = begin('beach'); P.x = 26; P.z = 34; o = one(q, 0, 18, 39); let hi = 0, low = false; for (let i = 0; i < 400 && q.things.length; i++) { F.update(1 / 60); if (o.bounced) { low = true; hi = Math.max(hi, o.y); } } out.beach = { low, hi, gone: !q.things.length };
     q = begin('fair'); P.x = 6; P.z = -9; o = one(q, 0, 14, 0); go(2.7); const roll = !!o.roll; let x = o.x, z = o.z, far = 0; go(1, () => { far += Math.hypot(o.x - x, o.z - z); x = o.x; z = o.z; }); out.fair = { roll, far }; go(3); out.fair.gone = !q.things.length;
-    q = begin('lanterns'); o = one(q, 0, 14, 0); const y0 = o.y; go(2); out.lantern = { y0, y: o.y }; go(5); out.lantern.gone = !q.things.length; F.stop(); return out;
+    q = begin('lanterns'); P.x = 6; P.z = -9; o = one(q, 0, 14, 0); const y0 = o.y; go(2); out.lantern = { y0, y: o.y }; go(5); out.lantern.gone = !q.things.length; F.stop(); return out;
   });
   assert(r.wind.x < 12.5 && Math.abs(r.wind.x - r.wind.ring) < 0.01 && r.beach.low && r.beach.hi > 1.5 && r.beach.gone, JSON.stringify(r));
   assert(r.fair.roll && r.fair.far > 0.5 && r.fair.gone && r.lantern.y > r.lantern.y0 + 1 && r.lantern.gone, JSON.stringify(r));
