@@ -79,9 +79,12 @@ await test('a disagreement: two villagers stop and wait, you say what you think,
   await sim(page, 0.5);
   const s = await island(page, (I, S) => ({ said: S.talk.said.waffle?.c, chat: !!I.village.chat, busy: I.npc('hazel').busy, next: I.smalltalk.debate() }));
   assert(s.said === 2 && !s.chat && !s.busy && !s.next, JSON.stringify(s));
-  // walking by costs nothing
-  await island(page, (I, S) => { S.talk.said = {}; }); await start(); await sim(page, 9); await island(page, (I) => { I.player.x = 6.7; I.player.z = 30; I.player.lx = undefined; }); await sim(page, 1);
-  assert(await island(page, (I, S) => !I.village.chat && !Object.keys(S.talk.said).length), 'let go, and it may come back');
+  // walking off costs nothing: they were heard, and it is not back tomorrow
+  await island(page, (I, S) => { S.talk.said = {}; S.village.heard = []; }); await start(); await sim(page, 9); await island(page, (I) => { I.player.x = 6.7; I.player.z = 30; I.player.lx = undefined; }); await sim(page, 1);
+  assert(await island(page, (I, S) => !I.village.chat && !Object.keys(S.talk.said).length && S.village.heard.length === 1 && !I.smalltalk.debate()), 'let go');
+  // standing there without a word: they wait a while, then let it go
+  await island(page, (I, S) => { S.village.heard = []; }); await start(); await sim(page, 34);
+  assert(await island(page, (I, S) => !I.village.chat && /another day/.test(S.village.heard[0]?.texts.at(-1))), 'let go by themselves');
 });
 
 await test('every line of it in English and Norwegian fits what it needs (no raw keys, no empty holes)', async () => {

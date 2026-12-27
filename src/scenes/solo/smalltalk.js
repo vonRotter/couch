@@ -1,5 +1,4 @@
 import { t } from '../../core/i18n.js';
-import { say as speak } from '../../core/voice.js';
 import { DEVICE_KEY } from '../../core/roster.js';
 import { ARCADE } from '../arcade/defs.js';
 import { dayIndex, dayRand } from './calendar.js';
@@ -122,9 +121,10 @@ export class SmallTalk {
 
   /** Today's disagreement as a conversation topic, or null (one every third day, each once until all have been). */
   debate(at = now()) {
-    const T = this.T, di = dayIndex(at), days = Object.values(T.said).map((s) => s.di);
+    const T = this.T, di = dayIndex(at), heard = (this.S.village?.heard || []).filter((h) => h.id?.startsWith('debate:'));
+    const days = [...Object.values(T.said), ...heard].map((s) => s.di); // (answered, or only heard)
     if (this.S.tut < 8 || (days.length && di - Math.max(...days) < DEBATE_EVERY)) return null;
-    const fresh = DEBATES.filter((k) => !T.said[k]);
+    const fresh = DEBATES.filter((k) => !T.said[k] && !heard.some((h) => h.id === `debate:${k}` && di - h.di < 28));
     const list = fresh.length ? fresh : DEBATES.filter((k) => di - T.said[k].di > 60);
     if (!list.length) return null;
     const k = list[Math.floor(dayRand(`debate:${di}`) * list.length)];
@@ -143,8 +143,4 @@ export class SmallTalk {
       host.say([{ who: a.id, key: `sm.d.${k}.${i}.a`, fx: () => { a.hop = 0.5; } }, { who: b.id, key: `sm.d.${k}.${i}.b`, fx: () => { b.hop = 0.5; } }], () => { C.phase = 'over'; host.markDirty(); });
     } }]);
   }
-
-  /** Nobody answered: they let it go (and it may come back another day). */
-  letGo(C) { if (this.host.village.near(C)) speak(t('sm.never'), { speaker: `isl.${C.a.id}` }); }
 }
-

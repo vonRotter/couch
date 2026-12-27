@@ -577,7 +577,10 @@ export class Village {
     }
     // waiting for your word: a good while, then they let it go
     if (C.phase === 'ask') {
-      if (host.mode === 'walk' && (C.t > 16 || !this.near(C))) { host.smalltalk.letGo(C); this.endChat(true); return; }
+      if (host.mode === 'walk' && (C.t > 16 || !this.near(C))) {
+        if (!this.near(C)) { this.endChat(false); return; } // (heard, and not back for four weeks, like any other)
+        C.lines.push({ who: C.a.id, key: 'sm.never' }); C.phase = 'talk'; C.t = 99; C.i = C.lines.length - 2; C.asked = true;
+      }
       const P2 = host.player;
       for (const n of [C.a, C.b]) n.model.face(P2.x - n.x, P2.z - n.z);
     }
@@ -591,7 +594,7 @@ export class Village {
       if (C.i < 0 || C.t > dur) {
         C.i++;
         C.t = 0;
-        if (C.i >= C.lines.length) { if (C.tp.debate && this.near(C)) { C.phase = 'ask'; C.t = 0; } else { this.endChat(false); return; } }
+        if (C.i >= C.lines.length) { if (C.tp.debate && !C.asked && this.near(C)) { C.phase = 'ask'; C.t = 0; } else { this.endChat(false); return; } }
         const L2 = C.lines[C.i];
         if (!L2) { speak(t('sm.say', { name: host.playerName }), { speaker: `isl.${C.a.id}` }); this.placeBubble(); return; }
         const text = t(L2.key, rv(L2.vars));
