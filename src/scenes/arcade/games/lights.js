@@ -11,10 +11,14 @@ import { M, SPH, CYL, CONE, BOX, TOR, toon, glow, cx, cz } from './util.js';
 // Levels grow from 3x3 to 5x5 and are the same every time; each can be done in "par" taps or fewer (Coach's
 // trial: a 5x5 square in par). From level 13 the squares have shapes, then lanterns that turn others over: a cross
 // lantern its diagonal neighbours, a line lantern its whole row. Rings show which ones a tap will turn over.
+// There is a way that always works on the plain squares, and levels 4 and 7 teach it: from the top, put a lantern to
+// sleep by tapping the one right below it, row by row (rows that sleep get a blanket). On a 4x4 that is enough. On a 5x5
+// some may be left in the last row: then fireflies sit on the lanterns of the top row to tap, and one goes down row by row
+// once more. That is many more taps than par, so par is still a puzzle.
 // Puzzle: a square of its own.
 
 export const LIGHT_LEVELS = 24;
-const FIRST_SHAPE = 12;
+const FIRST_SHAPE = 12, FLIES = 6;
 const SHAPES = [
   ['#####', '#####', '## ##', '#####', '#####'], // a hole in the middle
   [' # # ', '#####', '#####', ' ### ', '  #  '], // a heart
@@ -95,6 +99,36 @@ export function oddLevel(level, seed = 900) {
   }
 }
 
+/**
+ * Everything but the last row sleeps: which lanterns of the top row to tap so that going down row by row once more puts
+ * every one to sleep (the fewest there are), or null when that is not where we are.
+ */
+export function fireflies(L, on) {
+  const { n } = L;
+  if (L.gone?.some(Boolean) || L.kinds?.some(Boolean) || on.slice(0, n * (n - 1)).some(Boolean) || !on.some(Boolean)) return null;
+  let best = null;
+  for (let f = 1; f < 1 << n; f++) {
+    const top = [...Array(n).keys()].filter((c) => f >> c & 1), q = [...on];
+    if (best && top.length >= best.length) continue;
+    for (const c of top) flip(q, n, c, 0);
+    for (let r = 1; r < n; r++) for (let c = 0; c < n; c++) if (q[(r - 1) * n + c]) flip(q, n, c, r);
+    if (!q.some(Boolean)) best = top;
+  }
+  return best;
+}
+
+/** A lantern that belongs to a way with the fewest taps (for whoever has aim help on). */
+export function rightOne(L, on) {
+  const left = fewest({ ...L, on });
+  for (let i = 0; left > 0 && i < on.length; i++) {
+    if (L.gone?.[i]) continue;
+    const q = [...on];
+    for (const k of reach(L, i % L.n, Math.floor(i / L.n))) q[k] = !q[k];
+    if (fewest({ ...L, on: q }) === left - 1) return i;
+  }
+  return -1;
+}
+
 export function flip(on, n, c, r) {
   for (const [dc, dr] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
     const x = c + dc, y = r + dr;
@@ -152,6 +186,21 @@ export class LightsGame {
       root.add(g);
       this.lamps.push({ g, mat, body, sun, moon, ring, glow: 0 });
     }
+    // a blanket for every row that sleeps (from the top), and fireflies for the top row
+    this.blankets = [];
+    if (!L.kinds) for (let r = 0; r < this.n; r++) {
+      const b = M(BOX(this.w - 0.15, 0.05, S * 0.97), 0x3f6fc4, 0, 0.0, (r - (this.n - 1) / 2) * S);
+      b.visible = false; root.add(b); this.blankets.push(b);
+    }
+    this.flies = [...Array(this.n).keys()].map(() => {
+      const f = new THREE.Group();
+      f.add(M(SPH(0.13, 10, 8), 0xc8ff5a), M(SPH(0.09, 8, 6), 0x2b2340, 0.13, 0.03, 0));
+      for (const z of [-1, 1]) { const w = M(SPH(0.11, 8, 5), 0xffffff, -0.02, 0.12, z * 0.12); w.scale.set(0.7, 0.25, 1); f.add(w); }
+      f.children[0].material = glow(0xc8ff5a);
+      f.scale.setScalar(1.8);
+      const halo = M(TOR(0.33, 0.045), 0xc8ff5a, 0, -0.3, 0).rotateX(Math.PI / 2); halo.material = f.children[0].material; f.add(halo); // (a green ring round the lantern it sits on)
+      f.visible = false; root.add(f); return f;
+    });
     this.cursor = new THREE.Group();
     this.cursor.add(M(TOR(0.62, 0.07), 0xffffff).rotateX(Math.PI / 2));
     this.cursor.add(M(CONE(0.16, 0.3, 4), 0xff5d73, 0, 1.5, 0).rotateX(Math.PI));
@@ -166,6 +215,7 @@ export class LightsGame {
     this.hist = [];
     this.state = 'play';
     this.tryT = 0;
+    this.rows = 0; this.sits = []; this.look();
     this.nextFail = this.L.par * 3;
     for (const [i, l] of this.lamps.entries()) if (l) l.glow = this.on[i] ? 1 : 0;
     if (!this.lamps[this.cur.r * this.n + this.cur.c]) this.cur = { c: 1, r: 1 };
@@ -176,8 +226,24 @@ export class LightsGame {
     if (!undo) { this.hist.push([c, r]); this.moves++; } else this.moves = Math.max(0, this.moves - 1);
     this.kit.tone(undo ? 67 : 72 + ((c + r) % 4) * 2, 0.16, { type: 'sine', vol: 0.12 });
     this.kit.did(undo ? 'undo' : 'flip');
+    this.sits = this.sits.filter((i) => i !== r * this.n + c || undo);
+    this.look();
     if (this.moves >= this.nextFail) { this.nextFail += this.L.par * 2; this.kit.fail('any'); }
     if (this.on.every((x) => !x)) { this.state = this.kit.puzzle ? 'won' : 'level'; this.kit.sfx('star'); }
+  }
+
+  /** How many rows sleep from the top, and where fireflies sit. */
+  look() {
+    const n = this.n, was = this.rows;
+    let k = 0;
+    while (k < n && !this.on.slice(k * n, k * n + n).some(Boolean)) k++;
+    this.rows = k;
+    if (this.moves && k > was && k < n && this.blankets.length) this.kit.tone(55 + k * 3, 0.3, { type: 'triangle', vol: 0.1 });
+    if (this.kit.puzzle) return;
+    const f = this.level >= FLIES && this.moves ? fireflies(this.L, this.on) : null;
+    if (f) { this.sits = f; if (!this.saidFlies) { this.saidFlies = true; this.kit.toast(t('arc.lights.flies')); } }
+    // (aim help: one always sits on a lantern that is right)
+    if (this.kit.aim?.()) { const i = rightOne(this.L, this.on); this.sits = i < 0 ? [] : [i]; }
   }
 
   /** The ring moves to the next lantern that way (over a gap; it stays when there is none). */
@@ -196,7 +262,7 @@ export class LightsGame {
   update(dt, I) {
     if (!this.told) {
       this.told = true;
-      const first = !this.kit.puzzle && ({ 12: 'shape', 15: 'x', 18: 'line', 21: 'all' })[this.level];
+      const first = !this.kit.puzzle && ({ 3: 'rows', 6: 'flies', 12: 'shape', 15: 'x', 18: 'line', 21: 'all' })[this.level];
       if (first) this.kit.toast(t(`arc.lights.new.${first}`));
     }
     this.tryT += dt;
@@ -228,6 +294,14 @@ export class LightsGame {
       l.mat.emissive.setHex(0x8a6a00).multiplyScalar(l.glow * 0.9);
       l.sun.visible = this.on[i];
       l.moon.visible = !this.on[i];
+    });
+    this.blankets.forEach((b, r) => { b.visible = r < this.rows; });
+    this.flies.forEach((f, k) => {
+      const i = this.sits[k];
+      f.visible = i != null && this.state === 'play';
+      if (!f.visible) return;
+      const a = calm ? 0 : (this.kit.time || 0) * 5 + k * 1.7;
+      f.position.set((i % this.n - (this.n - 1) / 2) * this.S + Math.cos(a) * 0.1, 0.95 + Math.sin(a * 1.3) * 0.06, (Math.floor(i / this.n) - (this.n - 1) / 2) * this.S + Math.sin(a) * 0.08);
     });
     const S = this.S;
     this.cursor.position.set((this.cur.c - (this.n - 1) / 2) * S, 0.08, (this.cur.r - (this.n - 1) / 2) * S);

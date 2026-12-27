@@ -874,7 +874,10 @@ with a trial open).
   bell that should have rung. Three rounds (as made, from its end, two mistakes). A won game gives stars, a lost one none; the
   next goes on to twelve notes.
   *Sleepy Lanterns* has twenty-four levels: squares with shapes, lanterns that turn over their corners or their whole row,
-  and rings that show what a tap will turn; par is the true fewest. A level done in the fewest (or with all the crystals)
+  and rings that show what a tap will turn; par is the true fewest. Levels 4 and 7 teach a way that always works on the
+  plain squares: tap right below whoever is awake, row by row from the top (rows that sleep get a blanket), and when only
+  the last row is left, fireflies sit on the lanterns of the top row to tap before going down once more. It takes far
+  more taps than par, so par stays a puzzle. With aim help on, a firefly always sits on a lantern that is right. A level done in the fewest (or with all the crystals)
   gives one more star. `tests/arcade/more.test.mjs`.
 - **Controls** follow the house rules: the arcade gamepad layout (`input.js` 'arcade': A the main button, X
   (or Y, the bumpers) the second, B is back and never picks, Start the pause menu); on a keyboard WASD or the

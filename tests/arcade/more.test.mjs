@@ -22,6 +22,30 @@ await test('crates: ice carries a crate to the end of it, a hole swallows one an
   assert(hole.sunk === 'true,false' && !hole.done && hole.over === '3,2' && hole.back === 'false,false' && /0\/1/.test(hole.goal), JSON.stringify(hole));
 });
 
+await test('lanterns: row by row from the top always works on the plain squares, and fireflies show the way through the last row', async () => {
+  await hold('lights', 3);
+  const o = await R(page, (r) => {
+    const out = [];
+    // somebody who knows only the one trick: tap below whoever is awake, then the fireflies, then once more
+    const chase = (g) => { for (let q = 1; q < g.n; q++) for (let c = 0; c < g.n; c++) if (g.on[(q - 1) * g.n + c] && g.state === 'play') g.tap(c, q); };
+    for (let l = 3; l < 12; l++) {
+      r.makeGame(l); const g = r.g; window.tick(0.05); const before = g.sits.length; chase(g); window.tick(0.05);
+      const flies = g.sits.slice(), seen = g.flies.filter((f) => f.visible).length, rows = g.blankets.filter((b) => b.visible).length, won = g.state === 'level';
+      if (!won) { for (const i of flies) g.tap(i % g.n, Math.floor(i / g.n)); chase(g); }
+      out.push({ l, n: g.n, before, first: won, flies: flies.length, seen, rows, top: flies.every((i) => i < g.n), won: g.state === 'level', moves: g.moves });
+    }
+    r.makeGame(6); const g = r.g; let undo = null; chase(g); if (g.state === 'play') { const f = g.sits.slice(); g.tap(f[0], 0); g.on.join(); const [c, q] = g.hist.pop(); g.tap(c, q, { undo: true }); undo = g.sits.join() === f.join(); }
+    return { out, undo };
+  });
+  assert(o.out.every((q) => q.won && !q.before && q.top), JSON.stringify(o));
+  assert(o.out.filter((q) => q.n === 4).length === 3 && o.out.filter((q) => q.n === 4).every((q) => q.first), 'on a 4x4 the trick alone is enough');
+  assert(o.out.filter((q) => q.n === 5 && !q.first).length >= 3 && o.out.filter((q) => !q.first).every((q) => q.flies && q.seen === q.flies && q.rows === 4), 'fireflies on a 5x5, and four rows under a blanket');
+  assert(o.undo !== false, 'taking a tap back brings its firefly back');
+  // aim help: a firefly that is always right, all the way, in par
+  const aim = await R(page, (r) => { r.makeGame(17); const g = r.g, real = g.kit.aim; g.kit.aim = () => 1; g.look(); let n = 0; while (g.state === 'play' && n < 40 && g.sits.length === 1) { g.tap(g.sits[0] % g.n, Math.floor(g.sits[0] / g.n)); n++; } g.kit.aim = real; return [g.state, n, g.L.par]; });
+  assert(aim[0] === 'level' && aim[1] === aim[2], aim.join());
+});
+
 await test('lanterns: levels 13 to 24 can be done in par and not in fewer; kinds turn over what their rings show', async () => {
   await hold('lights', 12);
   const o = await page.evaluate(async () => {

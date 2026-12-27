@@ -263,7 +263,7 @@ export class ArcadeRunner {
       puff: (x, z, color = 0xffffff, o = {}) => this.puffs.burst(new THREE.Vector3(x, o.y ?? 0.5, z), color, { count: 12, speed: 3, up: 2, size: 0.3, life: 0.6, ...o }),
       confetti: (x, z, o = {}) => this.confetti.burst(new THREE.Vector3(x, 1, z), 0, { count: 40, speed: 6, up: 5, life: 1.3, gravity: -9, colors: [0xffd23f, 0xff5d73, 0x4cc9f0, 0x3ddc97, 0xffffff], ...o }),
       shake: (a) => { this.shakeT = Math.max(this.shakeT, a); },
-      toast: (msg) => this.game.ui.toast(msg, 2200),
+      toast: (msg) => this.game.ui.toast(msg, Math.max(2200, msg.length * 55)), // (long enough to read)
       join2: () => this.secondPlayer(),
       takeArrows: () => { this.arrowsTaken = true; },
       get time() { return host.t; },
