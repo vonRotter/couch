@@ -350,7 +350,7 @@ export const MoreMixin = {
     this.trial = { n, wave: -1, t: 1, alive: [], cleared: 0, tonic: s.potion };
     this.hitBy = null;
     this.sfx('horn');
-    this.hintOnce(n === 0 ? 'lh.lunge.hint' : 'lh.roll.hint');
+    this.later(n === 0 ? 3.4 : 6.5, () => { if (this.trial) this.hintOnce(n === 0 ? 'lh.lunge.hint' : 'lh.roll.hint'); }); // (after the first wave's title, and the word about pots)
   },
 
   updateTrial(dt) {
