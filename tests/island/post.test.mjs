@@ -47,7 +47,7 @@ await test('with another child: Grumbleton tells about the post once, then the m
   assert(await island(page, (I, S) => S.mail.filter((m) => m.id === 'postHello').length) === 1, 'told');
   while (await island(page, (I, S) => S.mail.length)) { await toBox(); await use(page, 0.8); await shot('hello'); await press(page, 'KeyE'); await sim(page, 0.8); }
   await toWalk(page);
-  assert(/Write a letter/.test(await toBox()), await useText(page));
+  assert(/write a letter/.test(await toBox()), await useText(page));
 });
 
 await test('a letter with words, news, and radishes: no typing, true news, and the bag gives what is sent', async () => {

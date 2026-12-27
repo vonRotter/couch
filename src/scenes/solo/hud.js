@@ -45,6 +45,8 @@ const CSS = `
 .isl-dialog .who .hs svg { width: .85em; height: .85em; }
 .isl-dialog .more { position: absolute; right: 16px; bottom: 6px; font-size: .6em; opacity: .75; animation: isl-blink 1s infinite; }
 .isl-dialog .choices { display: flex; gap: 18px; margin-top: 8px; font-size: .85em; }
+
+.isl-dialog .choices.tall { flex-direction: column; align-items: flex-start; gap: 4px; }
 .isl-dialog .choices span { padding: 2px 16px; border-radius: 999px; }
 .isl-dialog .choices span.on { background: #ffd84a; box-shadow: 0 3px 0 rgba(43,35,64,.2); }
 @keyframes isl-blink { 50% { opacity: .2; } }
@@ -198,7 +200,8 @@ export class IslandHud {
     this.show(this.dialog, !!d);
     this.selname.style.opacity = d ? '0' : ''; // (the held thing's name would peek out between the dialog and the hotbar)
     if (!d) { this.cache.dialog = null; return; }
-    const choices = d.choices ? `<div class="choices">${d.choices.map((c, i) => `<span class="${i === d.index ? 'on' : ''}">${esc(c)}</span>`).join('')}</div>` : '';
+    const long = d.choices && d.choices.join('').length > 52; // (whole sentences: one under the other)
+    const choices = d.choices ? `<div class="choices${long ? ' tall' : ''}">${d.choices.map((c, i) => `<span class="${i === d.index ? 'on' : ''}">${esc(c)}</span>`).join('')}</div>` : '';
     this.dialog.style.setProperty('--c', d.css || '#2b2340');
     this.set('dialog', this.dialog, `${d.who ? `<div class="who">${esc(d.who)}</div>` : ''}${esc(d.text)}${choices}${d.choices ? '' : '<div class="more">▼</div>'}`);
   }

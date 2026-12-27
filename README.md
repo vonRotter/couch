@@ -502,11 +502,18 @@ Arriving by ferry, you appear just up the beach from it. The middle of the islan
   When all four stand, a crate is a party crate: fireworks. `tests/games/together.test.mjs`.
 
 **Post between the children** (`core/post.js`, `solo/post.js`). With two or more profiles on the device, an empty mailbox
-on the solo island offers "Write a letter": who, up to three ready-made lines (no typing; some carry true news from the
+on the solo island offers to write a letter: who, up to three ready-made lines (no typing; some carry true news from the
 island), and maybe one thing in the envelope: up to five of something from the bag, a photo, or a challenge (a Game Hall
 high score the other has not beaten). It is written into the other profile's save under `progress.post` only, and lands in
 their mailbox the next time they are home. An open challenge stands in the task list; beating it sends word back by itself.
 At most five unopened letters from one child; the last twelve read letters are kept. `tests/island/post.test.mjs`.
+
+**Your part in the villagers' conversations** (`solo/smalltalk.js`, texts `solo/strings18.js`, saved as `island.talk`). They
+ask about you (ten questions, each once, at most one every other day), remember the answer, and come back to it days
+later. They ask for your news: true things only (a game won or a place built on the shared island, a letter, a new fish, a
+high score, a big harvest, a trophy); each cares about their own things, and the day after somebody else has heard it,
+grown if Grumbleton passed it on. Every third day one of the overheard conversations is a disagreement that stops and waits for
+your word; walking by costs nothing, and no answer is wrong. `tests/lively/smalltalk.test.mjs`.
 
 The settings corner south of the plaza has the paint pots, the color swap pads, the hat
 stand, the learning-games button and the language flag. Stars (from the island and from

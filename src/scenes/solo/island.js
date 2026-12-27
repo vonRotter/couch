@@ -79,6 +79,7 @@ import { FestGame } from './festgame.js';
 import { SeeThrough } from './seethrough.js';
 import { Ferry, deliverCoopMail, coopMailVars, coopBadgeGifts } from './ferry.js';
 import { Post } from './post.js';
+import { SmallTalk } from './smalltalk.js';
 import { School } from './school.js';
 import { IslandAtlas } from './atlas.js';
 import { PassportBook } from './passport.js';
@@ -287,6 +288,7 @@ export class SoloIslandScene extends BaseScene {
     this.museum = new Museum(this);
     this.isle2 = new Isle2(this);
     this.photo = new Photo(this);
+    this.smalltalk = new SmallTalk(this); // your part in the conversations (smalltalk.js)
     this.post = new Post(this); // letters between the children on this device (post.js)
     this.tour = new Tournament(this);
     this.homes = new Homes(this); // everyone's front door (milestone C)
@@ -670,7 +672,7 @@ export class SoloIslandScene extends BaseScene {
   }
 
   renderLine(L, text, v, st) {
-    this.hud.setDialog({ who: L.name ?? (L.who ? t(`isl.npc.${L.who}`) : ''), text, css: v.css, hearts: st && L.who !== 'mumble' ? heartsOf(st) : undefined, choices: L.choices?.map((k) => cap(t(k))), index: this.dlg.choice });
+    this.hud.setDialog({ who: L.name ?? (L.who ? t(`isl.npc.${L.who}`) : ''), text, css: v.css, hearts: st && L.who !== 'mumble' ? heartsOf(st) : undefined, choices: L.choices?.map((k) => cap(k.text ?? t(k))), index: this.dlg.choice });
   }
 
   updateDialog(inp, dt) {
@@ -1010,6 +1012,7 @@ export class SoloIslandScene extends BaseScene {
     }
     deliverCoopMail(this.game.roster.progress, S); // gifts for playing together on the shared island (core/coop.js)
     this.post.arrive(); // letters from the other children (core/post.js)
+    this.smalltalk.arrive(); // news to tell the villagers
     this.markDirty();
   }
 
@@ -1158,6 +1161,7 @@ export class SoloIslandScene extends BaseScene {
     if (bday) lines.push(bday);
     const seen = this.village.reactLine(n); // something you did that they saw (once, by one villager)
     if (seen) lines.push(seen);
+    else if (st.met && !bday && lines.length === 0) { const heard = this.smalltalk.hear(n); if (heard) lines.push(heard); } // what they heard about you, or remember
     const ev = def.events[st.ev];
     const q = S.quests[id];
     if (ev && heartsOf(st) >= ev.at) {
@@ -1181,8 +1185,8 @@ export class SoloIslandScene extends BaseScene {
     }
     // a friendly chat sometimes mentions a favorite gift (it goes into the Friends book)
     // today's little task, or an invitation to play (hide-and-seek with Mumble, tag or snowballs with Pip: play.js)
-    if (!after && lines.length <= 1) { const more = this.play.askLine(n) || this.play.offer(n); if (more) lines.push(more); }
-    if (!after && lines.length <= 1) { const tell = this.friends.tellLine(n); if (tell) lines.push(tell); }
+    if (!after && lines.length <= 1) { const more = this.play.askLine(n) || this.play.offer(n) || this.smalltalk.offer(n); if (more) lines.push(more); }
+    if (!after && lines.length <= 1 && !lines[0]?.choices) { const tell = this.friends.tellLine(n); if (tell) lines.push(tell); }
     if (canTalkBonus(st, at)) { st.talkAt = at; this.addPts(id, TALK_PTS); }
     this.say(lines, () => {
       after?.();
@@ -1347,7 +1351,10 @@ export class SoloIslandScene extends BaseScene {
       const d = Math.hypot(P.x - n.x, P.z - n.z);
       if (d < bd) { bd = d; best = n; }
     }
-    if (best) {
+    // two who disagree and wait for your word (village.js, smalltalk.js)
+    const C = this.village.chat, wait = C?.phase === 'ask' && Math.hypot(P.x - (C.a.x + C.b.x) / 2, P.z - (C.a.z + C.b.z) / 2) < 3.6;
+    if (wait) out.b = { text: nm('sm.join'), fn: () => this.smalltalk.join(C) };
+    else if (best) {
       const name = t(`isl.npc.${best.id}`);
       out.b = { text: best.sleep ? t('isl.h.asleep', { name }) : nm('isl.h.talk', { name }), fn: () => this.talkTo(best), npc: best };
     }

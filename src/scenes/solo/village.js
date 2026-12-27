@@ -356,6 +356,8 @@ export class Village {
 
   /** Remember something you did, for one villager to mention (a kind at most once a week). */
   note(kind, v = {}) {
+    const mine = { newFish: 'fish', harvest: 'harvest', trophy: 'trophy' }[kind];
+    if (mine) this.host.smalltalk?.add(mine, v); // (and something for you to tell)
     if (!REACT[kind] || !this.S.intro) return;
     const R = this.V.react, di = dayIndex();
     if (di - (R.last[kind] ?? -99) < 7) return;
@@ -371,6 +373,7 @@ export class Village {
     const i = R.q.findIndex((x) => REACT[x.kind].includes(n.id));
     if (i < 0) return null;
     const r = R.q.splice(i, 1)[0];
+    this.host.smalltalk?.drop({ newFish: 'fish' }[r.kind] || r.kind);
     const k = (R.n[r.kind] || 0) % 4;
     R.n[r.kind] = (R.n[r.kind] || 0) + 1;
     (R.said ||= []).push({ key: `vr.${r.kind}.${k + 1}`, v: r.v, di, who: n.id });
@@ -504,7 +507,8 @@ export class Village {
     if (free.length < 2) return null;
     const recent = new Set(V.heard.filter((h) => di - h.di < CHAT_GAP).flatMap((h) => [h.id, `k:${h.key || h.id}`])); // (a topic's words, whatever the festival or the pair)
     const every = EVERYDAY.map((k) => ({ id: k, key: k, r: dayRand(`topic:${day}:${k}`) })).sort((a, b) => a.r - b.r);
-    for (const tp of [...this.newsTopics(at), ...every]) {
+    const word = host.smalltalk?.debate(at); // (a disagreement that waits for your word)
+    for (const tp of [...(word ? [word] : []), ...this.newsTopics(at), ...every]) {
       if (recent.has(tp.id) || recent.has(`k:${tp.key}`)) continue;
       let best = null;
       for (const a of free) for (const b of free) {
@@ -542,7 +546,7 @@ export class Village {
     b.route = d > 2 ? host.map.route(b.x, b.z, tx, tz) : [];
     if (b.route.length) b.route[b.route.length - 1] = { x: tx, z: tz }; else if (d > 2) b.route = [{ x: tx, z: tz }];
     const who = [a.id, b.id, a.id];
-    const lines = [1, 2, 3].map((i, k) => ({ who: who[k], key: `vc.${tp.key}.${i}`, vars: tp.vars }));
+    const lines = [1, 2, 3].slice(0, tp.n || 3).map((i, k) => ({ who: who[k], key: `vc.${tp.key}.${i}`, vars: tp.vars }));
     this.chat = { tp, a, b, lines, i: -1, t: 0, phase: 'walk', heard: 0, texts: [], start: now() };
     this.chats = (this.chats || 0) + 1;
   }
@@ -571,6 +575,14 @@ export class Village {
       if (!C.b.route.length && d < 2.6) { C.phase = 'talk'; C.t = 0; C.i = -1; }
       else if (C.t > 30) { this.endChat(true); return; }
     }
+    // waiting for your word: a good while, then they let it go
+    if (C.phase === 'ask') {
+      if (host.mode === 'walk' && (C.t > 16 || !this.near(C))) { host.smalltalk.letGo(C); this.endChat(true); return; }
+      const P2 = host.player;
+      for (const n of [C.a, C.b]) n.model.face(P2.x - n.x, P2.z - n.z);
+    }
+    if (C.phase === 'you' && host.mode === 'walk' && C.t > 60) C.phase = 'over';
+    if (C.phase === 'over') { C.heard = 2; this.endChat(false); return; }
     if (C.phase === 'talk') {
       C.a.model.face(C.b.x - C.a.x, C.b.z - C.a.z);
       C.b.model.face(C.a.x - C.b.x, C.a.z - C.b.z);
@@ -579,8 +591,9 @@ export class Village {
       if (C.i < 0 || C.t > dur) {
         C.i++;
         C.t = 0;
-        if (C.i >= C.lines.length) { this.endChat(false); return; }
+        if (C.i >= C.lines.length) { if (C.tp.debate && this.near(C)) { C.phase = 'ask'; C.t = 0; } else { this.endChat(false); return; } }
         const L2 = C.lines[C.i];
+        if (!L2) { speak(t('sm.say', { name: host.playerName }), { speaker: `isl.${C.a.id}` }); this.placeBubble(); return; }
         const text = t(L2.key, rv(L2.vars));
         if (this.near(C)) {
           C.heard++;
@@ -601,7 +614,7 @@ export class Village {
 
   placeBubble() {
     const C = this.chat, host = this.host;
-    const L = C.phase === 'talk' ? C.lines[C.i] : null;
+    const L = C.phase === 'talk' ? C.lines[C.i] : C.phase === 'ask' ? { who: C.a.id, key: 'sm.say', vars: { name: host.playerName } } : null;
     if (!L || host.mode !== 'walk' || !C.a.model.group.visible) { this.bubble.style.display = 'none'; return; }
     const n = L.who === C.a.id ? C.a : C.b;
     const near = this.near(C);

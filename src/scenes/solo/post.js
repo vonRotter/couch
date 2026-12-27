@@ -18,7 +18,7 @@ import { rv } from './today.js';
 
 addStrings({
   en: {
-    'post.h.write': 'Write a letter', 'post.title': 'Who gets a letter?', 'post.to': 'To {name}', 'post.album': 'My photos', 'post.old': 'Old letters',
+    'post.h.write': '[B] write a letter', 'post.title': 'Who gets a letter?', 'post.to': 'To {name}', 'post.album': 'My photos', 'post.old': 'Old letters',
     'post.words': 'What do you want to say?', 'post.wordsSub': 'up to three things', 'post.next': 'Next', 'post.with': 'Put something in?', 'post.send': 'Send it',
     'post.hint.to': 'Stick: choose · [B]: pick · [C]: close', 'post.hint.words': 'Stick: choose · [B]: say this · [C]: back', 'post.hint.with': 'Stick: choose · [B]: put in, again for one more · [C]: back',
     'post.hint.read': 'Stick: choose · [B]: pick', 'post.hint.old': 'Stick: turn the page · [C]: close',
@@ -33,7 +33,7 @@ addStrings({
     'post.l.fish': 'I have caught {n} fish here.', 'post.l.crop': 'I have picked {n} crops in my field.', 'post.l.friend': '{who} and I are good friends now.', 'post.l.game': 'Have you tried {game}? I like it.',
   },
   no: {
-    'post.h.write': 'Skriv et brev', 'post.title': 'Hvem skal få brev?', 'post.to': 'Til {name}', 'post.album': 'Bildene mine', 'post.old': 'Gamle brev',
+    'post.h.write': '[B] skriv et brev', 'post.title': 'Hvem skal få brev?', 'post.to': 'Til {name}', 'post.album': 'Bildene mine', 'post.old': 'Gamle brev',
     'post.words': 'Hva vil du si?', 'post.wordsSub': 'opptil tre ting', 'post.next': 'Videre', 'post.with': 'Legge ved noe?', 'post.send': 'Send det',
     'post.hint.to': 'Pinne: velg · [B]: ta denne · [C]: lukk', 'post.hint.words': 'Pinne: velg · [B]: si dette · [C]: tilbake', 'post.hint.with': 'Pinne: velg · [B]: legg ved, en gang til for en til · [C]: tilbake',
     'post.hint.read': 'Pinne: velg · [B]: ta denne', 'post.hint.old': 'Pinne: bla · [C]: lukk',
@@ -269,6 +269,7 @@ export class Post {
     if (at >= 0) S.mail.splice(at, 1);
     keepPost(host.game.roster.progress, L);
     this.close();
+    host.smalltalk.add('letter', { who: L.name });
     if (L.item) host.grant({ items: [L.item] });
     host.markDirty();
     if (answer) this.open(L.from);
