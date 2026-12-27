@@ -23,7 +23,7 @@ table there, then this file. The passport is explained in the README (Solo islan
 - **Gold:** 8 mastery points from at least 2 different games, or a gold trial.
 - A **mastery point** is one thing done well, counted once: a Sky Hop level cleared, a Grumble Guides level with 2+
   stars, a Golden Bean level won, a Bean Brigade battle won, a lamp crystal or a boss in Lighthouse Caves, two heart
-  pieces, a Laser Ducks round reached (2, 4, 6, 8), a Pillow Keep Solo act or hero level (5, 10, 15), a Pudding Island
+  pieces, a Laser Ducks round reached (2, 4, 6, 8; a won hunt counts as one more round), a Pillow Keep Solo act or hero level (5, 10, 15), a Pudding Island
   scene, a learning game on Middels or harder, a fish species, a hop trail (and one without falling off), a hidden
   chest, a Game Hall classic played well (Wiggle Worm 10 / 20 / 30 berries, Block Drop 10 / 25 / 50 rows, Tunnel Trek,
   Crate Shove and Sleepy Lanterns levels 3 / 6 / 9, Echo Bells tunes of 5 / 8 / 12, Brick Bonk walls 1 / 2 / 3, Paddle

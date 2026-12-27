@@ -10,8 +10,9 @@ import { makeDuck, zapTint } from './models.js';
 //   streak    hits without a miss: x2 from 3, x3 from 6, x4 from 10. A shot into the empty sky ends it.
 //   extras    the mail pigeon (do NOT shoot it), gift balloons (wide beam, slow ducks, a fourth shot),
 //             and the golden goose (fast; worth a lot, and it turns one of the round's misses into a hit)
-//   the Baron every third round: Baron Quack in his balloon basket. Pop his balloons, shoot his pies out of the
+//   the Baron after the third round: Baron Quack in his balloon basket. Pop his balloons, shoot his pies out of the
 //             air before they reach you, then hit the Baron himself. He gets away after 45 seconds (nothing is lost).
+//             After the sixth round he is back for the last act: finale.js.
 
 addStrings({
   en: {
@@ -41,6 +42,7 @@ export const LOOKS = [
   { sky: ['#9fb8e0', '#ffffff'], sun: [0xf4f8ff, 1.7], hemi: [0xffffff, 0xd0dcf0, 1.75], air: { c: 0xffffff, n: 110, v: -2.2, s: 0.1 } }, // snow
 ];
 
+const STILL = new Set(['balloon', 'baron', 'egg', 'hook']); // (moved by the Baron's own code)
 const GIFTS = { wide: 0xff8fc0, slow: 0x8fd0ff, ammo: 0xffd23f };
 const rnd = (a, b) => a + Math.random() * (b - a);
 const _v = new THREE.Vector3();
@@ -97,6 +99,9 @@ function makeBaron() {
 }
 
 export const DuckMore = {
+  makePie, makeBaronBasket: makeBaron,
+  zap(m, on) { zapTint(m, on, 0xffffff); },
+
   // ---------- skies ----------
 
   setLook(round) {
@@ -211,7 +216,7 @@ export const DuckMore = {
           m.scale.setScalar(0.8 + (x.t / x.life) * 0.7);
           m.rotation.z += dt * 5;
           if (x.t >= x.life) this.splat(x);
-        } else if (x.kind === 'gift') { x.pos.x += Math.sin(x.t * 1.7) * dt * 1.2; m.rotation.z = Math.sin(x.t * 1.7) * 0.12; if (x.pos.y > this.top + 2) x.state = 'done'; } else if (x.kind !== 'balloon' && x.kind !== 'baron') {
+        } else if (x.kind === 'gift') { x.pos.x += Math.sin(x.t * 1.7) * dt * 1.2; m.rotation.z = Math.sin(x.t * 1.7) * 0.12; if (x.pos.y > this.top + 2) x.state = 'done'; } else if (!STILL.has(x.kind)) {
           x.pos.y += Math.sin(x.t * (x.kind === 'gold' ? 5 : 2.2)) * dt * (x.kind === 'gold' ? 7 : 2);
           m.rotation.y = x.vel.x > 0 ? -0.3 : Math.PI + 0.3;
           x.flap += dt * (x.kind === 'gold' ? 24 : 13);
@@ -249,6 +254,7 @@ export const DuckMore = {
       return;
     }
     this.countHit(s);
+    if (this.fin && x.kind !== 'pie') { this.hitFinale(x, s, pay); return; }
     if (x.kind === 'gold') {
       x.state = 'done';
       pay(3000, [0xffe27a, 0xffc93c, 0xffffff]);
@@ -364,6 +370,7 @@ export const DuckMore = {
 
   /** A pie got through: cream on the screen for three seconds, and the streaks are gone. */
   splat(x) {
+    if (this.fin) { this.finSplat(x); return; }
     x.state = 'done';
     for (const s of this.shooters) s.streak = 0;
     const el = this.game.ui.label('duck-splat');

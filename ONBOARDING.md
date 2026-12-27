@@ -123,7 +123,7 @@ covered. Verdicts: **good** (one thing at a time already), **mixed** (a good sta
 - **The Secret of Pudding Island.** Good: one help line (`adv.help`) and the first puzzle is "talk and take".
   Using an item on something (the inventory, [C]) is needed only later. *Suggestion:* show the [C] line again,
   alone, the first time an item is picked up.
-- **Laser Ducks.** One action (aim and fire). Good.
+- **Laser Ducks.** One action (aim and fire). Good. The last act adds one thing, told as it starts: the dog runs where you aim.
 - **Bean Brigade.** Good: the first battle is a read-aloud tutorial with fixed tiles, the deploy step is
   explained once. The battle menu (rewind, hint, tips) and "hold [C] to end the turn" come with the first
   battle too. *Suggestion:* introduce the rewind in the second battle, when there is a mistake to undo.

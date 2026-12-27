@@ -10,20 +10,22 @@ import {
   DUCK_TYPES, makeDuck, zapTint, makeClay, makeDog, makePopDog, makeCrosshair, makeBeam, buildStage,
 } from './duckhunt/models.js';
 import { DuckMore } from './duckhunt/more.js';
+import { DuckFinale, MAY_LOSE } from './duckhunt/finale.js';
 // crosshair pull per aim-help level (0: the game's own gentle assist)
 const AIM_PULL = [{ reach: 1.4, pull: 1.6, follow: 0.25 }, { reach: 2.2, pull: 3.2, follow: 0.5 }, { reach: 3.2, pull: 6, follow: 0.8 }];
 
 // Laser Ducks: the classic NES duck hunt, with laser guns. Ducks fly up out of the tall grass,
 // zigzag and bounce at the screen edges, and fly away after a few seconds. Every player aims a
 // crosshair with the stick (or player 1 with the mouse) and has 3 shots per flight. Each round has
-// 10 ducks and a quota of hits; miss the quota and the game is over. Game A: 1 duck at a time,
-// Game B: 2 at a time, Clay shooting: discs launched away into the distance. With 2+ players the
+// 10 ducks and a quota of hits. A hunt is six rounds, each under its own sky, and a last act (duckhunt/finale.js) that
+// wins it; a round that falls short is flown again, and the third time that happens the hunt is lost. After a won
+// hunt "Again" starts the next one, which goes on getting faster (tour). Game A: 1 duck at a time, Game B: 2 at a time, Clay shooting: discs launched away into the distance. With 2+ players the
 // group votes Team (shared quota, team score) or Versus (the first laser to reach a duck gets it).
 
 addStrings({
   en: {
     'game.duckhunt': 'Laser Ducks',
-    'duckhunt.intro': 'Stick: aim · [A]: fire your laser · 3 shots per flight. Or use the mouse: point and click! Hit enough ducks each round to go on.',
+    'duckhunt.intro': 'Stick: aim · [A]: fire your laser · 3 shots per flight. Or use the mouse: point and click! Six rounds, then the Baron: hit enough ducks each round to go on.',
     'duckhunt.modeQ': 'Which game?',
     'duckhunt.mode.A': 'Game A · 1 duck',
     'duckhunt.mode.B': 'Game B · 2 ducks',
@@ -42,7 +44,6 @@ addStrings({
     'duckhunt.newBest': 'New high score!',
     'duckhunt.best': 'Best {n}',
     'duckhunt.teamScore': 'Team {n}',
-    'duckhunt.sub': 'Reached round {r} · {score} points',
     'duckhunt.subVs': 'Reached round {r}',
     'duckhunt.detail': '{hits} hits',
     'duckhunt.detail1': '1 hit',
@@ -51,7 +52,7 @@ addStrings({
   },
   no: {
     'game.duckhunt': 'Laserender',
-    'duckhunt.intro': 'Pinne: sikt · [A]: skyt med laseren · 3 skudd per flukt. Eller bruk musa: pek og klikk! Treff nok ender hver runde for å fortsette.',
+    'duckhunt.intro': 'Pinne: sikt · [A]: skyt med laseren · 3 skudd per flukt. Eller bruk musa: pek og klikk! Seks runder, så baronen: treff nok ender hver runde for å fortsette.',
     'duckhunt.modeQ': 'Hvilket spill?',
     'duckhunt.mode.A': 'Spill A · 1 and',
     'duckhunt.mode.B': 'Spill B · 2 ender',
@@ -70,7 +71,6 @@ addStrings({
     'duckhunt.newBest': 'Ny rekord!',
     'duckhunt.best': 'Rekord {n}',
     'duckhunt.teamScore': 'Laget {n}',
-    'duckhunt.sub': 'Nådde runde {r} · {score} poeng',
     'duckhunt.subVs': 'Nådde runde {r}',
     'duckhunt.detail': '{hits} treff',
     'duckhunt.detail1': '1 treff',
@@ -94,6 +94,8 @@ const CLAY_R = 0.85;
 const CLAY_SCALE = 1.7;
 const AIM_TOL = 0.22; // extra slack around a target for a laser hit
 const PERFECT = 10000;
+const ROUNDS = 6; // rounds of a hunt, then its last act
+const TRIES = 3; // rounds that may fall short before the hunt is lost (the third one ends it)
 
 /** Hits needed out of 10, like the original (rises with the rounds). */
 function quotaFor(round) {
@@ -134,10 +136,13 @@ export class DuckHuntScene extends MiniGame {
     this.floaters = [];
     this.marks = null;
     this.round = 0;
+    this.tour = opts.tour || 0; // hunts won in a row ("Again"): the next one starts where the last one stopped
+    this.tries = TRIES;
+    this.won = false;
     this.teamBonus = 0;
     this.makeShooters();
     this.callout = this.game.ui.label('label');
-    this.callout.style.cssText = 'left:50%;top:30%;transform:translate(-50%,-50%);font-size:clamp(30px,5vw,76px);color:#ff6fae;display:none';
+    this.callout.style.cssText = 'left:50%;top:30%;transform:translate(-50%,-50%);font-size:clamp(30px,5vw,76px);color:#ff6fae;display:none;width:max-content;max-width:88vw;white-space:normal;text-align:center';
     this.calloutT = 0;
     this.flashT = 0;
 
@@ -185,11 +190,11 @@ export class DuckHuntScene extends MiniGame {
   }
 
   onStart() {
-    this.startRound(1);
+    this.startRound(1 + this.tour * ROUNDS);
   }
 
   retryOptions() {
-    return { key: this.key, mode: this.mode, rules: this.rules };
+    return { key: this.key, mode: this.mode, rules: this.rules, tour: this.tour + (this.won ? 1 : 0) };
   }
 
   onLanguage() {
@@ -312,7 +317,8 @@ export class DuckHuntScene extends MiniGame {
     for (const s of this.shooters) s.ammo = AMMO;
     this.clearTargets();
     // (Round 1 waits for the countdown's GO! to clear.)
-    this.later(r === 1 ? 0.8 : 0, () => this.showCallout(t('duckhunt.round', { n: r }), t('duckhunt.goal', { q: this.quota }), 2.4));
+    this.later(this.flown ? 0 : 0.8, () => this.showCallout(t('duckhunt.round', { n: r }), t('duckhunt.goal', { q: this.quota }), 2.4));
+    this.flown = true;
     this.game.audio.play('beep');
     // The dog sniffs along the strip and jumps into the grass (a shorter walk after round 1).
     const k = (this.camD - 5) / this.camD;
@@ -433,7 +439,8 @@ export class DuckHuntScene extends MiniGame {
     const hits = this.marks.filter((m) => m.state === 'hit').length;
     this.passed = hits >= this.quota;
     if (!this.passed) {
-      this.showCallout(t('duckhunt.short'), t('duckhunt.gameOver'), 2.6);
+      this.tries--;
+      this.showCallout(t('duckhunt.short'), this.tries > 0 ? t('duckhunt.tries', { n: this.tries }) : t('duckhunt.gameOver'), 2.6);
       this.startPop([], 0, 2.4);
       this.game.audio.play('leave');
       this.phaseT = 2.8;
@@ -452,7 +459,8 @@ export class DuckHuntScene extends MiniGame {
 
   updatePhase(dt) {
     this.updateExtras(dt);
-    if (this.phase === 'baron') this.updateBaron(dt);
+    if (this.phase === 'finale') this.updateFinale(dt);
+    else if (this.phase === 'baron') this.updateBaron(dt);
     else if (this.phase === 'walk') {
       if (!this.dogAnim) this.startFlight();
     } else if (this.phase === 'flight') {
@@ -469,8 +477,10 @@ export class DuckHuntScene extends MiniGame {
     } else if (this.phase === 'tally') {
       this.phaseT -= dt;
       if (this.phaseT <= 0) {
-        if (this.passed && this.round % 3 === 0) this.startBaron();
+        if (this.passed && this.round % ROUNDS === 0) this.startFinale();
+        else if (this.passed && this.round % 3 === 0) this.startBaron();
         else if (this.passed) this.startRound(this.round + 1);
+        else if (this.tries > 0) this.startRound(this.round); // the same sky once more
         else this.end();
       }
     }
@@ -551,6 +561,7 @@ export class DuckHuntScene extends MiniGame {
   update(dt) {
     this.animateStage(dt);
     this.updateAir(dt);
+    this.updateFlock(dt);
     if (this.state === 'vote') {
       this.picker?.update(dt);
       this.updateShooters(dt, false);
@@ -584,7 +595,7 @@ export class DuckHuntScene extends MiniGame {
   }
 
   updateShooters(dt, playing) {
-    const canFire = playing && (this.phase === 'flight' || this.phase === 'baron');
+    const canFire = playing && (this.phase === 'flight' || this.phase === 'baron' || this.phase === 'finale');
     // Projected target positions (on the duck plane) for aim assist.
     const live = this.targets.filter((tg) => (tg.state === 'fly') && (tg.kind === 'clay' || tg.pos.y > HIT_Y)).concat(this.extras.filter((x) => x.state === 'fly' && x.kind !== 'mail' && !x.shut));
     const firing = [];
@@ -910,9 +921,10 @@ export class DuckHuntScene extends MiniGame {
     const B = this.baron, left = B ? (Math.max(0, B.b.hp) + B.balloons.reduce((n, x) => n + Math.max(0, x.hp), 0)) / (B.b.max + B.hp0) : 0;
     const mid = B ? `<span style="display:inline-block;width:min(360px,34vw);height:14px;border-radius:99px;background:#e4dff0;overflow:hidden;vertical-align:middle"><i style="display:block;height:100%;width:${Math.round(left * 100)}%;background:#8a63f0;border-radius:99px"></i></span>`
       : `${marks} <small style="margin-left:6px">${t('duckhunt.need', { q: this.quota })}</small>`;
-    ui.setTop(`<div class="pill hud-title">${B ? t('duckhunt.baron') : t('duckhunt.round', { n: this.round })}</div>
-      <div class="pill">${mid}</div>
-      ${score}${bestPill}`);
+    const F = this.fin;
+    ui.setTop(`<div class="pill hud-title">${F ? t('duckhunt.fin.name') : B ? t('duckhunt.baron') : t('duckhunt.round', { n: this.round })}</div>
+      <div class="pill">${F ? this.eggRow(F) : mid}</div>
+      ${F || B ? '' : `<div class="pill" title="${esc(t('duckhunt.tries', { n: this.tries }))}">${'❤'.repeat(this.tries)}<span style="opacity:.3">${'❤'.repeat(TRIES - this.tries)}</span></div>`}${score}${bestPill}`);
     ui.bar(this.players, (p) => {
       const s = this.shooters.find((x) => x.p === p);
       if (!s) return '';
@@ -921,13 +933,27 @@ export class DuckHuntScene extends MiniGame {
     });
   }
 
+  /** The eggs in the top bar: home, lost (crossed out), or still up there; the golden one last. */
+  eggRow(F) {
+    const n = 8, gold = this.won;
+    const egg = (k) => {
+      const st = k < F.saved - (gold ? 1 : 0) ? 'home' : k >= n - 1 - F.lost && k < n - 1 ? 'lost' : k === n - 1 && gold ? 'home' : '';
+      const bg = st === 'home' ? (k === n - 1 ? '#ffcf3a' : '#7be08f') : st === 'lost' ? '#c9c2d8' : k === n - 1 ? '#fff3c0' : '#fff';
+      return `<span style="display:inline-flex;align-items:center;justify-content:center;width:clamp(13px,1.6vw,24px);height:clamp(17px,2.1vw,31px);margin:0 2px;vertical-align:middle;border:3px solid ${k === n - 1 ? '#c98a00' : '#2b2340'};border-radius:50% 50% 48% 48%/60% 60% 42% 42%;background:${bg};font-size:clamp(10px,1.2vw,18px);line-height:1">${st === 'home' ? '✓' : st === 'lost' ? '✕' : ''}</span>`;
+    };
+    return `${Array.from({ length: n }, (_, k) => egg(k)).join('')} <small style="margin-left:6px">${esc(t('duckhunt.fin.lose', { n: Math.max(0, MAY_LOSE - F.lost) }))}</small>`;
+  }
+
   // ---------- results ----------
 
   /** Story campaign: reached round, hits and score. */
   /** The genre passport (core/passport.js): how far you got. */
   passportStats() {
-    return { round: this.round, perfects: this.perfects || 0, mastery: [2, 4, 6, 8].filter((r) => this.round >= r).map((r) => `round${r}`) };
+    return { round: this.reached, perfects: this.perfects || 0, mastery: [2, 4, 6, 8].filter((r) => this.reached >= r).map((r) => `round${r}`) };
   }
+
+  /** The round got to (a won hunt counts as the next one reached). */
+  get reached() { return this.round + (this.won ? 1 : 0); }
 
   campaignStats() {
     return { round: this.round, score: this.teamScore(), hits: this.shooters.reduce((n, s) => n + s.hits, 0) };
@@ -944,15 +970,18 @@ export class DuckHuntScene extends MiniGame {
     const roster = this.game.roster;
     const saved = roster.progress.duckhunt || { best: 0, bestRound: 0 };
     const newBest = score > (saved.best || 0);
-    roster.progress.duckhunt = { best: Math.max(saved.best || 0, score), bestRound: Math.max(saved.bestRound || 0, this.round) };
+    roster.progress.duckhunt = { best: Math.max(saved.best || 0, score), bestRound: Math.max(saved.bestRound || 0, this.reached) };
     roster.save();
     let title;
     if (this.versus) {
       // Equal points: more hits wins.
       const winners = ranked.filter((s) => s.score === top && s.hits === ranked[0].hits);
       title = top > 0 && winners.length === 1 ? t('win', { name: winners[0].p.name }) : t('tie');
-    } else title = t('duckhunt.gameOver');
-    let subtitle = this.versus ? t('duckhunt.subVs', { r: this.round }) : t('duckhunt.sub', { r: this.round, score: total });
+    } else title = t(this.won ? 'duckhunt.fin.title' : 'duckhunt.gameOver');
+    const F = this.fin;
+    let subtitle = this.won ? t('duckhunt.fin.sub', { n: F.saved, score }) : this.versus ? t('duckhunt.subVs', { r: this.round })
+      : F ? t('duckhunt.lostFin', { n: F.saved, score }) : t('duckhunt.lostSub', { r: this.round, of: (this.tour + 1) * ROUNDS, score });
+    if (this.won) subtitle += ` · ${t('duckhunt.faster')}`;
     if (newBest) subtitle += ` · ${t('duckhunt.newBest')}`;
     this.finish({
       title,
@@ -962,9 +991,10 @@ export class DuckHuntScene extends MiniGame {
         detail: t(s.hits === 1 ? 'duckhunt.detail1' : 'duckhunt.detail', { hits: s.hits }),
         crown: this.versus ? s.score === top && s.hits === ranked[0].hits && top > 0 : this.shooters.length > 1 && s.score === top && top > 0,
       })),
-      stars: Math.min(5, 1 + Math.floor(this.round / 2)),
+      // only a won hunt pays (all eight eggs, and a faster hunt, a star more each); a match between friends has its winner
+      stars: this.won ? Math.min(5, 3 + (F.lost ? 0 : 1) + Math.min(1, this.tour)) : this.versus ? 2 : 0,
     });
   }
 }
 
-Object.assign(DuckHuntScene.prototype, DuckMore);
+for (const part of [DuckMore, DuckFinale]) Object.defineProperties(DuckHuntScene.prototype, Object.getOwnPropertyDescriptors(part));

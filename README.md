@@ -128,12 +128,16 @@ decide the stars. The other modes get a new place each match. `src/core/travel.j
 (two ducks) or Clay Shooting, and with 2+ players Team or Versus. Every player has a crosshair in
 their color (stick, with a little aim assist) and fires a laser with A; on a computer the mouse aims
 and clicks for player 1, like a light gun. Three shots per flight, ten ducks per round, and each round
-needs a rising number of hits (6, then 7, 8 and 9); miss it and the game is over. The dog fetches
+needs a rising number of hits (6, then 7, 8 and 9). A round that falls short is flown again; the third time the hunt is over. The dog fetches
 what you hit and laughs when everyone misses. The best score is saved (per profile on the solo island).
 Every round has its own sky (day, sunset, night, mist, blossom, snow). Hits without a miss build a streak (points x2, x3, x4).
 The white pigeon carries the mail and must not be shot; gift balloons give a wide beam, sleepy ducks, or a fourth shot; the golden
 goose turns a miss into a hit. After every third round **Baron Quack** arrives in his balloon basket: pop the balloons, shoot his
 pies down before they reach the screen, then hit the Baron himself (`duckhunt/more.js`).
+A hunt is six rounds and then a **last act** (`duckhunt/finale.js`): the Baron's airship has all the eggs, on ropes that are wound in
+at different paces. The dog runs to where you aim, so shoot an egg loose when he is below it, and keep the pies off him (cream
+stops him). Last the Baron flees with the golden egg. Two eggs may be lost, the third loses the hunt. Only a won hunt pays stars
+(3, one more with every egg home, one more on a faster hunt); after a win "Again" is that faster hunt, with skies and rounds from there on.
 
 **The Secret of Pudding Island** (solo island; a Monkey Island-style point-and-click adventure in
 three scenes). Pip, a small bean with a wooden spoon and a lot of confidence, wants to be a pirate.
