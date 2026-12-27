@@ -1,6 +1,6 @@
 // Fishing and the café, the livelier parts: what each kind of fish does on the line, the gold line that counts double,
 // nibbles, big ones and lengths; the café's gull, orders told by what is in them, right dishes in a row, and how it
-// gets busier with the evenings.
+// gets busier with the evenings; the last table (four ways to order), three complaints, the lanterns.
 import { open, close, startIsland, island, sim, at, test, assert, done } from '../lively/helper.mjs';
 
 const page = await open();
@@ -102,6 +102,79 @@ await test('the gull: shoo it and it drops coins; leave it and it takes a dish n
   });
   assert(r.st === 'sit' && /gull/i.test(r.tag) && r.coins === 12 && r.kept && r.gone, JSON.stringify(r));
   assert(r.took === 1 && r.gone2 && r.clue >= 1 && /Something with/.test(r.says) && r.pills === 0 && r.mode === 'walk', JSON.stringify(r));
+});
+
+/** An evening at the last table: after so many evenings, with so many of each dish. */
+const evening = (nights, each = 9) => page.evaluate(async ([nights, each]) => {
+  const I = window.game.current, C = I.cafe, S = I.save;
+  if (C.svc) { C.svc.table = null; if (!C.svc.done) C.summary(); C.finish(); }
+  S.inv = S.inv.filter((q) => !['carrotSoup', 'omelette', 'sushi', 'fishStew'].includes(q.id));
+  ['carrotSoup', 'omelette', 'sushi', 'fishStew'].forEach((id) => { if (each) S.inv.push({ id, n: each }); });
+  S.cafe.nights = nights; I.hud.setPanel(null); I.mode = 'walk'; C.startService();
+  const v = C.svc; v.gullIn = 1e9;
+  window.until = (f, secs = 40) => { for (let i = 0; i < secs * 20; i++) { if (f()) return true; window.game.simulate(1 / 40, 1 / 20); } return false; };
+  window.right = () => { const g = v.seats.find((q) => q && !q.served); v.sel = g.seat; v.dish = C.dishesInStock().indexOf(g.order); C.serve(); return g; };
+  window.wrong = () => { const g = v.seats.find((q) => q && !q.served); v.sel = g.seat; v.dish = C.dishesInStock().findIndex((d) => d !== g.order); C.serve(); return g; };
+  window.toTable = () => { v.guests = v.max; for (const g of v.seats) if (g) g.state = 'out'; return window.until(() => v.table?.phase === 'serve'); };
+  return { reserve: v.reserve };
+}, [nights, each]);
+
+await test('the last table: they say it once and the bubbles close; all three served, course by course, wins the evening, a bonus and a lantern', async () => {
+  const a = await evening(0);
+  const r = await page.evaluate(() => {
+    const I = window.game.current, C = I.cafe, v = C.svc, S = I.save, out = { table: toTable(), kinds: v.table.kinds.join(), courses: v.table.courses };
+    window.game.simulate(0.1, 1 / 20); out.closed = v.seats.map((g) => g.tag.textContent.includes('?')).join();
+    out.differ = new Set(v.seats.map((g) => g.order)).size;
+    const lamps = S.cafe.lamps || 0; right(); right(); out.mid = v.table.phase; right(); out.yum = v.table.phase;
+    out.second = until(() => v.table.phase === 'serve' && v.table.course === 1); const c = S.coins; right(); right(); right(); const sold = S.coins - c;
+    out.done = until(() => v.done); out.bonus = S.coins - c - sold; out.end = v.end; out.lamps = (S.cafe.lamps || 0) - lamps; out.hung = C.lampG.children.length > 0; out.text = document.querySelector('.isl-letter')?.textContent; return out;
+  });
+  assert(a.reserve === 6 && r.table && r.kinds === 'tell' && r.courses === 2 && r.closed === 'true,true,true' && r.differ === 3, JSON.stringify([a, r]));
+  assert(r.mid === 'serve' && r.yum === 'yum' && r.second && r.done && r.end === 'won' && r.bonus === 40 && r.lamps === 1 && r.hung && /lantern/.test(r.text), JSON.stringify(r));
+});
+
+await test('three complaints close the café; a wrong dish makes them say it again; a table kept waiting leaves hungry', async () => {
+  await evening(0);
+  const r = await page.evaluate(() => {
+    const C = window.game.current.cafe, v = C.svc, S = window.game.current.save, out = {}; toTable();
+    const g = wrong(); out.again = g.open > 1 && v.bad === 1; wrong(); out.open = !v.end; const n = S.cafe.lamps || 0; wrong(); out.end = v.end;
+    out.done = until(() => v.done); out.title = document.querySelector('.isl-panel h2, h2')?.textContent; out.lamps = (S.cafe.lamps || 0) - n; return out;
+  });
+  assert(r.again && r.open && r.end === 'lost' && r.done && r.lamps === 0, JSON.stringify(r));
+  await evening(0);
+  const h = await page.evaluate(() => { const v = window.game.current.cafe.svc; toTable(); right(); const ok = until(() => v.done, 60); return { ok, end: v.end, bad: v.bad }; });
+  assert(h.ok && h.end === 'hungry' && h.bad === 0, JSON.stringify(h));
+});
+
+await test('closing the café yourself in the middle of the last table: everyone goes home, plate or not, and it is neither won nor lost', async () => {
+  await evening(0);
+  const r = await page.evaluate(() => {
+    const C = window.game.current.cafe, v = C.svc, S = window.game.current.save, n = S.cafe.lamps || 0; toTable(); right();
+    C.updateService({ x: 0, y: 0, bPressed: true }, 1 / 20); const done = until(() => v.done, 15);
+    return { done, end: v.end, lamps: (S.cafe.lamps || 0) - n, title: document.querySelector('.isl-letter')?.previousElementSibling?.textContent };
+  });
+  assert(r.done && r.end === 'shut' && r.lamps === 0 && !/evening!|early/.test(r.title), JSON.stringify(r));
+});
+
+await test('the other evenings: seats are changed and the dish goes with the guest; plates go cold; one of them thinks again; two at once later', async () => {
+  await evening(1);
+  const swap = await page.evaluate(() => { const v = window.game.current.cafe.svc; let was = null; v.guests = v.max; for (const g of v.seats) if (g) g.state = 'out'; until(() => { if (v.table?.phase === 'tell') was = v.seats.map((g) => g.order).join(); return v.table?.phase === 'serve'; }); return { was, now: v.seats.map((g) => g.order).join(), seats: v.seats.map((g) => g.seat).join() }; });
+  assert(swap.was && swap.was !== swap.now && swap.was.split(',').sort().join() === swap.now.split(',').sort().join() && swap.seats === '0,1,2', JSON.stringify(swap));
+  await evening(2);
+  const cold = await page.evaluate(() => { const v = window.game.current.cafe.svc; toTable(); right(); const left = v.table.cold; window.game.simulate(4.5, 1 / 20); window.game.simulate(4.5, 1 / 20); return { left, bad: v.bad, end: v.end }; });
+  assert(cold.left > 4 && cold.bad === 1 && !cold.end, JSON.stringify(cold));
+  await evening(3);
+  const mind = await page.evaluate(() => { const v = window.game.current.cafe.svc; toTable(); const a = v.seats.map((g) => g.order); until(() => v.table.thought, 5); const b = v.seats.map((g) => g.order), k = b.findIndex((o, i) => o !== a[i]); return { n: b.filter((o, i) => o !== a[i]).length, open: v.seats[k]?.open > 1, pill: (window.game.simulate(0.05, 0.05), v.pill.textContent) }; });
+  assert(mind.n === 1 && mind.open && /rather/.test(mind.pill), JSON.stringify(mind));
+  const late = await page.evaluate(async () => { const { tableKind } = await import('/src/scenes/solo/cafetable.js'); return [6, 7, 8, 30].map((n) => tableKind(n).length).join(); });
+  const three = await evening(12);
+  assert(late === '2,2,2,2' && three.reserve === 9, `${late} ${JSON.stringify(three)}`);
+});
+
+await test('little food: no last table, and the card says how much to bring; an old save without lanterns is fine', async () => {
+  await evening(0, 1);
+  const r = await page.evaluate(() => { const I = window.game.current, C = I.cafe, v = C.svc, S = I.save; delete S.cafe.lamps; C.hangLamps(); const out = { reserve: v.reserve }; v.max = 1; until(() => v.seats.some((g) => g?.state === 'wait')); const k = v.seats.findIndex((g) => g); v.sel = k; v.dish = C.dishesInStock().indexOf(v.seats[k].order); C.serve(); out.done = until(() => v.done); out.text = document.querySelector('.isl-letter')?.textContent; C.finish(); return out; });
+  assert(r.reserve === 0 && r.done && /at least 5/.test(r.text), JSON.stringify(r));
 });
 
 await test('the fishing tournament: Grumbleton is quicker after your wins, and the last 45 seconds count double for both', async () => {

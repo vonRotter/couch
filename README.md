@@ -1236,6 +1236,11 @@ night match yours and crops grow while you are away.
   shrimp and squid (no lobster). It gets **busier with every evening** you serve (6 to 14 guests, closer together and less
   patient): a **gull** lands on the counter and takes a dish unless you choose its place and shoo it, some visitors only
   say what should be in the dish, and right dishes in a row make the tips grow (a wrong one starts the row again).
+  An evening is **won or lost** (`cafetable.js`): a wrong dish, a guest who gives up or a plate gone cold is a complaint, and
+  the third closes the café (what you earned is yours). With 5 dishes or more it ends with the **last table**: three friends who
+  say what they want once, all together, and then the bubbles close. By evening they also change seats (the dish goes with the
+  guest), eat together (all three plates before the first gets cold), or one thinks again; from the seventh evening two of these at
+  once. One to three courses, by the food you brought. A happy last table leaves a bonus and hangs a paper lantern outside for good.
 - **Animals:** Aunt Hazel's barn quest (15 wood and 10 stone) brings two chickens; Rosa then sells
   more chickens, a goat and a cow. Zap tall grass for hay and put it in the trough; each real day an
   animal with hay lays an egg or can be milked (no hay just skips the day, nothing gets sick). Pet each

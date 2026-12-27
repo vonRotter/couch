@@ -103,7 +103,7 @@ covered. Verdicts: **good** (one thing at a time already), **mixed** (a good sta
   together. *Suggestion:* a first dive in the shallows with only kelp to pick, chests from the second
   dive on.
 - **The café.** One card explains cooking and serving. *Suggestion:* the first evening only one guest, with
-  the dish already cooked, so serving is learned before cooking.
+  the dish already cooked, so serving is learned before cooking. The last table's rules come one per evening, told as it sits down.
 - **Sky Hop.** Level 1 (Sunny Meadow) meets jump-through clouds in the first chunk, then a spring, a grumble and
   two pits in the second, a moving platform in the third; the double jump is never asked for alone.
   *Suggestion:* reorder level 1's chunks: flat ground with one-tile gaps (jump), a wall that needs the double

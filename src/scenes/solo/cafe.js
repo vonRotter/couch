@@ -13,6 +13,7 @@ import { npcState, makeNpcModel } from './npcs.js';
 import { Gull } from './gulls.js';
 import { timingScale } from '../../core/assist.js';
 import './stringssea.js';
+import { CafeTable, COMPLAINTS, FOOD_NEED } from './cafetable.js';
 
 // The Driftwood Café on the beach: fix it (wood + coins), cook dishes at the stove from the recipe book,
 // and open for guests (a Dave the Diver style service: guests order what you cooked, you pick the guest
@@ -20,7 +21,8 @@ import './stringssea.js';
 // The more evenings you have served, the busier it gets: more guests, closer together and less patient; from the
 // second evening a gull is after the food (choose the place where it lands and shoo it), from the third some
 // visitors only say what should be in the dish. Right dishes in a row make the tips grow; a wrong one, or a guest
-// who gives up, starts the row again.
+// who gives up, starts the row again and is a complaint: the third one closes the café. An evening with food enough ends
+// with the last table, three friends at once (cafetable.js): make it happy and the evening is won.
 
 const WOOD_NEED = 10, COIN_NEED = 100;
 const SEATS = [-11.4, -10, -8.6].map((x) => ({ x, z: CAFE.z + 2.55 }));
@@ -48,6 +50,10 @@ const CSS = `
 .label.isl-order.sel { border-color: #ffd84a; box-shadow: 0 0 0 4px #ffd84a; }
 .label.isl-order.low .pat i { background: #ff5d73; }
 .label.isl-order .say { white-space: nowrap; }
+.label.isl-order .ask { width: clamp(42px, 4vw, 60px); height: clamp(42px, 4vw, 60px); margin: 0 auto; font-size: clamp(30px, 3vw, 46px); line-height: 1.25; color: #9a8fb5; }
+.label.isl-order.party { border-color: #ff9f1c; }
+.label.isl-order .pat.cold i { background: #4cc9f0; }
+.isl-cafepill .bad { color: #d9364f; }
 .isl-cook-ing { display: inline-flex; align-items: center; gap: 2px; margin-right: 8px; font-size: .85em; }
 .isl-cook-ing svg, .isl-cook-ing img { width: 1.5em; height: 1.5em; }
 .isl-cook-ing.no { color: #d9364f; }
@@ -84,6 +90,9 @@ export class Cafe {
     map.longObs(MENU.x, MENU.z, 0.2, 0.42, 0.16); // (along the board: a circle stopped you in the air in front of it)
     map.obstacles[map.obstacles.length - 1].cafe = true;
     map.circObs(STOVE.x, STOVE.z, 0.7, { cafe: true });
+    this.at = CAFE;
+    this.enter = ENTER;
+    for (const s of [-1, 1]) map.circObs(CAFE.x + s * 3.9, CAFE.z + 4.9, 0.14, { cafe: true }); // the lanterns' poles
     this.svc = null;
     this.refresh();
   }
@@ -95,6 +104,7 @@ export class Cafe {
     this.boards.visible = !this.repaired;
     this.open.visible = this.repaired;
     this.menuBoard.visible = this.repaired;
+    this.hangLamps();
   }
 
   // ---------- today's specials ----------
@@ -282,7 +292,7 @@ export class Cafe {
     pill.className = 'isl-cafepill';
     host.hud.root.appendChild(pill);
     if (nights && nights % 4 === 0 && nights <= 16) host.game.ui.toast(t('cs.busy', { n: max }), 2600);
-    this.svc = { nights, k, max, patience: (PATIENCE - 9 * k) * timingScale(host.player?.p), pill, row: 0, best: 0, gull: null, gullIn: nights ? 9 + Math.random() * 8 : 1e9, seats: [null, null, null], sel: 1, dish: 0, spawnT: 0.6, guests: 0, served: 0, coins: 0, tips: 0, done: false, t: 0, sumT: 0 };
+    this.svc = { nights, k, max, patience: (PATIENCE - 9 * k) * timingScale(host.player?.p), pill, row: 0, best: 0, bad: 0, end: null, table: null, reserve: this.tableReserve(), gull: null, gullIn: nights ? 9 + Math.random() * 8 : 1e9, seats: [null, null, null], sel: 1, dish: 0, spawnT: 0.6, guests: 0, served: 0, coins: 0, tips: 0, done: false, t: 0, sumT: 0 };
     host.game.audio.play('join');
     host.game.audio.playMusic('party');
   }
@@ -295,6 +305,7 @@ export class Cafe {
     const host = this.host, sv = this.svc;
     const free = sv.seats.findIndex((g) => !g);
     if (free < 0 || sv.guests >= sv.max || sv.closing) return false;
+    if (sv.table || this.spareFood() <= sv.reserve) return false; // (the rest is for the last table)
     const avail = this.dishesInStock().filter((id) => count(this.save, id) - this.pendingCount(id) > 0);
     if (!avail.length) return false;
     // a friend (awake, not already here) or a visitor
@@ -336,14 +347,12 @@ export class Cafe {
     const g = sv.seats[sv.sel];
     const stock = this.dishesInStock();
     const dish = stock[sv.dish];
-    if (!g || g.state !== 'wait' || !dish) { host.game.audio.play('bump'); return; }
+    if (!g || g.state !== 'wait' || !dish || (g.party && sv.table.phase !== 'serve')) { host.game.audio.play('bump'); return; }
     if (dish !== g.order) {
       g.pat = Math.max(1, g.pat - 6);
-      sv.row = 0;
-      g.say = t('isl.serve.wrong');
-      g.sayT = 2;
-      speak(g.say, g.who ? `isl.${g.who}` : 'isl.visitor');
+      if (g.party) { sv.table.pat = Math.max(1, sv.table.pat - 3); g.open = 2.6 * sv.table.ease; } // (they say it once more)
       host.game.audio.play('bump');
+      this.complain(g, 'isl.serve.wrong');
       return;
     }
     take(S, dish, 1);
@@ -368,6 +377,7 @@ export class Cafe {
     host.scene.add(dishModel);
     g.plate = dishModel;
     if (g.who) host.addPts(g.who, g.regular ? 6 : 4);
+    if (g.party) { g.eatT = 1e9; this.tableServed(); }
     host.confetti.burst(new THREE.Vector3(g.x, 2.2, g.z), 0, { count: 22, speed: 4, up: 4, life: 1, gravity: -8, colors: [0xffd23f, 0xffe47a, 0x3ddc97] });
     host.game.audio.play('coin');
     sv.dish = Math.min(sv.dish, Math.max(0, this.dishesInStock().length - 1));
@@ -383,7 +393,7 @@ export class Cafe {
     const host = this.host, sv = this.svc;
     if (!sv.gull) {
       // it only comes when there is something nobody has ordered
-      if ((sv.gullIn -= dt) > 0 || sv.closing) return;
+      if (sv.table || (sv.gullIn -= dt) > 0 || sv.closing) return;
       const spare = this.dishesInStock().filter((id) => count(this.save, id) - this.pendingCount(id) > 0);
       if (!spare.length) { sv.gullIn = 4; return; }
       const seat = Math.floor(Math.random() * 3), at = new THREE.Vector3(SEATS[seat].x + 0.35, 0.95, CAFE.z + 3.4);
@@ -471,6 +481,7 @@ export class Cafe {
   updateService(inp, dt) {
     const host = this.host, sv = this.svc;
     sv.t += dt;
+    this.updateLamps(dt);
     if (sv.done) {
       sv.sumT += dt;
       if (sv.sumT > 0.4 && (inp.aPressed || inp.bPressed)) this.finish();
@@ -480,17 +491,21 @@ export class Cafe {
     if (inp.stepX) { sv.sel = THREE.MathUtils.clamp(sv.sel + inp.stepX, 0, 2); host.game.audio.play('select'); }
     if (inp.stepY && stock.length) { sv.dish = (sv.dish - inp.stepY + stock.length) % stock.length; host.game.audio.play('select'); }
     if (inp.aPressed && sv.t > 0.3) this.serve();
-    if (inp.bPressed && sv.t > 0.3) { sv.closing = true; for (const g of sv.seats) if (g && g.state !== 'eat') g.state = 'out'; }
+    if (inp.bPressed && sv.t > 0.3) { if (sv.table) this.closeUp('shut'); sv.closing = true; for (const g of sv.seats) if (g && g.state !== 'eat') g.state = 'out'; }
     // guests arrive every few seconds
     sv.spawnT -= dt;
     if (sv.spawnT <= 0) { sv.spawnT = (3 + Math.random() * 3) * (1 - 0.45 * sv.k); this.spawnGuest(); }
+    if (sv.table && sv.table.phase !== 'over') this.updateTable(dt);
     this.updateGull(dt);
-    const pill = `${t('cs.pill', { n: sv.guests, m: sv.max })}${sv.row > 2 ? ` · 😋 ${t('cs.streak', { n: sv.row, x: this.rowTips() })}` : ''}`;
-    if (sv.pill.textContent !== pill) sv.pill.textContent = pill;
+    const left = Math.max(0, COMPLAINTS - sv.bad), hearts = `<span class="bad">${'❤'.repeat(left)}</span><span style="opacity:.25">${'❤'.repeat(COMPLAINTS - left)}</span>`;
+    const pill = `${hearts} · ${esc(sv.table ? this.tablePill() : t('cs.pill', { n: sv.guests, m: sv.max }))}${sv.row > 2 && !sv.table ? ` · 😋 ${esc(t('cs.streak', { n: sv.row, x: this.rowTips() }))}` : ''}`;
+    if (sv.pillHtml !== pill) { sv.pillHtml = pill; sv.pill.innerHTML = pill; }
     for (const g of sv.seats) if (g) this.updateGuest(g, dt);
     const empty = sv.seats.every((g) => !g);
-    const noMore = sv.guests >= sv.max || sv.closing || !this.dishesInStock().some((id) => count(this.save, id) - this.pendingCount(id) > 0);
-    if (empty && noMore && sv.t > 1) this.summary();
+    const noMore = sv.guests >= sv.max || sv.closing || this.spareFood() <= sv.reserve || !this.dishesInStock().some((id) => count(this.save, id) - this.pendingCount(id) > 0);
+    if (empty && noMore && sv.t > 1) {
+      if (sv.reserve && !sv.closing && !sv.table && this.spareFood() >= 3) { if (!sv.gull) this.startTable(); } else this.summary();
+    }
     // the tray: dishes you have, on the hotbar
     host.hud.setHotbar(stock.map((id) => ({ id, n: count(this.save, id), kind: 'dish', name: cap(t(`isl.i.${id}`)) })), sv.dish, false);
   }
@@ -510,9 +525,10 @@ export class Cafe {
       moving = 0.6;
     } else if (g.state === 'in') { g.state = 'wait'; g.model.face(0, 1); }
     else if (g.state === 'out') { this.removeGuest(g); return; }
-    if (g.state === 'wait') {
+    g.open = Math.max(0, (g.open || 0) - dt);
+    if (g.state === 'wait' && !g.party) {
       g.pat -= dt;
-      if (g.pat <= 0) { sv.row = 0; g.state = 'out'; g.say = t('isl.serve.left'); g.sayT = 1.5; host.game.audio.play('leave'); }
+      if (g.pat <= 0) { g.state = 'out'; host.game.audio.play('leave'); this.complain(g, 'isl.serve.left'); }
     }
     if (g.state === 'eat') {
       g.eatT -= dt;
@@ -526,15 +542,24 @@ export class Cafe {
     // the order bubble
     let html;
     if (g.sayT > 0) html = `<div class="say">${esc(g.say)}</div>`;
+    else if (g.party && g.state === 'wait' && g.order && !g.served) html = this.partyBubble(g);
+    else if (g.party) html = '';
     else if (g.state === 'wait') html = `${this.isSpecial(g.order) ? '<div class="say">★</div>' : ''}${g.clue ? this.clue(g.order) : `<img src="${host.picture(g.order)}" alt="">`}<div class="pat"><i style="width:${Math.round((g.pat / g.full) * 100)}%"></i></div>`;
     else html = '';
     if (!html) g.tag.style.display = 'none';
     else {
       if (g.tag.innerHTML !== html) g.tag.innerHTML = html;
       g.tag.classList.toggle('sel', g.seat === sv.sel && g.state === 'wait');
-      g.tag.classList.toggle('low', g.pat < g.full * 0.3);
+      g.tag.classList.toggle('low', g.party ? sv.table.pat < sv.table.full * 0.3 && !sv.table.cold : g.pat < g.full * 0.3);
+      g.tag.classList.toggle('party', !!g.party);
       host.game.ui.place(g.tag, new THREE.Vector3(g.x, 2.6, g.z), host.camera);
     }
+  }
+
+  /** The last table's bubbles: what they want while they say it, then a question mark; the time they share, or how fast it cools. */
+  partyBubble(g) {
+    const T = this.svc.table, cold = T.cold > 0, k = T.phase === 'serve' ? (cold ? T.cold / T.coldFull : T.pat / T.full) : 1;
+    return `${g.open > 0 ? `<img src="${this.host.picture(g.order)}" alt="">` : '<div class="ask">?</div>'}<div class="pat ${cold ? 'cold' : ''}"><i style="width:${Math.round(k * 100)}%"></i></div>`;
   }
 
   /** An order told by what is in it. */
@@ -559,14 +584,18 @@ export class Cafe {
     this.dropGull();
     sv.pill.remove();
     const line = sv.served ? t('isl.serve.summary', { n: sv.served, c: sv.coins, t: sv.tips }) : t('isl.serve.none');
-    host.hud.setPanel(`<h2>${esc(t('isl.serve.done'))}</h2><div class="isl-letter">${esc(line)}${sv.best > 2 ? `<br>😋 ${esc(t('cs.best', { n: sv.best }))}` : ''}</div><div class="isl-foot">${esc(tFor(host.player?.p, 'isl.ok'))}</div>`);
-    host.game.audio.play(sv.served ? 'fanfare' : 'leave');
+    // won: the last table went home happy. Lost: three complaints, or that table left hungry. Else it was a short evening
+    const won = sv.end === 'won', lost = sv.end === 'lost' || sv.end === 'hungry';
+    const how = won ? t('ct.wonLine', { n: sv.bonus }) : lost ? t(sv.end === 'lost' ? 'ct.lostLine' : 'ct.lostHungry') : !sv.closing && !sv.table ? t('ct.short', { n: FOOD_NEED }) : '';
+    host.hud.setPanel(`<h2>${won ? '🏮 ' : ''}${esc(t(won ? 'ct.won' : lost ? 'ct.lost' : 'isl.serve.done'))}</h2><div class="isl-letter">${how ? `${esc(how)}<br>` : ''}${esc(line)}${sv.best > 2 ? `<br>😋 ${esc(t('cs.best', { n: sv.best }))}` : ''}</div><div class="isl-foot">${esc(tFor(host.player?.p, 'isl.ok'))}</div>`);
+    host.game.audio.play(won ? 'fanfare' : lost || !sv.served ? 'leave' : 'coin');
   }
 
   finish() {
     const host = this.host;
     for (const g of this.svc.seats) if (g) this.removeGuest(g);
     this.save.cafe.nights++;
+    if (this.lampNew) this.hangLamps();
     this.svc = null;
     host.hud.setPanel(null);
     host.mode = 'walk';
@@ -583,3 +612,5 @@ export class Cafe {
 }
 
 export const CAFE_SPOTS = { SEATS, SERVE_SPOT, STOVE };
+
+Object.assign(Cafe.prototype, CafeTable);
