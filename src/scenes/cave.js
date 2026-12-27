@@ -10,6 +10,7 @@ import { esc } from '../core/ui.js';
 import { makeGrumble } from '../core/critters.js';
 import { blinkOn, invulnBlink, shakeScale } from '../core/assist.js';
 import { StepTeacher } from '../core/tutorial.js';
+import { CaveLamp, LIGHTS, CAMP_PURSE } from './cavelamp.js';
 import { CaveMore, gearIcons, campLevel, escapeLevel, hideTreasure } from './cavemore.js';
 
 addStrings({
@@ -25,7 +26,6 @@ addStrings({
     'cave.step.bomb': '[C]: a pop bomb breaks dirt (this one is free)',
     'cave.step.hearts': '3 hearts each: spikes, goo, critters and long falls cost one. Hop on critters!',
     'cave.ghost': '{name} is a ghost until the next cave!',
-    'cave.allGhosts': 'Everyone is a ghost!',
     'cave.revive': 'The ghosts are back with full hearts!',
     'cave.heart': '{name}: +1 heart',
     'cave.crateHeart': '{name}: +2 ropes, +2 bombs, +1 heart',
@@ -41,7 +41,6 @@ addStrings({
     'cave.crate': '{name}: +2 ropes, +2 bombs',
     'cave.noRopes': 'No ropes left', 'cave.noBombs': 'No bombs left',
     'cave.hint': 'Follow the sparkles: they show a safe way to the exit!',
-    'cave.rescue': 'The cave fairies carry everyone to the exit!',
     'cave.done': 'Cave explorers!',
     'cave.sub': 'Team gems: {gems} · Depth reached: {depth} of {total} · Puppies rescued: {pups}',
     'cave.gems': '{n} gems',
@@ -59,7 +58,6 @@ addStrings({
     'cave.step.bomb': '[C]: en poppbombe knuser jord (denne er gratis)',
     'cave.step.hearts': '3 hjerter hver: pigger, slim, kryp og lange fall koster ett. Hopp på krypene!',
     'cave.ghost': '{name} er et spøkelse til neste grotte!',
-    'cave.allGhosts': 'Alle er spøkelser!',
     'cave.revive': 'Spøkelsene er tilbake med fulle hjerter!',
     'cave.heart': '{name}: +1 hjerte',
     'cave.crateHeart': '{name}: +2 tau, +2 bomber, +1 hjerte',
@@ -75,7 +73,6 @@ addStrings({
     'cave.crate': '{name}: +2 tau, +2 bomber',
     'cave.noRopes': 'Tomt for tau', 'cave.noBombs': 'Tomt for bomber',
     'cave.hint': 'Følg glitteret: det viser en trygg vei til utgangen!',
-    'cave.rescue': 'Grottefeene bærer alle til utgangen!',
     'cave.done': 'Grotteforskere!',
     'cave.sub': 'Lagets edelsteiner: {gems} · Dybde nådd: {depth} av {total} · Valper reddet: {pups}',
     'cave.gems': '{n} edelsteiner',
@@ -884,8 +881,12 @@ export class CaveScene extends MiniGame {
   constructor(game, opts = {}) {
     super(game, opts);
     this.seed = opts.seed ?? Math.floor(Math.random() * 1e9);
-    this.depth = 0;
-    this.depthsDone = 0;
+    // (from: a lost run goes on from the place where it ended, cavelamp.js)
+    this.startDepth = Math.max(0, Math.min(DEPTHS.length, opts.from || 0));
+    const up = this.startDepth === DEPTHS.length;
+    this.depth = up ? DEPTHS.length - 1 : this.startDepth;
+    this.depthsDone = this.startDepth;
+    this.lights = LIGHTS;
     this.teamGems = 0;
     this.puppiesSaved = 0;
     this.restarts = 0; // all-ghost restarts (each one rolls a fresh layout)
@@ -902,7 +903,8 @@ export class CaveScene extends MiniGame {
     this.stalls = [];
     this.setupLight(lights);
     this.ents = this.players.map((p, i) => this.makeExplorer(p, i));
-    this.buildDepth(0);
+    for (const e of this.ents) if (this.startDepth) e.purse = CAMP_PURSE;
+    this.buildDepth(this.depth, up ? 'escape' : this.startDepth ? 'camp' : 'cave');
     this.updateCamera(1, true);
     game.audio.playMusic('platformer');
     this.begin();
@@ -932,7 +934,9 @@ export class CaveScene extends MiniGame {
         },
       });
     }
-    this.intro(t('game.cave'), t(this.teach?.active ? 'cave.introStep' : 'cave.intro'));
+    if (this.kind === 'escape') this.intro(t('cave.escape'), t('cave.escapeSub'));
+    else if (this.startDepth) this.intro(t('cave.camp'), t('cave.lent', { n: CAMP_PURSE }));
+    else this.intro(t('game.cave'), t(this.teach?.active ? 'cave.introStep' : 'cave.intro'));
   }
 
   /** The pause menu's "Skip the tutorial" (main.js) shows while this is true. */
@@ -940,14 +944,14 @@ export class CaveScene extends MiniGame {
   skipTutorial() { this.teach?.skip(); }
 
   retryOptions() {
-    return { key: this.key };
+    return { key: this.key, ...(this.startDepth ? { from: this.startDepth } : {}) };
   }
 
   dispose() { this.clearTags(); super.dispose?.(); }
   makePuppy() { return makePuppy(); }
 
   onStart() {
-    if (this.teach?.active) return; // (the tutorial's last step says it)
+    if (this.teach?.active || this.startDepth) return; // (the tutorial's last step says it)
     this.later(0.6, () => { if (this.state === 'play') this.game.ui.toast(t('cave.tip'), 4200); });
   }
 
@@ -1115,7 +1119,7 @@ export class CaveScene extends MiniGame {
     this.exitTimer = null;
     this.depthTime = 0;
     this.cleared = false;
-    this.rescueOn = false;
+    this.rescueOn = this.lowTold = false;
     this.camX = sx;
     this.camY = sy;
   }
@@ -1587,7 +1591,7 @@ export class CaveScene extends MiniGame {
         const soft = b.ground?.spring || feet === TL.MUD || feet === TL.HONEY || this.tileAtXY(b.x, b.y + 0.2) === TL.HONEY || this.tileAtXY(b.x, b.y + 0.2) === TL.MUD;
         if (drop > DIZZY_FALL && !soft) {
           // Long falls make you dizzy; really long ones (no rope!) also cost a heart.
-          if (drop > HURT_FALL) this.hurt(e, 0, 3, 0);
+          if (drop > HURT_FALL) this.hurtBy(e, 'fall', 0, 3, 0);
           e.dizzy = e.state === 'play' ? 1.3 : 0;
           e.ch.squash(0.55);
           b.vx = 0;
@@ -1986,7 +1990,7 @@ export class CaveScene extends MiniGame {
             this.meltSnowball(sb);
             break;
           }
-          this.hurt(e, sb.dir, 7, 7);
+          this.hurtBy(e, 'ball', sb.dir, 7, 7);
         }
       }
       sb.mesh.position.set(b.x, b.y + 0.42, 0);
@@ -2137,11 +2141,11 @@ export class CaveScene extends MiniGame {
       const tf = this.tile(c, rf);
       if ((tf === TL.SPIKE || tf === TL.GOO) && b.y - this.bottomOf(rf) < 0.42) {
         if (tf === TL.GOO) this.puffs.burst(new THREE.Vector3(b.x, b.y + 0.2, 0.6), GOO_COLORS[this.depth], { count: 8, size: 0.3 });
-        this.hurt(e, this.escapeDir(c, rf, b), 10.5, 5);
+        this.hurtBy(e, tf === TL.GOO ? 'goo' : 'spike', this.escapeDir(c, rf, b), 10.5, 5);
         return;
       }
       const rh = this.rowAt(b.y + b.h);
-      if (this.tile(c, rh) === TL.CSPIKE && b.y + b.h - this.bottomOf(rh) > 0.55) { this.hurt(e, 0, -4, 0); return; }
+      if (this.tile(c, rh) === TL.CSPIKE && b.y + b.h - this.bottomOf(rh) > 0.55) { this.hurtBy(e, 'spike', 0, -4, 0); return; }
     }
   }
 
@@ -2232,7 +2236,7 @@ export class CaveScene extends MiniGame {
         const tip = st.y - 0.85;
         for (const e of this.ents) {
           const b = e.body;
-          if (e.state === 'play' && Math.abs(b.x - st.x) < 0.5 && tip < b.y + b.h && st.y > b.y) this.hurt(e, b.x >= st.x ? 1 : -1, 6);
+          if (e.state === 'play' && Math.abs(b.x - st.x) < 0.5 && tip < b.y + b.h && st.y > b.y) this.hurtBy(e, 'icicle', b.x >= st.x ? 1 : -1, 6);
         }
         if (SOLID[this.tile(st.c, this.rowAt(tip))] || tip < 0) this.shatterStalactite(st);
       } else if (st.state === 'gone') {
@@ -2271,7 +2275,7 @@ export class CaveScene extends MiniGame {
       onStomp();
       return true;
     }
-    this.hurt(e, b.x >= x ? 1 : -1, 8);
+    this.hurtBy(e, 'critter', b.x >= x ? 1 : -1, 8);
     return true;
   }
 
@@ -2405,7 +2409,7 @@ export class CaveScene extends MiniGame {
       for (const e of this.ents) {
         const b = e.body;
         if (e.state === 'play' && Math.abs(b.x - sh.x) < 0.42 && sh.y > b.y - 0.1 && sh.y < b.y + b.h + 0.1) {
-          this.hurt(e, Math.sign(sh.vx), 7);
+          this.hurtBy(e, 'pea', Math.sign(sh.vx), 7);
           this.popShot(sh);
           break;
         }
@@ -2430,15 +2434,16 @@ export class CaveScene extends MiniGame {
     this.updatePlants(dt);
   }
 
-  /** Everyone is a ghost: same depth again with a new layout and full hearts. */
+  /** Everyone is a ghost: a lamp light goes out (none left: the run is lost), and the same depth again, new layout, full hearts. */
   restartDepth() {
     if (this.restarting || this.cleared) return;
     this.restarting = true;
     this.game.audio.play('dizzy');
+    if (this.lightOut()) return;
     const up = this.kind === 'escape';
     if (!up) for (const e of this.ents) e.purse = Math.floor(e.purse / 2);
-    this.game.ui.banner(t('cave.allGhosts'), t(up ? 'cave.again' : 'cave.lostGems'), 2000);
-    this.later(1.7, () => {
+    this.game.ui.banner(t('cave.lightOut'), `${this.why()} ${t(up ? 'cave.again' : 'cave.lostGems')}`, 2600);
+    this.later(2.3, () => {
       if (this.state === 'results') return;
       this.state = 'between';
       this.game.ui.wipe();
@@ -2529,11 +2534,7 @@ export class CaveScene extends MiniGame {
     }
     if (this.kind !== 'cave') return;
     if (this.depthTime > this.hintTime) this.updateHint(dt);
-    if (!this.rescueOn && this.depthTime > this.rescueTime) {
-      this.rescueOn = true;
-      this.game.ui.toast(t('cave.rescue'), 2200);
-      this.gatherToExit();
-    }
+    this.updateLateness();
   }
 
   /** After a while, sparkles show the way from whoever is ahead to the exit. */
@@ -2627,7 +2628,7 @@ export class CaveScene extends MiniGame {
 
   hudHtml() {
     const where = this.kind === 'camp' ? t('cave.camp') : this.kind === 'escape' ? t('cave.escape') : `${t('cave.depth', { n: this.depth + 1, total: DEPTHS.length })} · ${esc(t(this.theme.name))}`;
-    const parts = [`<div class="pill hud-title">${where}</div>`,
+    const parts = [`<div class="pill hud-title">${where}</div>`, this.lampHtml(),
       `<div class="pill">${t('cave.team')} <b>${this.teamGems}</b></div>`];
     if (this.kind === 'escape' && this.tide?.on) { const l = this.leader(); if (l) parts.push(`<div class="pill"><b>${t('cave.hud.up', { n: Math.max(0, Math.round(this.door.y - l.body.y)) })}</b></div>`); }
     if (this.puppy?.carrier && !this.puppy.saved) parts.push(`<div class="pill">${t('cave.puppyHud', { name: esc(this.puppy.carrier.p.name) })}</div>`);
@@ -2645,16 +2646,12 @@ export class CaveScene extends MiniGame {
 
   end() {
     if (this.state === 'results') return;
-    const ranked = [...this.ents].sort((a, b) => b.gems - a.gems);
+    this.runDone();
     this.finish({
       title: t('cave.done'),
       subtitle: t('cave.sub', { gems: this.teamGems, depth: Math.max(1, this.depthsDone), total: DEPTHS.length, pups: this.puppiesSaved }),
-      rows: ranked.map((e, i) => ({
-        css: e.p.css, name: e.p.name, value: t('cave.gems', { n: e.gems }),
-        detail: t('cave.ropesUsed', { n: e.ropesUsed }) + (e.pups ? ` · ${e.pups === 1 ? t('cave.pup1') : t('cave.pupN', { n: e.pups })}` : '') + (e.ghosts ? ` · ${t('cave.ghosted', { n: e.ghosts })}` : ''),
-        crown: i === 0 && e.gems > 0,
-      })),
-      stars: 3,
+      rows: this.resultRows(),
+      stars: this.startDepth ? 1 : 3, // (all the way in one go is worth more)
     });
   }
 
@@ -2670,6 +2667,7 @@ export class CaveScene extends MiniGame {
     if (this.state !== 'between') this.updatePlayers(dt);
     this.updateCamera(dt);
     this.updatePuppy(dt);
+    if (this.lost && this.state === 'results') { this.updateLost(dt); return; }
     if (this.updateResults(dt)) return;
     if (this.state === 'play') {
       this.updateRopes(dt);
@@ -2691,4 +2689,4 @@ export class CaveScene extends MiniGame {
   }
 }
 
-Object.assign(CaveScene.prototype, CaveMore);
+Object.assign(CaveScene.prototype, CaveMore, CaveLamp);

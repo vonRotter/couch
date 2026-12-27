@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { t, addStrings } from '../core/i18n.js';
 import { COLORS, toon, basic, sharedGeo, faceted } from '../core/palette.js';
 import { seeded } from '../core/world.js';
+import { LIGHTS, OIL_PRICE, makeOil } from './cavelamp.js';
 import { TL, caveQuery, caveSearch, GOO_COLORS, makeHeart } from './cave.js';
 
 // Crystal Caves, what lies around the three caves:
@@ -31,7 +32,7 @@ addStrings({
     'cave.keyFound': '{name} has the key! Somewhere there is a chest.',
     'cave.locked': 'Locked. The key is somewhere in this cave.',
     'cave.chestGems': '{name}: {n} gems!',
-    'cave.lostGems': 'Half the gems you carried are gone. A fresh cave, full hearts.',
+    'cave.lostGems': 'Half your gems are gone.',
     'cave.escape': 'The way up', 'cave.escapeSub': 'Take the Crystal Heart',
     'cave.run': 'Climb!', 'cave.runSub': 'The goo is rising',
     'cave.again': 'The Heart sank back down. Try again!',
@@ -54,7 +55,7 @@ addStrings({
     'cave.keyFound': '{name} har nøkkelen! Et sted finnes det en kiste.',
     'cave.locked': 'Låst. Nøkkelen er et sted i denne grotten.',
     'cave.chestGems': '{name}: {n} edelsteiner!',
-    'cave.lostGems': 'Halvparten av edelsteinene dere bar på, er borte. Ny grotte, fulle hjerter.',
+    'cave.lostGems': 'Halvparten av edelsteinene er borte.',
     'cave.escape': 'Veien opp', 'cave.escapeSub': 'Ta Krystallhjertet',
     'cave.run': 'Klatre!', 'cave.runSub': 'Slimet stiger',
     'cave.again': 'Hjertet sank ned igjen. Prøv på nytt!',
@@ -114,7 +115,7 @@ export function campLevel(seed, depth) {
   const pool = GEAR_IDS.slice();
   lv.stock = [];
   for (let k = 0; k < 3; k++) lv.stock.push(pool.splice(Math.floor(rand() * pool.length), 1)[0]);
-  lv.stock.push('bundle');
+  lv.stock.push('bundle', 'oil');
   lv.entrance = { c: 3, r: 8 };
   lv.exit = { c: 22, r: 8 };
   return lv;
@@ -501,16 +502,16 @@ export const CaveMore = {
   buildCamp() {
     const g = this.levelGroup, floor = this.bottomOf(8);
     this.stalls = this.lv.stock.map((id, k) => {
-      const x = 8.5 + k * 3;
+      const x = 8.3 + k * 2.45;
       const top = put(g, G.cyl('pedTop', 0.62, 0.62, 0.12, 20), toon(0xd9a66b), x, floor + 0.62, -0.55, true);
       top.receiveShadow = true;
       put(g, G.cyl('pedLeg', 0.3, 0.45, 0.58, 12), toon(0x8a5a34), x, floor + 0.29, -0.55, true);
-      const model = makeGearModel(id);
+      const model = id === 'oil' ? makeOil() : makeGearModel(id);
       model.position.set(x, floor + 1.15, -0.5);
       model.scale.setScalar(1.25);
       g.add(model);
-      this.addGlow(x, floor + 1.15, GEAR[id]?.color ?? 0xe8c07a, 2.6, 0.4, -0.9);
-      const price = GEAR[id]?.price ?? BUNDLE_PRICE;
+      this.addGlow(x, floor + 1.15, GEAR[id]?.color ?? (id === 'oil' ? 0xffc46b : 0xe8c07a), 2.6, 0.4, -0.9);
+      const price = id === 'oil' ? OIL_PRICE : GEAR[id]?.price ?? BUNDLE_PRICE;
       const tag = this.game.ui.label('label cave-tag');
       tag.innerHTML = `${this.gearLabel(id)}<small>${price} \u25C6</small>`;
       return { id, x, y: floor, price, model, tag, t: k };
@@ -565,8 +566,8 @@ export const CaveMore = {
     }
     const tip = this.stallTip;
     if (near) {
-      const { s, e } = near, own = e.gear.has(s.id), short = s.price - e.purse;
-      const html = `${t(`cave.gear.${s.id}.d`)}<br><b>${own ? t('cave.owned') : short > 0 ? t('cave.tooDear', { n: short }) : t('cave.buy')}</b>`;
+      const { s, e } = near, full = s.id === 'oil' && this.lights >= LIGHTS, own = full || e.gear.has(s.id), short = s.price - e.purse;
+      const html = `${t(`cave.gear.${s.id}.d`)}<br><b>${full ? t('cave.lampFull') : own ? t('cave.owned') : short > 0 ? t('cave.tooDear', { n: short }) : t('cave.buy')}</b>`;
       if (tip.dataset.html !== html) { tip.dataset.html = html; tip.innerHTML = this.game.ui.keys ? this.game.ui.keys(html) : html; }
       this.game.ui.place(tip, new THREE.Vector3(s.x, s.y + 3, -0.5), this.camera);
     } else tip.style.display = 'none';
@@ -584,6 +585,7 @@ export const CaveMore = {
   },
 
   buy(e, s) {
+    if (s.id === 'oil') return this.buyLight(e);
     if (e.gear.has(s.id) || e.purse < s.price) { this.game.audio.play('bump'); e.ch.squash(0.8); return false; }
     e.purse -= s.price;
     this.giveGear(e, s.id);
@@ -731,7 +733,7 @@ export const CaveMore = {
     if (Math.random() < dt * 8) this.puffs.burst(new THREE.Vector3(1.5 + Math.random() * (this.lv.W - 3), td.y + 0.3, 0.9), 0xffc46b, { count: 2, size: 0.18, speed: 2 });
     for (const e of this.ents) {
       if (e.state !== 'play' || e.body.y > td.y - 0.05) continue;
-      if (e.invuln > 0) { e.climbing = false; e.body.vy = Math.max(e.body.vy, 17); } else this.hurt(e, 0, 18.5, 0, true);
+      if (e.invuln > 0) { e.climbing = false; e.body.vy = Math.max(e.body.vy, 17); } else this.hurtBy(e, 'tide', 0, 18.5, 0, true);
       this.puffs.burst(new THREE.Vector3(e.body.x, td.y + 0.2, 0.6), 0xffa14a, { count: 8, size: 0.3 });
     }
     this.updateDebris(dt, lead);
@@ -764,7 +766,7 @@ export const CaveMore = {
       d.mesh.rotation.x += dt * 3;
       for (const e of this.ents) {
         if (e.state !== 'play' || e.invuln > 0) continue;
-        if (Math.abs(e.body.x - d.x) < 0.62 && d.y > e.body.y - 0.2 && d.y < e.body.y + 1.15) { this.hurt(e, e.body.x >= d.x ? 1 : -1, 6, 4); d.dead = true; }
+        if (Math.abs(e.body.x - d.x) < 0.62 && d.y > e.body.y - 0.2 && d.y < e.body.y + 1.15) { this.hurtBy(e, 'rock', e.body.x >= d.x ? 1 : -1, 6, 4); d.dead = true; }
       }
       if (!this.passable(Math.floor(d.x), this.rowAt(d.y - 0.35)) || d.y < this.tide.y) d.dead = true;
       if (d.dead) { this.levelGroup.remove(d.mesh); this.puffs.burst(new THREE.Vector3(d.x, d.y, 0.6), 0xb79ad8, { count: 8, size: 0.3 }); }
