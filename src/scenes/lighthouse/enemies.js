@@ -11,7 +11,8 @@ import { box, cyl, sph, cone, mesh } from './models.js';
 //             (and gets dizzy: free hits)
 //   spitter   turns to you, puffs up, spits a pebble straight ahead (your sword knocks pebbles away)
 //   bat       sleeps until you come close, then flutters at you for a while
-//   shellback carries a shell shield in front: hit it from the side or the back (the rope stuns it)
+//   shellback carries a shell shield in front: hit it from the side or the back (the rope stuns it);
+//             it stops and rocks for a moment before it turns to you
 // Bosses: bigblob (splits in two, twice), moth (only lands on lit torches: hit it there), bigshell
 // (charges, gets stuck in the wall, hit its back), crab king (claws slam where their shadow is;
 // then it hides in its shell: rope its face out and hit it).
@@ -214,7 +215,7 @@ class Blob extends Enemy {
           this.eng.sfx('slam');
           this.eng.shake(0.2);
           this.eng.puffAt(this.x, this.z, 0x9ff0c8, 10);
-          if (this.toHero().d < 1.6) this.eng.hurtHero(1, this.x, this.z);
+          if (this.toHero().d < 1.6) { this.eng.hitBy = 'bigblob'; this.eng.hurtHero(1, this.x, this.z); }
         }
       }
     }
@@ -228,6 +229,7 @@ class Blob extends Enemy {
       for (const s of [-1, 1]) {
         const b = new Blob(this.eng, this.x + s * 0.5, this.z, this.size - 1);
         b.bossPart = this.bossPart;
+        b.kind = 'blob';
         b.flash = 0.5;
         this.eng.addEnemy(b);
       }
@@ -432,6 +434,8 @@ class Bat extends Enemy {
   }
 }
 
+const SHELL_REST = 0.35;
+
 class Shellback extends Enemy {
   constructor(eng, x, z, big = false) {
     super(eng, x, z);
@@ -472,12 +476,14 @@ class Shellback extends Enemy {
     this.shield.visible = true;
     if (this.state === 'turn') {
       this.st -= dt;
+      const rest = !this.big && this.st < SHELL_REST; // it stops and rocks before it turns: now is the time to get behind it
+      this.body.position.y = rest ? Math.abs(Math.sin(this.t * 18)) * 0.1 : 0;
       if (this.st <= 0) {
         this.face = cardinal(dx, dz);
-        this.st = this.big ? 0.9 : 0.8;
+        this.st = this.big ? 0.9 : 0.8 + SHELL_REST;
         if (this.big) { this.state = 'alert'; this.st = d < 4 ? 0.6 : 0.8; this.eng.sfx('roar'); }
       }
-      if (!this.big) {
+      if (!this.big && !rest) {
         const [vx, vz] = DIR_V[this.face];
         this.move(vx * 1.4 * dt, vz * 1.4 * dt);
       }

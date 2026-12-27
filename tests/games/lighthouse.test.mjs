@@ -127,5 +127,77 @@ await test('losing a trial is not fainting; the third prize sends light out of t
   assert(a === 1 && b === 0, JSON.stringify([a, b]));
   assert(!page.errors.length, page.errors.join('\n'));
 });
+await test("the third trial can be won with only a sword: pots come, turn a beetle over, and come again; they leave with the trial", async () => {
+  await room('h_trial', 8, 5, 'L.save.items = { sword: true }; L.startTrial(2);');
+  await L("L.hurtHero = () => false; window.pots = () => L.room.ents.filter((e) => e.t === 'pot').length; window.foe = (k) => L.room.enemies.find((e) => !e.dead && e.kind === k);");
+  const { TRIALS } = await page.evaluate(async () => ({ TRIALS: (await import('/src/scenes/lighthouse/more.js')).TRIALS }));
+  assert(TRIALS[2].flat().includes('beetle') && !TRIALS[0].flat().some((k) => ['beetle', 'wisp'].includes(k)), 'the waves');
+  await sim(page, 1.4);
+  assert(await page.evaluate(() => window.pots()) === 4, 'no pots');
+  for (let i = 0; i < 70 && !(await page.evaluate(() => !!window.foe('beetle'))); i++) { await L("for (const e of L.room.enemies) if (!e.dead) e.die();"); await sim(page, 0.1); } // (on to the beetle's wave)
+  // the sword alone does nothing
+  const clang = await L("const b = window.foe('beetle'); L.room.enemies = [b]; b.think = function () { if (this.state === 'flipped') this.constructor.prototype.think.call(this, 1 / 60); }; return [b.hurt(2, b.x, b.z + 1, 'sword'), b.hp]");
+  assert(clang[0] === 'clang' && clang[1] === 2, clang.join());
+  // a pot from the wall, lifted and thrown with real keys
+  await L("const p = L.room.ents.find((e) => e.t === 'pot' && e.r === 3), b = window.foe('beetle'); L.hero.x = p.x; L.hero.z = p.z + 1; L.hero.face = 'n'; L.hero.kb = null; L.hero.mode = 'walk'; b.kb.t = 0; b.x = p.x + 2.4; b.z = p.z + 1;");
+  await press('KeyE'); await sim(page, 0.6);
+  assert(await L("return L.hero.carry?.kind") === 'pot', 'not lifted');
+  await L("L.hero.face = 'e';"); await press('KeyE'); await sim(page, 0.4);
+  assert(await L("return window.foe('beetle').state") === 'flipped', 'not turned over');
+  await L("const b = window.foe('beetle'); L.hero.x = b.x - 1; L.hero.z = b.z; L.hero.face = 'e';");
+  await press('Space'); await sim(page, 0.5); await press('Space'); await sim(page, 0.1);
+  assert(await L("return !window.foe('beetle')"), 'the sword did not finish it');
+  // no pots left and a wisp in the ring: new pots, but not while there is one to throw
+  const again = await page.evaluate(async () => {
+    const L = window.game.current.engine, { makeEnemy } = await import('/src/scenes/lighthouse/foes.js');
+    L.trial = { n: 2, wave: 1, t: 1, cleared: 1 }; L.room.enemies = []; L.clearPots();
+    const w = makeEnemy(L, 'wisp', 0, 0); w.kind = 'wisp'; w.think = () => {}; L.addEnemy(w, L.room);
+    const out = [window.pots()]; window.game.simulate(1, 1 / 60); out.push(window.pots()); window.game.simulate(1, 1 / 60); out.push(window.pots());
+    L.endTrial(false); out.push(window.pots()); delete L.hurtHero; return out;
+  });
+  assert(again[0] === 0 && again[1] === 0 && again[2] >= 3 && again[3] === 0, again.join());
+  await press('Space'); await sim(page, 0.3);
+});
+
+await test('losing a trial says in which wave, who it was and how to meet them; every foe has its line', async () => {
+  await sim(page, 0.5); await press('Space'); await sim(page, 0.3);
+  await room('h_trial', 8, 5, 'L.save.shells = 7; L.save.flags.trial = 1; L.startTrial(1);');
+  await L("window.said = null; const say = L.say; L.say = (l) => { window.said = l; return say.call(L, l); };");
+  await sim(page, 2.5);
+  await L("L.trial.wave = 2; L.room.enemies.forEach((e) => { e.dead = true; });");
+  const r = await page.evaluate(async () => {
+    const L = window.game.current.engine, { makeEnemy } = await import('/src/scenes/lighthouse/foes.js'), { TRIALS } = await import('/src/scenes/lighthouse/more.js'), { t } = await import('/src/core/i18n.js');
+    const e = makeEnemy(L, 'shellback', L.hero.x, L.hero.z); e.kind = 'shellback'; e.think = () => {}; L.addEnemy(e, L.room);
+    L.save.hp = 1; L.hero.inv = 0; L.hero.dodge = 0; window.game.simulate(0.1, 1 / 60); delete L.say;
+    return { mode: L.mode, said: window.said, shells: L.save.shells, trial: L.save.flags.trial, on: !!L.trial, none: [...new Set(TRIALS.flat(2)), 'wisp'].filter((k) => t(`lh.ring.why.${k}`).startsWith('lh.')) };
+  });
+  assert(r.mode === 'dialog' && !r.on && r.shells === 7 && r.trial === 1 && !r.none.length, JSON.stringify(r));
+  assert(r.said.length === 2 && r.said[0].vars.n === 3 && r.said[1].key === 'lh.ring.why.shellback', JSON.stringify(r.said));
+  for (let i = 0; i < 3; i++) { await press('Space'); await sim(page, 0.4); }
+});
+
+await test('a cleared wave gives one heart back from the second trial on, and all before the last of the third; none in the first', async () => {
+  const after = async (n, wave) => { await room('h_trial', 8, 5, `L.startTrial(${n}); L.save.hp = 1; Object.assign(L.trial, { wave: ${wave}, t: 1 });`); await sim(page, 0.2); return L('const hp = L.save.hp; L.trial = null; return hp'); };
+  const got = [await after(0, 0), await after(1, 0), await after(2, 1), await after(2, 3)];
+  assert(got.join() === '1,3,3,6', got.join());
+});
+
+await test('a shellback stops for a moment before it turns to you, so there is time to get behind it', async () => {
+  await room('h_trial', 8, 5);
+  const r = await page.evaluate(async () => {
+    const L = window.game.current.engine, { makeEnemy } = await import('/src/scenes/lighthouse/foes.js');
+    L.hurtHero = () => false;
+    const e = makeEnemy(L, 'shellback', -4, 0); L.addEnemy(e, L.room); let still = 0, best = 9, turns = 0, face = e.face;
+    for (let i = 0; i < 600; i++) {
+      L.hero.x = Math.sin(i / 25) * 4; L.hero.z = Math.cos(i / 25) * 2.5; L.save.hp = 6;
+      const x = e.x, z = e.z; window.game.simulate(1 / 60, 1 / 60);
+      still = Math.hypot(e.x - x, e.z - z) < 1e-4 && e.face === face ? still + 1 : still;
+      if (e.face !== face) { best = Math.min(best, still / 60); still = 0; turns++; face = e.face; }
+    }
+    delete L.hurtHero; e.die();
+    return { best, turns };
+  });
+  assert(r.turns >= 4 && r.best >= 0.3, JSON.stringify(r));
+});
 await close(page);
 done();

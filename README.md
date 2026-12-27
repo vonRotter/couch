@@ -173,8 +173,10 @@ sword (hold for a spin), B talk/lift/throw/open, C use the item (hold C for the 
 with "restart room"). Beacon stones save; fainting puts you back at the last beacon stone, hearts full, items kept.
 On the run, with nothing to talk to or lift, B is a roll that slips through any hit; the third quick swing is a lunge (double);
 pebbles met by the sword fly back at whoever spat them. **Runa's Ring** (a cave on North Cove) has three trials of enemy waves,
-then an endless one with a record; losing there costs nothing, and the third trial is won with the Bright Blade (with full hearts,
-every swing sends out a light). Outdoors you see the neighbouring screens and the open sea (`lighthouse/more.js`).
+then an endless one with a record. From the second trial on there are four pots by the walls in every wave: a thrown pot goes past a
+shield, turns a beetle over and pops a wisp, so the sword is all you need to bring; and a cleared wave gives a heart back. Losing
+costs nothing, and Runa says in which wave, who took the last heart and how to meet them. The third trial's prize is the Bright
+Blade (with full hearts, every swing sends out a light). Outdoors you see the neighbouring screens and the open sea (`lighthouse/more.js`).
 Progress is saved per profile (part-1 saves carry over).
 
 **Bean Brigade** (solo island; an Into the Breach-style tactics game, the mech garage on the east hill).

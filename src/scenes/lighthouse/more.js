@@ -35,6 +35,18 @@ addStrings({
     'lh.runa.end': 'You cleared {n} waves! {m} shells for you.', 'lh.runa.record': 'You cleared {n} waves: a new record! {m} shells for you.',
     'lh.runa.lose': 'Oof! Sit down for a moment. Look at what they do just before they strike, and try again!',
     'lh.ring.wave': 'Wave {n} of {m}', 'lh.ring.waveN': 'Wave {n}', 'lh.ring.locked': 'The ring is closed until the trial is over!',
+    'lh.ring.lostAt': 'Oof! That was wave {n}. Sit down for a moment, and listen.',
+    'lh.ring.pots': 'Pots! [B] lifts, [B] throws. No shell can stop one!',
+    'lh.ring.why.blob': 'A blob squashes itself flat, then hops. Swing just as it hops at you!',
+    'lh.ring.why.crab': 'A crab only runs sideways and straight ahead. Step off its line, then hit it!',
+    'lh.ring.why.brute': 'A brute shows a red "!" before it runs. Step aside: it hits the wall and gets dizzy!',
+    'lh.ring.why.bat': 'A bat wakes up when you come close. Stand still, face it and swing!',
+    'lh.ring.why.spitter': 'A spitter puffs up before it spits. Swing at the pebble, and it flies back!',
+    'lh.ring.why.shellback': 'A shellback hides behind its shield. Throw a pot, or roll past and hit its back!',
+    'lh.ring.why.beetle': 'A beetle is too hard for a sword. Throw a pot: it lands on its back. Then hit it!',
+    'lh.ring.why.wisp': 'A sword goes right through a wisp. Throw a pot at it!',
+    'lh.ring.why.gull': 'A gull draws a red line before it dives. Get off the line!',
+    'lh.ring.why.bigblob': 'The big blob lands on the red ring. Get out of the ring, then hit it!',
   },
   no: {
     'lh.place.ring': 'Runas ring', 'lh.who.runa': 'Runa', 'lh.sign.ring': 'Runas ring. For raske føtter og modige hjerter!',
@@ -55,13 +67,26 @@ addStrings({
     'lh.runa.end': 'Du klarte {n} bølger! {m} skjell til deg.', 'lh.runa.record': 'Du klarte {n} bølger: ny rekord! {m} skjell til deg.',
     'lh.runa.lose': 'Uff! Sett deg litt. Se på hva de gjør rett før de slår til, og prøv igjen!',
     'lh.ring.wave': 'Bølge {n} av {m}', 'lh.ring.waveN': 'Bølge {n}', 'lh.ring.locked': 'Ringen er stengt til prøven er over!',
+    'lh.ring.lostAt': 'Uff! Det var bølge {n}. Sett deg litt og hør her.',
+    'lh.ring.pots': 'Krukker! [B] løfter, [B] kaster. Ingen skall stopper dem!',
+    'lh.ring.why.blob': 'En klump gjør seg flat før den hopper. Slå akkurat når den hopper mot deg!',
+    'lh.ring.why.crab': 'En krabbe løper bare rett fram. Gå ut av linja dens, og slå så!',
+    'lh.ring.why.brute': 'En bølle viser et rødt «!» før den løper. Gå til siden: Da treffer den veggen og blir svimmel!',
+    'lh.ring.why.bat': 'En flaggermus våkner når du kommer nær. Stå stille, snu deg mot den og slå!',
+    'lh.ring.why.spitter': 'En spytter blåser seg opp før den spytter. Slå på steinen, så flyr den tilbake!',
+    'lh.ring.why.shellback': 'En skjellrygg gjemmer seg bak skjoldet. Kast en krukke, eller rull forbi og slå den i ryggen!',
+    'lh.ring.why.beetle': 'En bille er for hard for sverdet. Kast en krukke, så havner den på ryggen. Slå da!',
+    'lh.ring.why.wisp': 'Sverdet går rett gjennom en skyggeflamme. Kast en krukke på den!',
+    'lh.ring.why.gull': 'En måke viser en rød linje før den stuper. Gå bort fra linja!',
+    'lh.ring.why.bigblob': 'Den store klumpen lander på den røde ringen. Gå ut av ringen, og slå så!',
   },
 });
 
 export const TRIALS = [
   [['blob', 'blob', 'blob'], ['crab', 'crab', 'blob'], ['brute', 'bat', 'bat']],
   [['spitter', 'spitter', 'crab'], ['bat', 'bat', 'bat', 'blob'], ['shellback', 'spitter', 'blob'], ['brute', 'brute', 'spitter']],
-  [['beetle', 'beetle', 'bat'], ['gull', 'gull', 'spitter'], ['shellback', 'shellback', 'wisp'], ['brute', 'beetle', 'gull', 'bat'], ['bigblob', 'spitter', 'spitter']],
+  // (easiest first: the divers, then the first beetle, then a beetle with company, then the big one, which you meet rested)
+  [['gull', 'gull', 'spitter'], ['beetle', 'bat', 'bat'], ['shellback', 'beetle', 'blob'], ['brute', 'brute', 'beetle'], ['bigblob', 'spitter', 'spitter']],
 ];
 const PRIZE = [40, 50, 60];
 const WORTH = { blob: 1, bat: 1, crab: 1.3, spitter: 1.6, beetle: 1.8, brute: 2, gull: 2, wisp: 2, shellback: 2.4 };
@@ -77,6 +102,10 @@ export function endlessWave(n, rnd = Math.random) {
 }
 
 const SPOTS = [[4, 4], [12, 4], [4, 7], [12, 7], [6, 8], [10, 8]];
+// Pots by the walls, from the second trial on: a thrown pot goes past a shield, turns a beetle over and pops a
+// wisp. The sword cannot do that, and the sword is all you need to be let in, so the ring has to bring them.
+const POTS = [[6, 3], [10, 3], [3, 6], [13, 6]];
+const NEEDS_POT = new Set(['beetle', 'wisp']);
 const ROLL = 0.3;
 
 const seaTex = {};
@@ -319,12 +348,13 @@ export const MoreMixin = {
     const s = this.save;
     s.hp = s.maxHp; // (you start rested)
     this.trial = { n, wave: -1, t: 1, alive: [], cleared: 0, tonic: s.potion };
+    this.hitBy = null;
     this.sfx('horn');
     this.hintOnce(n === 0 ? 'lh.lunge.hint' : 'lh.roll.hint');
   },
 
   updateTrial(dt) {
-    const T = this.trial, room = this.room;
+    const T = this.trial, room = this.room, s = this.save;
     if (room.id !== 'h_trial') { this.trial = null; return; }
     if (T.next) {
       T.t -= dt;
@@ -333,6 +363,7 @@ export const MoreMixin = {
       for (const q of T.next) {
         room.group.remove(q.ring);
         const en = makeEnemy(this, q.kind, q.x, q.z);
+        en.kind = q.kind;
         en.boss = en.bossPart = false; // (just a foe here: no crystal, no boss music)
         this.addEnemy(en, room);
         this.poof(q.x, q.z, 0.3);
@@ -340,8 +371,13 @@ export const MoreMixin = {
       T.next = null;
       return;
     }
-    if (room.enemies.some((en) => !en.dead)) return;
-    if (T.wave >= 0 && !T.pause) { T.pause = true; T.cleared++; T.t = 1.1; this.sfx('secret'); }
+    if (room.enemies.some((en) => !en.dead)) { this.potsWhenNeeded(dt); return; }
+    if (T.wave >= 0 && !T.pause) {
+      T.pause = true; T.cleared++; T.t = 1.1; this.sfx('secret');
+      // (from the second trial on the ring is long, and your hearts are not: every wave you clear gives one back,
+      // and all of them before the big one that ends the third trial)
+      if (T.n >= 1 && s.hp < s.maxHp) { s.hp = T.n === 2 && T.wave === TRIALS[2].length - 2 ? s.maxHp : Math.min(s.maxHp, s.hp + 2); this.sfx('heart'); this.sparkAt(this.hero.x, this.hero.z); }
+    }
     T.t -= dt;
     if (T.t > 0) return;
     T.pause = false;
@@ -361,6 +397,37 @@ export const MoreMixin = {
     });
     T.t = 0.9;
     this.sfx('rumble');
+    if (T.n >= 1) {
+      this.setPots();
+      if (kinds.some((k) => k === 'shellback' || NEEDS_POT.has(k))) this.later(2, () => { if (this.trial) this.hintOnce('lh.ring.pots'); }); // (after the wave's title)
+    }
+  },
+
+  /** Fill the empty places by the walls with pots (never on top of anybody). */
+  setPots() {
+    const room = this.room, clear = (o, x, z) => Math.hypot(o.x - x, o.z - z) > 1.05;
+    for (const [c, r] of POTS) {
+      const x = tileX(c), z = tileZ(r);
+      if (this.entAt(room, c, r) || !clear(this.hero, x, z) || room.enemies.some((en) => !en.dead && !clear(en, x, z))) continue;
+      this.addEntity(room, { t: 'pot', c, r, ring: true });
+      this.poof(x, z, 0.2);
+    }
+  },
+
+  /** All pots gone, and somebody is left that no sword can beat: new ones, after a moment. */
+  potsWhenNeeded(dt) {
+    const T = this.trial, room = this.room;
+    const need = room.enemies.some((en) => !en.dead && NEEDS_POT.has(en.kind) && en.state !== 'flipped');
+    if (!need || this.hero.carry || room.thrown.length || room.ents.some((e) => e.t === 'pot')) { T.potT = 1.5; return; }
+    T.potT = (T.potT ?? 1.5) - dt;
+    if (T.potT <= 0) { this.setPots(); this.sfx('pop'); }
+  },
+
+  clearPots() {
+    const room = this.room;
+    if (this.hero.carry?.kind === 'pot') this.dropCarry(true);
+    for (const e of room.ents.filter((q) => q.ring)) { room.occ.delete(`${e.c},${e.r}`); e.mesh.parent?.remove(e.mesh); this.poof(e.x, e.z, 0.2); }
+    room.ents = room.ents.filter((q) => !q.ring);
   },
 
   endTrial(won) {
@@ -369,6 +436,7 @@ export const MoreMixin = {
     for (const q of T.next || []) room.group.remove(q.ring);
     for (const en of room.enemies) if (!en.dead) { en.dead = true; this.poof(en.x, en.z, en.y); }
     for (const p of room.projs) p.dead = true;
+    this.clearPots();
     s.hp = s.maxHp;
     const pay = (n) => { s.shells += n; this.sfx('chest'); };
     if (T.n >= 3) {
@@ -384,7 +452,8 @@ export const MoreMixin = {
       if (T.n === 1) s.potion = 1;
       if (T.n === 2) { s.flags.blade = true; lines.push({ who: 'you', key: 'lh.runa.blade' }); }
       this.say(lines);
-    } else this.say([{ who: 'runa', key: 'lh.runa.lose' }]);
+    } else if (this.hitBy) this.say([{ who: 'runa', key: 'lh.ring.lostAt', vars: { n: T.wave + 1 } }, { who: 'runa', key: `lh.ring.why.${this.hitBy}` }]);
+    else this.say([{ who: 'runa', key: 'lh.runa.lose' }]);
     this.persist();
   },
 

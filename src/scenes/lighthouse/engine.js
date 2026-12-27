@@ -561,7 +561,7 @@ export class LighthouseEngine {
       en.update(dt);
       if (en.dead || !en.touch || h.mode === 'fall') continue;
       const hit = en.touches ? en.touches(h.x, h.z) : Math.hypot(en.x - h.x, en.z - h.z) < en.r + 0.27 && (!en.fly || en.y < 0.95);
-      if (hit) this.hurtHero(en.dmg, en.x, en.z);
+      if (hit) { this.hitBy = en.kind; this.hurtHero(en.dmg, en.x, en.z); } // (Runa says who it was)
     }
     for (const en of room.enemies) if (en.dead && en.group.parent) { en.group.parent.remove(en.group); }
     room.enemies = room.enemies.filter((en) => !en.dead || en.bossPart);
@@ -571,6 +571,7 @@ export class LighthouseEngine {
       if (p.back && !p.dead) this.backHit(p);
       if (!p.dead && !p.back && Math.hypot(p.x - h.x, p.z - h.z) < p.r + 0.3) {
         p.dead = true;
+        this.hitBy = 'spitter';
         this.hurtHero(p.dmg, p.x - Math.sign(p.vx) * 0.5, p.z - Math.sign(p.vz) * 0.5, 4.5);
       }
       if (p.dead) p.remove();
