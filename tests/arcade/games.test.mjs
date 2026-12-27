@@ -20,7 +20,8 @@ await test('snake: starts, steers, eats a berry, game over card, instant retry, 
   await sim(page, 0.5);
   assert(await R(page, (r, g) => g.dir[1] === -1), 'W turned the worm up');
   await R(page, (r, g) => { const h = g.body[0]; g.food = { c: h.c + g.dir[0], r: h.r + g.dir[1] }; g.timer = 0; });
-  await sim(page, 0.4);
+  // (the next berry lands anywhere: now and then straight ahead, and then the worm ate two. It is put behind it instead)
+  for (let i = 0; i < 12; i++) { await sim(page, 1 / 30); await R(page, (r, g) => { if (g.score) g.food = { c: g.body[0].c > 1 ? 0 : g.cols - 1, r: g.rows - 1 }; }); }
   const s = await R(page, (r, g) => ({ score: g.score, len: g.body.length }));
   assert(s.score === 1 && s.len === 4, JSON.stringify(s));
   // up into the fence

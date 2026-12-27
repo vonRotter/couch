@@ -78,6 +78,7 @@ import { Play } from './play.js';
 import { FestGame } from './festgame.js';
 import { SeeThrough } from './seethrough.js';
 import { Ferry, deliverCoopMail, coopMailVars, coopBadgeGifts } from './ferry.js';
+import { Post } from './post.js';
 import { School } from './school.js';
 import { IslandAtlas } from './atlas.js';
 import { PassportBook } from './passport.js';
@@ -105,7 +106,7 @@ const ROOMS = [
 // 'island' is "Play together" (the shared island, like the Party Pier ferry); the story is a place there now
 const MENU = ['resume', 'deco', 'island', 'solo', 'assist', 'voice', 'chars', 'sound', 'music', 'amb', 'lang', 'help']; // assist: Help me play // (sound: M is the map here)
 // panels where Esc closes (it arrives as their [C]); anywhere else that is not walking it pauses (freezePause)
-const ESC_BACK = new Set(['bag', 'zzbench', 'shop', 'letter', 'cook', 'bench', 'shelf', 'deco', 'museum', 'album', 'board', 'journal', 'crabs', 'today', 'mystery', 'school', 'pier', 'photo', 'scope']);
+const ESC_BACK = new Set(['bag', 'zzbench', 'shop', 'letter', 'cook', 'bench', 'shelf', 'deco', 'museum', 'album', 'board', 'journal', 'crabs', 'today', 'mystery', 'school', 'pier', 'photo', 'scope', 'post']);
 const BRIDGE_WOOD = 10;
 const FARM_OBJS = ['sprinkler', 'scarecrow'];
 const SELLABLE = new Set(['crop', 'fish', 'sea', 'treasure', 'dish', 'produce', 'crystal', 'forage']);
@@ -286,6 +287,7 @@ export class SoloIslandScene extends BaseScene {
     this.museum = new Museum(this);
     this.isle2 = new Isle2(this);
     this.photo = new Photo(this);
+    this.post = new Post(this); // letters between the children on this device (post.js)
     this.tour = new Tournament(this);
     this.homes = new Homes(this); // everyone's front door (milestone C)
     this.friends = new FriendsBook(this); // hearts, birthdays and favorite gifts (milestone C)
@@ -825,6 +827,7 @@ export class SoloIslandScene extends BaseScene {
     const out = [];
     if (S.intro && S.tut >= 1 && S.tut <= 7) out.push(t(`isl.tut.${S.tut}`));
     if (S.mail.length) out.push(t('isl.task.mail'));
+    const dare = this.post?.task(); if (dare) out.push(dare); // a challenge from another child
     // a villager's request shows while it is their one ask (asks.js: a story or farming step for them comes first)
     for (const [id, q] of Object.entries(S.quests)) if (this.asks.shown(id) === 'request') out.push(id === 'hazel' && NPCS.hazel.quests[q.n]?.reward?.unlock === 'greenhouse' ? t('gh.task.quest', { text: this.questText(id, q.n) }) : this.questText(id, q.n));
     if (S.intro) { const gh = greenhouseTask(S); if (gh) out.push(gh); } // what it takes to fix the greenhouse (greenhouse.js)
@@ -923,7 +926,7 @@ export class SoloIslandScene extends BaseScene {
 
   /** True while a full panel (or the bag) covers the screen: the toast queue waits. */
   get panelOpen() {
-    return this.hud.panel.style.display !== 'none' || ['bag', 'zzbench', 'shop', 'letter', 'cook', 'log', 'bench', 'cal', 'menu', 'photo', 'album', 'museum', 'sail', 'board', 'tourEnd', 'festival', 'journal', 'crabs', 'map', 'school', 'pier', 'shelf', 'today', 'mystery'].includes(this.mode) || !!this.helpEl || !!this.story?.fest;
+    return this.hud.panel.style.display !== 'none' || ['bag', 'zzbench', 'shop', 'letter', 'cook', 'log', 'bench', 'cal', 'menu', 'photo', 'album', 'museum', 'sail', 'board', 'tourEnd', 'festival', 'journal', 'crabs', 'map', 'school', 'pier', 'shelf', 'today', 'mystery', 'post'].includes(this.mode) || !!this.helpEl || !!this.story?.fest;
   }
 
   picture3d(key, make) {
@@ -985,6 +988,9 @@ export class SoloIslandScene extends BaseScene {
     return true;
   }
 
+  /** The child whose island this is. */
+  get profile() { return this.game.solo?.profile || null; }
+
   /** True while the player is inside the cottage. */
   get indoors() {
     return !!(this.player && this.builder?.inside(this.player));
@@ -1003,6 +1009,7 @@ export class SoloIslandScene extends BaseScene {
       S.mail.push(r);
     }
     deliverCoopMail(this.game.roster.progress, S); // gifts for playing together on the shared island (core/coop.js)
+    this.post.arrive(); // letters from the other children (core/post.js)
     this.markDirty();
   }
 
@@ -1349,8 +1356,11 @@ export class SoloIslandScene extends BaseScene {
     // (play-test: walking up to the egg said "Shipping bin: hold a crop")
     if (!out.b) this.todayBoard.interactions(P, out, nm);
     // (an empty mailbox gives way to the Cinderpup, who lives next to it)
-    if (!out.b && !S.mail.length && this.worlds.has('soulspire')) this.worlds.pup.interactions(P, out, nm);
-    if (!out.b && near(MAILBOX.x, MAILBOX.z)) out.b = S.mail.length ? { text: nm('isl.h.mail'), fn: () => this.openLetter() } : S.photos?.length ? { text: nm('isl.h.album'), fn: () => this.photo.openAlbum() } : { text: t('isl.h.mailNone'), fn: () => this.game.audio.play('bump') };
+    // (turned to the mailbox with somebody to write to: the mailbox)
+    const write = !S.mail.length && S.intro && this.post.others.length > 0, mbx = MAILBOX.x - P.x, mbz = MAILBOX.z - P.z;
+    const toBox = write && (mbx * P.fx + mbz * P.fz) / (Math.hypot(mbx, mbz) || 1) > 0.8;
+    if (!out.b && !S.mail.length && !toBox && this.worlds.has('soulspire')) this.worlds.pup.interactions(P, out, nm);
+    if (!out.b && near(MAILBOX.x, MAILBOX.z)) out.b = S.mail.length ? { text: nm('isl.h.mail'), fn: () => this.openLetter() } : write ? { text: nm('post.h.write'), fn: () => this.post.open() } : S.photos?.length ? { text: nm('isl.h.album'), fn: () => this.photo.openAlbum() } : { text: t('isl.h.mailNone'), fn: () => this.game.audio.play('bump') };
     if (!out.b && near(BIN.x, BIN.z, 1.9)) {
       out.b = held && SELLABLE.has(ITEMS[held.id]?.kind) ? { text: nm('isl.h.ship', { item: itemName(held.id) }), fn: () => this.ship(held.id) } : { text: nm('isl.h.shipNone'), fn: () => this.game.audio.play('bump') };
     }
@@ -1978,6 +1988,7 @@ export class SoloIslandScene extends BaseScene {
     const S = this.save;
     const r = S.mail[0];
     if (!r) return;
+    if (r.post) { this.post.read(r); return; }
     this.mode = 'letter';
     this.letterT = 0;
     const gifts = [...(r.items || []).map(([id, n]) => `<div>${icon(id)}${esc(cap((n > 1 ? `${n} ` : '') + itemName(id)))}</div>`),
@@ -2593,6 +2604,7 @@ export class SoloIslandScene extends BaseScene {
         case 'game': this.games.updateMode(inp, dt); break; // a mini-game with its own controls (games.js)
         case 'puzzle': this.puzzles.update(dt); break; // a puzzle lock, played over the island (puzzles.js)
         case 'school': this.school.update(panel, dt); break; // the school house's game picker (school.js)
+        case 'post': this.post.update(panel, dt); break; // writing and reading letters (post.js)
         case 'pier': this.ferry.updateBoard(inp, dt); break; // the Party Pier's badge board (ferry.js)
         case 'spell': case 'teleport': case 'tea': case 'watch': case 'oddgame': case 'glimpse': case 'paint': this.odd.updateMode(this.mode, inp, panel, dt); break; // the odd-adventure round's own modes (odd.js)
         default: {

@@ -11,6 +11,8 @@ import { refreshOutlines } from '../../core/outline.js';
 import { arcadeDef } from './defs.js';
 import { paintScreen } from './screens.js';
 import { recordScore, bestOf, familyBests, arcadeOf } from './scores.js';
+import { answerChallenges } from '../../core/post.js';
+import { nameList } from '../../core/coop.js';
 import { GAME_CLASSES } from './games/index.js';
 import './strings.js';
 
@@ -484,6 +486,7 @@ export class ArcadeRunner {
     const st = G.stats?.() || {};
     const score = G.score || 0;
     const rec = recordScore(this.game, this.key, score);
+    this.answerDares(score);
     this.report({ proper: G.proper ? G.proper() : score > 0, mastery: st.mastery || [], trials: st.trials || [] });
     if (G.poorGame ? G.poorGame() : score < 3) this.fail(G.failKind || 'timing');
     else overcame(this.host, this.part);
@@ -492,11 +495,18 @@ export class ArcadeRunner {
     this.panel({ title: G.overTitle?.() || t('arc.over'), sub: G.overSub?.() || '', score, best: rec, items: ['again', 'back'] });
   }
 
+  /** A challenge from another child beaten (core/post.js): they get a letter about it. */
+  answerDares(score) {
+    const names = answerChallenges(this.game.roster, this.game.solo?.profile, this.key, score);
+    if (names.length) { this.game.audio.play('fanfare'); this.game.ui.toast(t('arc.dareWon', { names: nameList(names) }), 3400); }
+  }
+
   levelDone() {
     const G = this.g;
     const st = G.stats?.() || {};
     overcame(this.host, this.part);
     const rec = recordScore(this.game, this.key, G.level + 1);
+    this.answerDares(G.level + 1);
     this.report({ proper: true, mastery: st.mastery || [], trials: st.trials || [] });
     this.game.roster.addStars(1 + (st.bonus || 0)); // a level done as well as it can be: one more
     this.confettiBurst();

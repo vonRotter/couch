@@ -5,6 +5,7 @@ import { addStrings } from '../../core/i18n.js';
 
 addStrings({
   en: {
+    'arc.dareWon': 'Challenge beaten! {names} will get a letter about it.',
     'game.snake': 'Wiggle Worm', 'game.blocks': 'Block Drop', 'game.maze': 'Tunnel Trek', 'game.crates': 'Crate Shove',
     'game.simon': 'Echo Bells', 'game.lights': 'Sleepy Lanterns', 'game.bonk': 'Brick Bonk', 'game.pong': 'Paddle Pals', 'game.rocks': 'Rock Patrol',
     'arc.puzzle': 'Puzzle', 'arc.best': 'Best', 'arc.ready': 'Ready...', 'arc.level': 'Level', 'arc.score': 'Score', 'arc.you': 'You',
@@ -111,6 +112,7 @@ addStrings({
     'arc.rocks.g.triple': 'Three zaps at once!', 'arc.rocks.g.shield': 'A shield: it takes one bump.', 'arc.rocks.g.life': 'One more rocket!',
   },
   no: {
+    'arc.dareWon': 'Utfordringen er slått! {names} får brev om det.',
     'game.snake': 'Vrikkeormen', 'game.blocks': 'Klossregn', 'game.maze': 'Tunneltur', 'game.crates': 'Kassedytt',
     'game.simon': 'Ekkobjeller', 'game.lights': 'Søvnige lykter', 'game.bonk': 'Murbonk', 'game.pong': 'Racketvenner', 'game.rocks': 'Steinpatruljen',
     'arc.puzzle': 'Gåte', 'arc.best': 'Beste', 'arc.ready': 'Klar...', 'arc.level': 'Brett', 'arc.score': 'Poeng', 'arc.you': 'Du',

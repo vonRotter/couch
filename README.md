@@ -501,6 +501,13 @@ Arriving by ferry, you appear just up the beach from it. The middle of the islan
   - **Bridge** (`cannon.js`, 3 crates): to an islet with a cannon. One sits in it, one aims; the flyer steers a little.
   When all four stand, a crate is a party crate: fireworks. `tests/games/together.test.mjs`.
 
+**Post between the children** (`core/post.js`, `solo/post.js`). With two or more profiles on the device, an empty mailbox
+on the solo island offers "Write a letter": who, up to three ready-made lines (no typing; some carry true news from the
+island), and maybe one thing in the envelope: up to five of something from the bag, a photo, or a challenge (a Game Hall
+high score the other has not beaten). It is written into the other profile's save under `progress.post` only, and lands in
+their mailbox the next time they are home. An open challenge stands in the task list; beating it sends word back by itself.
+At most five unopened letters from one child; the last twelve read letters are kept. `tests/island/post.test.mjs`.
+
 The settings corner south of the plaza has the paint pots, the color swap pads, the hat
 stand, the learning-games button and the language flag. Stars (from the island and from
 finishing games) unlock hats: party hat, flower, bunny ears, propeller cap, top hat and
