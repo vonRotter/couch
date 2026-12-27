@@ -146,7 +146,7 @@ export function itemModel(item) {
  */
 export function dressHero(e, gear, baseHat) {
   e.hand.clear();
-  e.hand.add(buildMainHand(gear.weapon));
+  if (gear.weapon) e.hand.add(buildMainHand(gear.weapon)); // (none while it is on the pointer, in the bag's panel)
   e.off.clear();
   e.offKind = null;
   if (gear.offhand) {

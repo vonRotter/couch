@@ -1,6 +1,6 @@
 import { t, tFor } from '../../core/i18n.js';
 import { esc } from '../../core/ui.js';
-import { BAG_W, BAG_H, STASH_W, STASH_H, MAX_PLUS, SLOTS, sizeOf, itemName, upgradeCost, salvageValue, sellValue, identifyCost, meetsReq, USE_PRICE, rollItem, rollRarity, shopBelt } from './items.js';
+import { BAG_W, BAG_H, STASH_W, STASH_H, MAX_PLUS, SLOTS, sizeOf, itemName, upgradeCost, salvageValue, sellValue, identifyCost, meetsReq, USE_PRICE, rollItem, rollRarity, shopBelt, starterItem } from './items.js';
 import { Grid } from './grid.js';
 import { itemIcon, slotIcon, itemCard, heroSummary } from './ui.js';
 import { isBetter } from './classes.js';
@@ -375,15 +375,20 @@ export class GridPanel {
     if (!h) return;
     this.held = null;
     if (h.back) h.back(); else this.stowAnywhere(h.it);
-    // a weapon must always be worn
-    const hs = this.s.hs;
-    if (!hs.gear.weapon) {
-      const e = hs.bag.find((x) => x.it.slot === 'weapon' && (!x.it.cls || x.it.cls === this.s.cls) && meetsReq(x.it, this.s.hero.st.attrs));
-      if (e) { new Grid(hs.bag, BAG_W, BAG_H).remove(e); hs.gear.weapon = e.it; }
-    }
+    this.armed();
     this.s.refreshHero();
     this.s.settleBelt();
     this.dirty = true;
+  }
+
+  /** A weapon must always be worn: one from the bag, else the class's first one (as when a save is loaded). */
+  armed() {
+    const hs = this.s.hs;
+    if (hs.gear.weapon) return false;
+    const e = hs.bag.find((x) => x.it.slot === 'weapon' && (!x.it.cls || x.it.cls === this.s.cls) && meetsReq(x.it, this.s.hero.st.attrs));
+    if (e) new Grid(hs.bag, BAG_W, BAG_H).remove(e);
+    hs.gear.weapon = e ? e.it : starterItem(this.s.cls, 'weapon');
+    return true;
   }
 
   /** Right click: wear / take off / drink / read (stash: move across; shop: sell). */
@@ -546,6 +551,7 @@ export class GridPanel {
 
   close() {
     this.putBack();
+    if (this.armed()) this.s.refreshHero(); // (it was put down in the bag or the stash)
     this.el.remove();
     this.tip.remove();
     this.ghost.remove();

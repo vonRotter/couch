@@ -206,6 +206,18 @@ await test('inventory: [C] picks up gear (into the bag), I opens the bag, right 
   await press(page, 'KeyI');
   await sim(page, 0.2);
   assert(await K((k) => !k.panel), 'I closes the bag');
+  // the weapon: onto the pointer, down in the bag, and worn again when the bag closes
+  await press(page, 'KeyI');
+  await sim(page, 0.3);
+  const arm = await page.evaluate(() => { const r = document.querySelector('[data-slot="weapon"]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  const mine = await K((k, hs) => hs.gear.weapon.id);
+  await page.mouse.click(arm.x, arm.y);
+  await sim(page, 0.2);
+  assert(await K((k) => k.panel.held?.it.slot === 'weapon' && !k.hs.gear.weapon), 'the weapon on the pointer');
+  await K((k, hs) => { k.panel.bag.add(k.panel.held.it); k.panel.held = null; });
+  await press(page, 'KeyI');
+  await sim(page, 0.2);
+  assert(await K((k, hs) => !k.panel && hs.gear.weapon?.id) === mine, 'the weapon is worn again');
   await page.mouse.move(5, 5);
   // a red potion on the floor: onto the belt (walk over it)
   const belt0 = await K((k, hs) => hs.belt.filter((x) => x?.use === 'hp').length);
