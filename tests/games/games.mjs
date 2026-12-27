@@ -77,6 +77,9 @@ export async function play(page, key, { seconds = 20, seed = 1, opts = {} } = {}
     }
     for (const c of [...down]) key(c, false);
     G.simulate(0.1, 1 / 30);
+    // (help can also be offered in this very last step: it waits in front of the pause menu, and takes no key in its
+    // first 0.9 s, so that a button mashed in play does not answer it)
+    if (G.offer) { G.offer.answer('no'); offers++; }
     return { scene: G.current?.constructor?.name, same: G.current === scene0, key: G.current?.key, t: +t.toFixed(1), real, states: [...states], cards, offers, players: G.roster.players.length };
   }, [seconds, seed]);
 }
