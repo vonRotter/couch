@@ -2,12 +2,14 @@ import * as THREE from 'three';
 import { toon, basic } from '../../core/palette.js';
 import { t, tFor } from '../../core/i18n.js';
 import { timingScale, calmOn, shakeScale } from '../../core/assist.js';
+import { TildaRace, RACES, RACE_MAX, RACE_SPEED } from './diverace.js';
 import { mesh, sph, cone, cyl } from './models.js';
 import { now } from './save.js';
 import './stringsdive.js';
 
 // Things that happen in the dive. Collecting is calm; these ask something of you:
-//   Tilda's race     swim to the turtle and race her through nine rings. Every win makes her faster (six levels).
+//   Tilda's races    swim to the turtle and race her through the rings: six courses, each with one new thing to know
+//                    about water (diverace.js).
 //   The ink thief    on every other dive an octopus comes for your bag. Net it on the way in or while it flees, or
 //                    keep your eyes on the pot it hides in while the pots swap places. Lose track and it keeps the loot.
 //   The gulper       in the trench (the big tank) a huge fish charges at you. Dodge, let it run its head into the rock,
@@ -15,16 +17,13 @@ import './stringsdive.js';
 //   Air bubbles      rise from vents in the floor now and then: swim through one and the dive lasts longer.
 // Nothing here ends the dive or takes what is already on the island. Progress: save.sea.fun.
 
-export const RINGS = 9, GAP = 4.4, RACE_MAX = 6;
-const RING_R = 1.45, MISS = 2;
+const FLAGS = [0xff7a59, 0x4cc9f0, 0x3ddc97, 0x9b5de5, 0xff8fb0, 0xffd23f];
 const VENTS = [-38, -31, -23, -10, 10, 24, 33, 41, 1.6];
 const DEEP = { half: 6.2, top: -23.2 };
 const INK = 0x2b2340;
 const ease = (k) => k * k * (3 - 2 * k);
 const clamp = THREE.MathUtils.clamp;
 
-/** The turtle's speed at a race level, as a share of the swimmer's own top speed. */
-export const tildaPace = (level) => 0.62 + 0.085 * Math.min(level, RACE_MAX - 1);
 
 /** The thief: a round head with a mask, and arms that curl. */
 function makeThief() {
@@ -182,6 +181,7 @@ export class DiveFun {
     this.airs = [];
     this.gulper = null;
     if (S.tank) this.buildGulper();
+    this.showPennants();
   }
 
   say(key, vars, ms = 2200) { this.host.game.ui.toast(t(key, vars), ms); }
@@ -189,12 +189,14 @@ export class DiveFun {
   coins(n) { this.host.coins += n; }
   get racing() { return !!this.race; }
 
-  /** How fast the diver swims now (ink is thick, a ring gives a push). */
-  pace() { return this.slow; }
+  /** How fast the diver swims now (ink is thick; in a race everybody swims at the same speed). */
+  pace() { return this.race ? RACE_SPEED / this.host.speed : this.slow; }
+  /** How hard a kick pushes (m/s). */
+  kickPower() { return this.race ? this.race.kickPower : this.host.speed * 0.9; }
 
   /** May the diver kick now? (a kick needs a moment: hammering the button gives nothing extra) */
   canKick() {
-    if (this.kick > 0) return false;
+    if (this.kick > 0 || (this.race && !this.race.takeKick())) return false;
     this.kick = 0.38;
     return true;
   }
@@ -203,111 +205,47 @@ export class DiveFun {
 
   nearest() {
     const D = this.host.diver, P = this.host.players[0];
-    if (this.race) return null;
     const T = this.host.turtle.position;
     if (this.thief.state === 'pick') {
       const pot = this.thief.pots.filter((p) => !p.open).sort((a, b) => Math.abs(a.x - D.x) - Math.abs(b.x - D.x))[0];
       if (pot && Math.abs(pot.x - D.x) < 1.15 && Math.abs(D.y - pot.y - 1) < 2.4) return { text: tFor(P, 'df.thief.look'), fn: () => this.lookIn(pot) };
     }
-    if (!['sneak', 'run', 'hide', 'shuffle', 'pick'].includes(this.thief.state) && Math.hypot(T.x - D.x, (T.y - D.y) * 1.2) < 3) return { text: tFor(P, 'df.race.ask'), fn: () => this.startRace() };
+    if (!['sneak', 'run', 'hide', 'shuffle', 'pick'].includes(this.thief.state) && Math.hypot(T.x - D.x, (T.y - D.y) * 1.2) < 3) return { text: tFor(P, 'df.race.ask', { name: t(`df.race.name.${RACES[Math.min(this.save.race, RACE_MAX - 1)].id}`) }), fn: () => this.startRace() };
     return null;
   }
 
-  // ---------- the race ----------
+  // ---------- the race (diverace.js) ----------
 
   startRace() {
-    const H = this.host, T = H.turtle, dir = T.position.x < 0 ? 1 : -1, level = Math.min(this.save.race, RACE_MAX - 1);
-    const rings = [], ph = H.rand() * 6, amp = 1.7 + level * 0.18;
-    const mat = new THREE.MeshBasicMaterial({ color: 0xffe47a });
-    for (let i = 0; i < RINGS; i++) {
-      const x = T.position.x + dir * (3 + (i + 1) * GAP), y = clamp(-4.5 + Math.sin(ph + i * 1.25) * amp + Math.sin(ph * 2 + i * 2.3) * 0.7, -7.3, -1.9);
-      const g = new THREE.Mesh(new THREE.TorusGeometry(RING_R, 0.13, 8, 34), i === RINGS - 1 ? new THREE.MeshBasicMaterial({ color: 0x8ff0c8 }) : mat.clone());
-      g.rotation.y = 1.02;
-      g.position.set(x, y, 0);
-      H.scene.add(g);
-      rings.push({ g, x, y, state: 0 });
-    }
-    // she swims from ring to ring (her way as one length, so her pace is even)
-    const way = [{ x: T.position.x, y: T.position.y }, ...rings.map((r) => ({ x: r.x, y: r.y }))];
-    let len = 0;
-    for (let i = 1; i < way.length; i++) way[i].at = len += Math.hypot(way[i].x - way[i - 1].x, way[i].y - way[i - 1].y);
-    way[0].at = 0;
-    this.race = { rings, dir, level, way, len, next: 0, miss: 0, t: -1.7, s: 0, v: H.speed * tildaPace(level), px: H.diver.x, py: H.diver.y, over: 0, z: T.position.z };
-    H.turtleDir = dir;
-    this.say('df.race.ready', null, 1500);
-    this.play('beep');
+    // (all six won: another course every dive)
+    this.race = new TildaRace(this, this.save.race < RACE_MAX ? this.save.race : (this.host.save.sea.dives + this.did.length) % RACE_MAX);
+    if (this.host.save.sea.scooter && !this.toldScooter) { this.toldScooter = true; this.host.toasts.push(t('df.race.scooter'), 2400); }
   }
 
-  updateRace(dt) {
-    const R = this.race, H = this.host, D = H.diver, T = H.turtle, was = R.t;
-    R.t += dt;
-    if (was < 0 && R.t >= 0) { this.say('df.race.go', null, 700); this.play('go'); }
-    // nobody starts early: the water holds you at the line
-    if (R.t < 0) { D.vx *= 0.5; D.vy *= 0.5; }
-    if (R.t > 0 && !R.over) R.s = Math.min(R.len, R.s + R.v * dt);
-    let i = 1;
-    while (i < R.way.length - 1 && R.way[i].at < R.s) i++;
-    const a = R.way[i - 1], b = R.way[i], k = clamp((R.s - a.at) / (b.at - a.at || 1), 0, 1);
-    T.position.x += (a.x + (b.x - a.x) * k - T.position.x) * Math.min(1, dt * 12);
-    T.position.y += (a.y + (b.y - a.y) * ease(k) - T.position.y) * Math.min(1, dt * 12);
-    R.z += (-1.3 - R.z) * Math.min(1, dt * 1.5);
-    T.position.z = R.z;
-    const flow = calmOn() ? 0 : Math.sin(H.time * 5) * 0.06;
-    for (const [j, r] of R.rings.entries()) {
-      const on = j === R.next;
-      r.g.scale.setScalar(r.state ? Math.max(0.01, r.g.scale.x - dt * 3) : on ? 1.05 + flow : 0.86);
-      if (!r.state) r.g.material.color.setHex(on ? 0xffffff : j === RINGS - 1 ? 0x8ff0c8 : 0xffd23f);
-      r.g.visible = r.g.scale.x > 0.03;
-    }
-    if (R.over) { if ((R.over -= dt) <= 0) this.endRace(); return; }
-    const ring = R.rings[R.next];
-    if (ring && (D.x - ring.x) * R.dir > 0) {
-      // over its line: through it, or past it
-      const u = clamp((ring.x - R.px) / (D.x - R.px || 1), 0, 1), y = R.py + (D.y - R.py) * u;
-      const hit = Math.abs(y - ring.y) < RING_R * 0.98;
-      ring.state = hit ? 1 : 2;
-      R.next++;
-      if (hit) {
-        D.vx += R.dir * H.speed * 0.45;
-        H.puffs.burst(new THREE.Vector3(ring.x, ring.y, 0.3), 0xffe47a, { count: 14, speed: 3, up: 0.6, size: 0.14, life: 0.7, gravity: 1 });
-        H.game.audio.tone?.(440 * 2 ** (R.next / 12), 0.16, { type: 'triangle', vol: 0.12 });
-        D.ch.squash(1.12);
-      } else {
-        R.miss++;
-        this.play('bump');
-        this.say('df.race.miss', null, 1100);
-      }
-      if (R.next === RINGS) {
-        const mine = R.t + R.miss * MISS, hers = R.len / R.v;
-        this.raceOver(mine < hers);
-      }
-    }
-    // far behind her: she has won
-    if (!R.over && R.s >= R.len && R.t > R.len / R.v + 6) this.raceOver(false);
-    R.px = D.x; R.py = D.y;
-  }
-
-  raceOver(won) {
-    const R = this.race, H = this.host;
-    R.over = 1.2;
-    R.won = won;
-    if (!won) { this.say('df.race.lost', null, 2600); this.play('leave'); return; }
-    const first = this.save.race <= R.level, n = first ? 20 + R.level * 15 : 15;
-    if (first && this.save.race < RACE_MAX) this.save.race++;
-    this.coins(n);
-    this.did.push('race');
-    H.confetti.burst(new THREE.Vector3(H.diver.x, H.diver.y + 1, 0.5), 0, { count: 50, speed: 6, up: 4, life: 1.5, gravity: -3, colors: [0xffd23f, 0x8ff0c8, 0xffffff] });
-    this.play('fanfare');
-    this.say(this.save.race >= RACE_MAX ? 'df.race.champ' : 'df.race.won', { n }, 3000);
-    H.game.roster.save();
-  }
-
-  endRace() {
-    const H = this.host, R = this.race;
-    for (const r of R.rings) { r.g.removeFromParent(); r.g.geometry.dispose(); r.g.material.dispose(); }
+  raceEnded(R) {
     this.race = null;
     this.turtleZ = R.z;
-    H.turtleDir = H.turtle.position.x > 0 ? -1 : 1;
+  }
+
+  /** A pennant under the boat for every race won: you swim out past them on each dive. */
+  showPennants() {
+    this.pennants?.removeFromParent();
+    const g = this.pennants = new THREE.Group(), n = this.save.race;
+    if (!n) return;
+    const at = (k) => [-2.1 + k * 0.86, -0.98 - Math.sin(((k + 0.5) / RACE_MAX) * Math.PI) * 0.42];
+    const line = new THREE.CatmullRomCurve3([[-2.75, -0.55], ...Array.from({ length: RACE_MAX }, (_, k) => at(k)), [2.75, -0.55]].map(([x, y]) => new THREE.Vector3(x, y, 0)));
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(line, 30, 0.035, 5), toon(0xfff3dc)));
+    this.flags = Array.from({ length: n }, (_, k) => {
+      const [x, y] = at(k), f = new THREE.Group(), s = new THREE.Shape();
+      s.moveTo(-0.34, 0); s.lineTo(0.34, 0); s.lineTo(0, -0.78); s.closePath();
+      const m = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.07, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.05, bevelSegments: 2 }), toon(FLAGS[k]));
+      f.add(m, mesh(sph(0.13, 12, 8), toon(k === RACE_MAX - 1 ? 0xffffff : 0xffe47a), 0, -0.24, 0.1, false));
+      f.position.set(x, y, 0);
+      g.add(f);
+      return f;
+    });
+    g.position.set(0, 0, 1.75);
+    this.host.boat.add(g);
   }
 
   // ---------- the ink thief ----------
@@ -661,8 +599,9 @@ export class DiveFun {
   update(dt) {
     const H = this.host, D = H.diver;
     this.kick = Math.max(0, this.kick - dt);
-    if (this.race) this.updateRace(dt);
+    if (this.race) this.race.update(dt);
     else if (this.turtleZ !== undefined) { this.turtleZ += (-3 - this.turtleZ) * Math.min(1, dt); H.turtle.position.z = this.turtleZ; }
+    for (const f of this.flags ?? []) { f.rotation.z = Math.sin(H.time * 1.7 + f.position.x) * 0.1; f.rotation.y = Math.sin(H.time * 1.1 + f.position.x * 2) * 0.35; }
     this.updateThief(dt);
     this.updateGulper(dt);
     this.updateAir(dt);
@@ -680,8 +619,6 @@ export class DiveFun {
 
   /** The line under the air bar. */
   hud() {
-    const R = this.race;
-    if (R && !R.over) return t('df.race.hud', { n: Math.min(RINGS, R.next + 1), all: RINGS });
     const K = this.thief, G = this.gulper;
     if (K.state === 'sneak') return `🐙 ${t('df.thief.come')}`;
     if (K.state === 'run' || K.state === 'hide') return `🐙 ${t(K.state === 'run' ? 'df.thief.took' : 'df.thief.watch', { n: K.took.length })}`;

@@ -1226,8 +1226,11 @@ night match yours and crops grow while you are away.
   haul. Flippers and a big tank open the coral reef and the deep trench; a sea lamp opens a dark
   glow cave, and a scooter swims faster.
 - **What happens down there** (`src/scenes/solo/divefun.js`): collecting is calm, and these ask something of you.
-  **Tilda the turtle** races you through nine rings ([B] next to her; a clean ring gives a push, a missed one costs two
-  seconds); each win makes her faster, up to six. On every other dive an **ink-squirting octopus** comes for your bag:
+  **Tilda the turtle** races you ([B] next to her) over six courses, each with one new thing to know about water
+  (`diverace.js`): the rings, breath (a kick costs one of three bubbles, a ring gives one back), a stream that carries
+  you, whirls that hold you back, rings that dance, and a last one there and back with all of it. First through the last
+  ring wins; a missed ring gives Tilda the push, and a lost race says what cost the most. Everybody races at the same
+  speed whatever they own, the air waits, and each win hangs a pennant under the dive boat. On every other dive an **ink-squirting octopus** comes for your bag:
   net it on the way in (it dodges the first bubble), or follow it and keep your eyes on the pot it hides in while the
   pots swap places. Find it and you get everything back and some coins; lose it and it keeps up to three things.
   In the trench the **gulper** charges at you: get out of the way, and while it is dizzy from the rock wall, tickle it

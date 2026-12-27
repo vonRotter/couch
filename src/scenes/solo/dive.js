@@ -78,6 +78,12 @@ const CSS = `
 .dv-air.low .bar i { background: linear-gradient(#ffb0b0, #ff5d73); animation: isl-blink .6s infinite; }
 /* what is going on: the race's ring, the gulper's laughs (divefun.js) */
 .dv-fun { left: 50%; top: calc(1.4vh + 38px); transform: translateX(-50%); font-weight: 700; color: #fff; paint-order: stroke fill; -webkit-text-stroke: .2em #2b2340; font-size: clamp(16px, 1.7vw, 28px); }
+.dv-race { position: relative; width: min(460px, 56vw); height: 12px; margin-top: 12px; border-radius: 999px; background: rgba(43,35,64,.6); border: 3px solid #fff; -webkit-text-stroke: 0; }
+.dv-race i { position: absolute; top: 50%; width: 9px; height: 9px; margin: -4.5px; border-radius: 50%; background: rgba(255,255,255,.55); }
+.dv-race i.on { background: #ffd23f; } .dv-race i.no { background: #ff5d73; }
+.dv-race b { position: absolute; top: 50%; transform: translate(-50%, -50%); }
+.dv-race .her { font-size: 26px; margin-top: -3px; transform: translate(-50%, -50%) scaleX(-1); }
+.dv-race .me { width: 20px; height: 20px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px #2b2340; }
 .dv-haul { right: 1.2vw; top: 1.2vh; display: flex; flex-wrap: wrap; gap: 6px; max-width: 34vw; justify-content: flex-end; }
 .dv-haul div { display: flex; align-items: center; gap: 2px; background: rgba(255,255,255,.9); border-radius: 999px; padding: 2px 10px 2px 4px; font-weight: 700; font-size: clamp(13px, 1.2vw, 18px); }
 .dv-haul img, .dv-haul svg { width: 1.9em; height: 1.9em; }
@@ -339,7 +345,7 @@ export class DiveScene extends BaseScene {
     this.set('depth', `<div class="isl-pill">${esc(t('dive.depth', { n: depth }))}<small>${esc(when + t(this.diver.x > CAVE_X ? 'dive.zone4' : `dive.zone${zoneOf(this.diver.y)}`))}</small></div><div class="isl-pill"><span class="i">${icon('coin')}</span>${this.coins}</div>`);
     this.set('haul', [...this.haul.entries()].map(([id, n]) => `<div>${icon(id)}${n}</div>`).join(''));
     this.set('keys', esc(tFor(P, 'dive.keys')));
-    this.set('fun', esc(this.fun.hud()));
+    this.set('fun', this.fun.race ? this.fun.race.hudHtml() : esc(this.fun.hud()));
   }
 
   // ---------- frame ----------
@@ -363,7 +369,7 @@ export class DiveScene extends BaseScene {
     if (inp?.cPressed) { if (!this.ending) this.ascend('early'); } // (Esc and Start pause: freezePause)
     // air
     if (!this.ending) {
-      this.air = Math.max(0, this.air - dt);
+      if (!this.fun.racing) this.air = Math.max(0, this.air - dt); // (a race never costs you the dive)
       if (this.air < this.airMax * 0.25 && !this.lowWarned) { this.lowWarned = true; this.game.ui.toast(t('dive.lowAir'), 2000); this.game.audio.play('beep'); }
       if (this.air <= 0) this.ascend('air');
     }
@@ -383,10 +389,10 @@ export class DiveScene extends BaseScene {
       if (Math.abs(mx) > 0.2) D.dir = Math.sign(mx);
       // the solo island's buttons: [B] is "use" (pick up, open, climb out, or else the bubble net),
       // [A] is a little kick that swims faster for a moment (the island's jump)
-      if (inp.aPressed && len > 0.1 && this.fun.canKick()) { D.vx += mx * this.speed * 0.9; D.vy += my * this.speed * 0.9; this.game.audio.play('dash'); D.ch.squash(1.14); this.swim.phase += 1.2; }
+      if (inp.aPressed && len > 0.1 && this.fun.canKick()) { const kick = this.fun.kickPower(); D.vx += mx * kick; D.vy += my * kick; this.game.audio.play('dash'); D.ch.squash(1.14); this.swim.phase += 1.2; }
       const near = this.nearest();
       if (near) prompt = near.text;
-      const surface = D.y > -1.6 && this.time > 1.5;
+      const surface = D.y > -1.6 && this.time > 1.5 && !this.fun.racing;
       if (surface) prompt = tFor(P, 'dive.surface');
       if (inp.bPressed) {
         if (surface) this.endDive();
@@ -462,6 +468,7 @@ export class DiveScene extends BaseScene {
 
   /** The closest thing to pick up: { text, fn }. */
   nearest() {
+    if (this.fun.racing) return null;
     const D = this.diver, P = this.players[0];
     const d = (x, y) => Math.hypot(D.x - x, D.y - y);
     const crab = this.crabs.nearest(); // crabs who need a hand first: turn over, untangle, lead home
