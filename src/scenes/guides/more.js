@@ -18,6 +18,7 @@ addStrings({
     'guides.tip10': 'One Bridge only. Where must it start?',
     'guides.tip11': 'Two grumbles can carry four jobs. Who goes first?',
     'guides.bell': 'Ding! The gate is open!',
+    'guides.stuck': 'Out of jobs!', 'guides.stuckWhy': 'All jobs are used, and no way home yet.', 'guides.timeWhy': 'The time ran out.',
   },
   no: {
     'guides.job.climber': 'Klatrer', 'guides.job.popper': 'Tyggissmell',
@@ -30,12 +31,13 @@ addStrings({
     'guides.tip10': 'Bare én Bro. Hvor må den begynne?',
     'guides.tip11': 'To kryp kan bære fire jobber. Hvem går først?',
     'guides.bell': 'Ding! Porten er åpen!',
+    'guides.stuck': 'Tomt for jobber!', 'guides.stuckWhy': 'Alle jobbene er brukt, og ingen vei hjem ennå.', 'guides.timeWhy': 'Tiden gikk ut.',
   },
 });
 
 const S = 0.5, ROWS = 22, COLS = 40, GZ = 0.4;
 const DIRT = 1, PLANK = 3, GATE = 5, AIR = 0;
-const JUMP_ROWS = 9, POP_R = 2.6, CHEW = 1.6;
+const JUMP_ROWS = 9, POP_R = 2.6, CHEW = 1.6, STALE = 12;
 const wx = (c) => (c + 0.5) * S - (COLS * S) / 2, wy = (r) => r * S;
 const add = (g, geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; };
 
@@ -150,14 +152,54 @@ export const GuidesMore = {
     return this.fallStep(g);
   },
 
-  /** The bubble has burst: dirt and planks close by are gone, and the grumble floats back to the hatch. */
-  popStep(g) {
-    let n = 0;
+  /** The dirt and planks a pop at this grumble would take. */
+  popCells(g) {
+    const out = [];
     for (let r = g.cy - 3; r <= g.cy + 3; r++) for (let c = g.cx - 3; c <= g.cx + 3; c++) {
       const v = this.cell(c, r);
-      if ((v === DIRT || v === PLANK) && Math.hypot(c - g.cx, r - g.cy - 0.5) <= POP_R) { this.setCell(c, r, AIR); n++; }
+      if ((v === DIRT || v === PLANK) && Math.hypot(c - g.cx, r - g.cy - 0.5) <= POP_R) out.push([c, r]);
     }
-    g.work = 1;
+    return out;
+  },
+
+  /** Pink on the dirt that a pop would take: under a ring that holds a Gum pop, and around a grumble that is chewing. */
+  showPops() {
+    if (!this.level.jobs.popper) return;
+    const m = this.popMesh ||= this.makePopMesh(), cells = new Map();
+    if (this.state === 'play' && !this.levelOver) for (const g of [...this.ents.filter((e) => e.job === 'popper' && e.target?.state !== 'stop').map((e) => e.target), ...this.grumbles.filter((q) => q.state === 'pop')]) if (g) for (const [c, r] of this.popCells(g)) cells.set(r * COLS + c, [c, r]);
+    m.count = 0;
+    for (const [c, r] of cells.values()) m.setMatrixAt(m.count++, new THREE.Matrix4().makeTranslation(wx(c), (r + 0.5) * S, 0.02));
+    m.instanceMatrix.needsUpdate = true;
+    m.material.opacity = 0.62 + Math.sin(this.time * 6) * 0.12;
+  },
+  makePopMesh() {
+    const m = new THREE.InstancedMesh(sharedGeo('gd-popcell', () => new THREE.BoxGeometry(S * 1.04, S * 1.04, 1.2)), new THREE.MeshBasicMaterial({ color: 0xff2f92, transparent: true, opacity: 0.6, depthWrite: false }), 120);
+    m.frustumCulled = false;
+    this.scene.add(m);
+    this.instanced.push(m);
+    return m;
+  },
+
+  /**
+   * Nobody can get home any more: every job is used, and for STALE seconds no grumble has been anywhere new (they walk
+   * the same rounds in ground that does not change). Then the level ends at once instead of running out the clock.
+   */
+  goingNowhere() {
+    if (this.released < this.level.total || this.jobList.some((j) => this.counts[j] > 0)) { this.seenSpots = null; return false; }
+    if (this.seenVersion !== this.gridVersion || !this.seenSpots) { this.seenSpots = new Set(); this.seenVersion = this.gridVersion; this.freshAt = this.simTime; }
+    for (const g of this.grumbles) {
+      if (g.state === 'gone' || g.state === 'stop') continue;
+      const id = `${g.id},${g.cx},${g.cy},${g.dir},${g.state}`;
+      if (!this.seenSpots.has(id)) { this.seenSpots.add(id); this.freshAt = this.simTime; }
+    }
+    return this.simTime - this.freshAt > STALE;
+  },
+
+  /** The bubble has burst: dirt and planks close by are gone, and the grumble floats back to the hatch. */
+  popStep(g) {
+    const cells = this.popCells(g), n = cells.length;
+    for (const [c, r] of cells) this.setCell(c, r, AIR);
+    g.work = n; // (a pop that took nothing goes back into the job bar, like every job that did nothing)
     const at = new THREE.Vector3(wx(g.cx), wy(g.cy) + 0.5, GZ + 0.2);
     this.confetti.burst(at, 0, { count: 26, speed: 5, up: 2, size: 0.16, life: 0.8, colors: [0xff6fae, 0xffb0d4, 0xffffff] });
     this.puffs.burst(at, this.theme.dirt[0], { count: Math.min(24, 6 + n), size: 0.26, life: 0.6, speed: 5, up: 2 });

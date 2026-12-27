@@ -734,7 +734,8 @@ stars, one more for two dares, and one for never napping all together. `tests/ga
 and march along; guide enough of them home. Every player has a cursor ring: A gives the grumble under
 it the current job, C switches job, and holding B runs the game at triple speed. Jobs: Stopper (A
 again lets it go), Bridge, Stairs, Dig down, Tunnel, Umbrella, Climber (straight up any wall), and Gum pop (a bubble that bursts
-and takes the dirt around it along; the grumble floats back to the start); the job bar shows what is left. Levels 6 to 12 add
+and takes the dirt around it along; the grumble floats back to the start; pink shows beforehand which dirt will go); the job bar shows what is left, and a job
+that did nothing goes back into it. A level whose jobs are all used with nobody able to get home ends by itself and says so; a lost level gives no stars. Levels 6 to 12 add
 mushrooms that throw grumbles up, pipes, and a bell that opens the gates (`guides/levels2.js`, `guides/more.js`; worked solutions
 for every level in `tests/games/guides.test.mjs`).
 Grumbles never get hurt: a long fall bounces them back up dizzy, and water floats them back to the

@@ -50,7 +50,7 @@ addStrings({
     'guides.timeUp': 'Time is up!',
     'guides.release': 'Tap a Stopper again to let it walk home!',
     'guides.win': 'Welcome home!',
-    'guides.lose': 'So close!',
+    'guides.lose': 'Not yet!',
     'guides.sub': '{name} · {home} of {total} home (goal {goal})',
     'guides.jobs': '{n} jobs',
     'guides.jobs1': '1 job',
@@ -92,7 +92,7 @@ addStrings({
     'guides.timeUp': 'Tiden er ute!',
     'guides.release': 'Trykk på en Stopper igjen, så går den hjem!',
     'guides.win': 'Velkommen hjem!',
-    'guides.lose': 'Nesten!',
+    'guides.lose': 'Ikke ennå!',
     'guides.sub': '{name} · {home} av {total} hjemme (mål {goal})',
     'guides.jobs': '{n} jobber',
     'guides.jobs1': '1 jobb',
@@ -464,6 +464,7 @@ export class GuidesScene extends MiniGame {
   setCell(c, r, v) {
     if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return;
     this.grid[r * COLS + c] = v;
+    this.gridVersion = (this.gridVersion || 0) + 1;
     this.terrainDirty = true;
   }
 
@@ -1579,8 +1580,9 @@ export class GuidesScene extends MiniGame {
     if (this.levelOver) return;
     this.levelOver = true;
     this.fast = false;
+    this.endReason = reason;
     this.game.audio.play(reason === 'all' ? 'fanfare' : 'whoosh');
-    this.game.ui.banner(reason === 'all' ? t('guides.allHome') : t('guides.timeUp'), '', 1600);
+    this.game.ui.banner(t(reason === 'all' ? 'guides.allHome' : this.home >= this.level.goal ? 'guides.goalReached' : reason === 'stuck' ? 'guides.stuck' : 'guides.timeUp'), '', 1600);
     this.later(1.8, () => this.end());
   }
 
@@ -1610,7 +1612,7 @@ export class GuidesScene extends MiniGame {
     const starText = '★'.repeat(stars) + '☆'.repeat(3 - stars);
     this.finish({
       title: `${won ? t('guides.win') : t('guides.lose')} ${starText}`,
-      subtitle: t('guides.sub', { name: this.levelName(), home: this.home, total: this.level.total, goal: this.level.goal }),
+      subtitle: t('guides.sub', { name: this.levelName(), home: this.home, total: this.level.total, goal: this.level.goal }) + (won ? '' : `. ${t(this.endReason === 'stuck' ? 'guides.stuckWhy' : 'guides.timeWhy')}`),
       rows: this.ents.map((e) => {
         const top = Object.entries(e.jobs).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 2);
         return {
@@ -1619,7 +1621,7 @@ export class GuidesScene extends MiniGame {
           crown: this.ents.length > 1 && e.total === best && best > 0,
         };
       }),
-      stars: Math.max(1, stars),
+      stars, // (none for a level that was lost)
       action: this.campaign ? t('footer.continue') : this.hasNext ? t('guides.next') : won ? t('guides.again') : t('guides.retry'),
     });
   }
@@ -1681,7 +1683,10 @@ export class GuidesScene extends MiniGame {
       this.timeLeft -= sdt;
       if (this.home >= this.level.total) this.levelDone('all');
       else if (this.timeLeft <= 0) this.levelDone('time');
-      else if (!this.releaseToast && this.released === this.level.total) {
+      else if (this.goingNowhere()) {
+        if (!this.grumbles.some((g) => g.state === 'stop')) this.levelDone('stuck');
+        else if (!this.releaseToast) { this.releaseToast = true; this.game.ui.toast(t('guides.release'), 3500); }
+      } else if (!this.releaseToast && this.released === this.level.total) {
         const stoppers = this.grumbles.filter((g) => g.state === 'stop').length;
         if (stoppers > 0 && this.home + stoppers === this.level.total) {
           this.releaseToast = true;
@@ -1696,6 +1701,7 @@ export class GuidesScene extends MiniGame {
       return;
     }
     this.updateCursors(dt, playing);
+    this.showPops();
     this.renderHud();
   }
 
