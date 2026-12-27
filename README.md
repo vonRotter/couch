@@ -857,6 +857,10 @@ with a trial open).
   (`mazeextras.js`). *Crate Shove* has twenty levels: ice from level 11 and holes from 16; each shows the fewest moves it can
   be done in, worked out by the solver (`cratelevels.js`, `tests/arcade/cratesolver.mjs`). *Echo Bells* has a twist every
   third round from six notes on: from the end, bells that trade places, or a quick tune; a twist done gives a heart back.
+  Every note the tune grows lights a house in the village; the eighth wakes the stone mountain between the bells, and the game
+  has a **last act** (`games/simonfinale.js`): now you make the tune, he rings it back with a note wrong, and you strike the
+  bell that should have rung. Three rounds (as made, from its end, two mistakes). A won game gives stars, a lost one none; the
+  next goes on to twelve notes.
   *Sleepy Lanterns* has twenty-four levels: squares with shapes, lanterns that turn over their corners or their whole row,
   and rings that show what a tap will turn; par is the true fewest. A level done in the fewest (or with all the crystals)
   gives one more star. `tests/arcade/more.test.mjs`.

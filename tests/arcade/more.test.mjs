@@ -1,5 +1,5 @@
 // The five calmer hall games past their classic idea: ice and holes (Crate Shove), shapes and new lanterns (Sleepy
-// Lanterns), crystals, gates, moles, and loops (Tunnel Trek), twists (Echo Bells), chains, boom blocks, and rubble (Block Drop).
+// Lanterns), crystals, gates, moles, and loops (Tunnel Trek), twists and the mountain's last act (Echo Bells), chains, boom blocks, and rubble (Block Drop).
 import { open, close, test, assert, done, sim } from '../lively/helper.mjs';
 import { startArcade, R } from './arcade.mjs';
 
@@ -90,6 +90,43 @@ await test('bells: a six-note tune is rung from its end, nine notes trade places
     g.goal = 9; out.plain = g.twistAt(6); return out;
   });
   assert(o.twists.join() === ',back,,move,quick,back' && o.back.join() === '3,6,7' && o.moved && o.stand && o.score === 9 && o.home && o.plain === null, JSON.stringify(o));
+});
+
+/** Echo Bells at the last act (game: 0 the first, 1 the one after a win), with a tune of your own made and a struck bell. */
+const mountain = (game, body) => R(page, (r, g0, G, [game, body]) => {
+  r.makeGame(0, game); r.state = 'play'; const g = r.g, till = (f, n = 3000) => { for (let i = 0; i < n; i++) { if (f()) return true; window.tick(1 / 60); } return false; };
+  const wake = () => { g.seq = Array.from({ length: g.finAt }, (_, i) => i % 4); g.listen(0); till(() => g.phase === 'answer'); for (let i = 0; i < g.finAt; i++) g.answer(g.want(i)); };
+  const make = () => { till(() => g.phase === 'make'); let n = 0; while (g.phase === 'make' && n++ < 40) { const can = [0, 1, 2, 3].filter((b) => g.mayRing(b)); g.finStrike(can[n % can.length]); } };
+  return new Function('r', 'g', 'till', 'wake', 'make', body)(r, g, till, wake, make);
+}, [game, body]);
+
+await test('bells: a tune of eight notes lights the last house and wakes the mountain; your own tune: no bell twice in a row, all four in it', async () => {
+  await hold('simon');
+  const o = await mountain(0, `const out = { houses: g.houses.length, first: g.finAt }; g.hearts = 1; wake(); out.phase = g.phase; out.hearts = g.hearts; window.tick(1); out.lit = g.houses.every((h) => h.on > 0.9);
+    till(() => g.phase === 'make'); g.finStrike(0); g.finStrike(0); out.twice = g.fin.own.length; g.finStrike(1); g.finStrike(0); out.left = [0, 1, 2, 3].filter((b) => g.mayRing(b)).join(); g.finStrike(1); out.dark = g.fin.own.length;
+    g.finStrike(3); g.finStrike(2); out.echo = g.phase; out.hurt = g.hearts; return out;`);
+  assert(o.houses === 8 && o.first === 8 && o.phase === 'wake' && o.hearts === 3 && o.lit, JSON.stringify(o));
+  assert(o.twice === 1 && o.left === '2,3' && o.dark === 3 && o.echo === 'echo' && o.hurt === 3, JSON.stringify(o));
+});
+
+await test('bells: strike the bell that should have rung; three rounds win two stars, and the next game goes to twelve notes', async () => {
+  const stars = await R(page, (r, g, G) => { const add = G.roster.addStars.bind(G.roster); window.paid = []; G.roster.addStars = (n) => { window.paid.push(n); return add(n); }; return 1; });
+  const o = await mountain(0, `const out = { rounds: [], slips: [] }; wake();
+    for (let n = 0; n < 3; n++) { make(); const F = g.fin; out.rounds.push(g.rule.back ? 'back' : 'as made'); out.slips.push(F.slips.length); out.differ = F.slips.every((s) => s.bell !== g.should(s.k) && s.bell !== g.should(s.k - 1));
+      while (g.phase === 'echo') { if (!till(() => F.open || g.phase !== 'echo')) break; if (g.phase !== 'echo') break; const b = g.should(F.open.k); g.finStrike(b); g.finStrike(b); } out['p' + n] = g.phase; till(() => g.phase !== 'caught'); }
+    out.hearts = g.hearts; out.won = g.won; till(() => g.state === 'over'); r.state = 'play'; r.update(0); out.title = document.querySelector('.arc-panel .results-title')?.textContent; out.next = g.nextTour; r.choose('again'); out.goal = r.g.finAt; out.start = r.g.seq.length; return out;`);
+  const paid = await page.evaluate(() => window.paid);
+  assert(stars && o.rounds.join() === 'as made,back,as made' && o.slips.join() === '1,1,2' && o.differ && o.p0 === 'caught' && o.p1 === 'caught' && o.p2 === 'caught', JSON.stringify(o));
+  assert(o.hearts === 3 && o.won && /sings/.test(o.title) && paid.join() === '2' && o.goal === 12 && o.start === 4, JSON.stringify([o, paid]));
+});
+
+await test('bells: a bell struck when he was right, another bell, or a mistake that slips by costs a heart; a lost game pays no stars and keeps its tune', async () => {
+  const o = await mountain(0, `const out = {}; window.paid = []; wake(); make(); const F = g.fin;
+    till(() => F.idx === 1); g.finStrike(g.should(0)); out.right = [g.hearts, g.phase]; till(() => g.phase === 'echo' && F.open); g.finStrike((g.should(F.open.k) + 1) % 4); out.other = [g.hearts, g.phase];
+    till(() => g.phase === 'echo'); till(() => g.phase !== 'echo'); out.missed = [g.hearts, g.phase]; till(() => g.state === 'over'); r.state = 'play'; r.update(0); out.won = g.won; out.score = g.score; out.next = g.nextTour; out.paid = window.paid.join(); return out;`);
+  assert(o.right.join() === '2,again' && o.other.join() === '1,again' && o.missed.join() === '0,sleep' && !o.won && o.score === 8 && o.next === 0 && o.paid === '0', JSON.stringify(o));
+  const later = await mountain(1, 'const out = { at: g.finAt, houses: g.houses.length }; wake(); make(); out.back = !!g.rule.back; out.score = g.score; out.trials = g.stats().trials.join(); return out;');
+  assert(later.at === 12 && later.houses === 12 && later.back && later.score === 12 && later.trials === 'simon.eight,simon.twelve', JSON.stringify(later));
 });
 
 await test('blocks: a chain and three rows at once earn a boom block, it clears round itself; rubble comes counted down, with a gem', async () => {

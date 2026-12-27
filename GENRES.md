@@ -80,7 +80,7 @@ Each genre has a read-aloud card in the passport (English and Norwegian, `pp.car
 | Block Drop (`blocks`) | Game Hall (classic) | Puzzle game | Puzzles, Thinking ahead | a game finished with points |
 | Tunnel Trek (`maze`) | Game Hall (classic) | Puzzle game | Exploring, Remembering | a maze found through |
 | Crate Shove (`crates`) | Game Hall (classic) | Puzzle game | Thinking ahead, Puzzles | a level solved |
-| Echo Bells (`simon`) | Game Hall (classic) | Arcade classic | Remembering, Timing | a game finished with a tune rung back |
+| Echo Bells (`simon`) | Game Hall (classic) | Arcade classic | Remembering, Timing | a game finished with a tune rung back (won or lost) |
 | Sleepy Lanterns (`lights`) | Game Hall (classic) | Puzzle game | Puzzles, Thinking ahead | a level solved |
 | Brick Bonk (`bonk`) | Game Hall (classic) | Arcade classic | Timing, Aiming | a game finished with a brick bonked |
 | Paddle Pals (`pong`) | Game Hall (classic) | Sports | Timing, Aiming | a match played (a point scored by anyone) |

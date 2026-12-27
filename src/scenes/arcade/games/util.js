@@ -17,7 +17,7 @@ export function M(geo, color, x = 0, y = 0, z = 0) {
   return m;
 }
 export const glow = (color, emissive) => toon(color, { emissive });
-export { toon, basic, COLORS };
+export { toon, basic, COLORS, sharedGeo };
 
 export const cx = (c, cols) => c - (cols - 1) / 2;
 export const cz = (r, rows) => r - (rows - 1) / 2;

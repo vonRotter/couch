@@ -74,7 +74,7 @@ time**: Start (`Esc`) freezes every game, the solo island's activities, puzzle l
 | Game Hall: Block Drop | longer moment before a piece locks | – (the landing ghost is always shown) | – | early game overs: timing, speed | – | instant retry |
 | Game Hall: Tunnel Trek | (no timer) | – | – | long on a level: skip (5) | level | try the level again |
 | Game Hall: Crate Shove | (turn-based) | – | – | starting over, long on a level: skip (5) | level | undo as often as you like; [B] twice starts over |
-| Game Hall: Echo Bells | slower tune, longer wait | – | – | lost hearts: timing, speed | – | instant retry |
+| Game Hall: Echo Bells | slower tune, longer wait, a slower mountain | – | – | lost hearts: timing, speed | – | instant retry |
 | Game Hall: Sleepy Lanterns | (turn-based) | – | – | many taps over par, long on a level: skip (5) | level | [B] takes a tap back |
 | Game Hall: Brick Bonk | catches a little past the paddle's ends | the ball's path ahead (a lot: further, leans to the bricks) | – | lost balls: timing, speed | – | instant retry |
 | Game Hall: Paddle Pals | catches a little past the paddle's ends | marks where the ball comes | – | lost points: timing, speed | – | instant retry |

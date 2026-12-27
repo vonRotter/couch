@@ -243,13 +243,13 @@ export class ArcadeRunner {
 
   // ---------- the game ----------
 
-  makeGame(level = this.startLevel) {
+  makeGame(level = this.startLevel, tour = 0) {
     if (this.g) { this.g.dispose?.(); this.root.remove(this.g.root); }
     const root = new THREE.Group();
     this.root.add(root);
     const host = this;
     const kit = {
-      root, rng: this.rng, p: this.p, puzzle: this.puzzle, level, game: this.game,
+      root, rng: this.rng, p: this.p, puzzle: this.puzzle, level, tour, game: this.game, // (tour: games won in a row, for a game that goes on harder)
       timing: () => timingScale(this.p),
       aim: () => aimLevel(this.p, this.game),
       calm: () => calmOn(),
@@ -487,7 +487,8 @@ export class ArcadeRunner {
     this.report({ proper: G.proper ? G.proper() : score > 0, mastery: st.mastery || [], trials: st.trials || [] });
     if (G.poorGame ? G.poorGame() : score < 3) this.fail(G.failKind || 'timing');
     else overcame(this.host, this.part);
-    this.game.roster.addStars(score > 0 ? 1 : 0);
+    this.game.roster.addStars(G.stars ? G.stars() : score > 0 ? 1 : 0); // (a game that can be won pays for a win)
+    if (G.won) this.confettiBurst();
     this.panel({ title: G.overTitle?.() || t('arc.over'), sub: G.overSub?.() || '', score, best: rec, items: ['again', 'back'] });
   }
 
@@ -568,7 +569,7 @@ export class ArcadeRunner {
 
   pick(k) {
     this.game.audio.play('select');
-    if (k === 'again') { this.makeGame(); this.ready(); return; }
+    if (k === 'again') { this.makeGame(this.startLevel, this.g.nextTour || 0); this.ready(); return; }
     if (k === 'retry' || k === 'replay') { this.makeGame(this.g.level ?? this.startLevel); this.ready(); return; }
     if (k === 'next') { this.makeGame(this.g.level + 1); this.ready(); return; }
     if (k === 'collect') { this.finishPuzzle(true); return; }
