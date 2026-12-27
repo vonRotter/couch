@@ -1,3 +1,4 @@
+import { winCrate } from '../core/place.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { BaseScene } from '../core/scene.js';
@@ -812,6 +813,7 @@ export class StoryScene extends BaseScene {
     this.refreshNodes();
     const unlocked = this.maxUnlocked() > wasMax && this.maxUnlocked() > node.i;
     this.resultInfo = { node, result, stars, before, unlocked };
+    if (stars >= 2 && !result.quit) this.resultInfo.crate = winCrate(this.game.roster, 'story'); // the stage's goal reached together: a crate for Our place
     this.state = 'result';
     this.stateT = 0;
     this.renderResult();
@@ -839,6 +841,7 @@ export class StoryScene extends BaseScene {
       <div class="results-sub">${esc(best)} · <span class="star-icon"></span> ${esc(t('story.result.total', { n: total, max: MAX_STARS }))}</div>
       ${unlocked ? `<div class="results-sub" style="color:#3f9a32">${esc(t('story.result.unlocked'))}</div>` : ''}
       ${total === MAX_STARS && stars > before ? `<div class="results-sub" style="color:#e85a35">${esc(t('story.allStars', { n: MAX_STARS }))}</div>` : ''}
+      ${this.resultInfo.crate ? `<div class="results-sub">📦 ${esc(t('place.won'))}</div>` : ''}
       <div class="results-footer blink" style="margin-top:10px">${esc(t('story.result.hint'))}</div>`;
     this.setPanel(html, 'panel story-result');
   }

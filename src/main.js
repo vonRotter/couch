@@ -52,6 +52,7 @@ import { ARCADE_KEYS } from './scenes/arcade/defs.js';
 import { activateProfile, updateProfile, soloSaveKey, getProfile } from './core/profiles.js';
 import { StartScene } from './scenes/start.js';
 import { coopReward, nameList } from './core/coop.js';
+import { winCrate } from './core/place.js';
 import { setVoice, voiceOn, hasVoice, say, setBabble, babbleMode, setVoiceAudio, voiceLog } from './core/voice.js';
 import * as assist from './core/assist.js';
 import { settingsFor, deviceSettings, screenSettings, assistVersion, TEXT_SIZES, setCalm } from './core/assist.js';
@@ -438,6 +439,7 @@ class Game {
    */
   coopFinished(scene) {
     if (this.solo || !scene.key) return;
+    if (!this.campaign && scene.wonIt) scene.crateWon = winCrate(this.roster, scene.key); // Our place (a story stage: story.js)
     const key = this.campaign ? 'story' : scene.key; // the story's stages and bosses count as the Story
     const got = [];
     for (const p of this.roster.players) {

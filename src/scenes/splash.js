@@ -1711,6 +1711,7 @@ export class SplashScene extends MiniGame {
     const winner = a === b ? -1 : a > b ? 0 : 1;
     const ranked = [...this.ctrls].sort((x, y) => (y.team === winner) - (x.team === winner) || y.points - x.points || y.hits - x.hits);
     this.finish({
+      won: winner < 0 || ranked.some((c) => c.team === winner && !c.bot),
       title: winner < 0 ? t('ball.draw') : t('ball.winTitle', { team: t(`ball.team.${winner}`) }),
       subtitle: `${t('ball.team.0')} ${t('ball.sub', { a, b })} ${t('ball.team.1')}`,
       rows: ranked.map((c) => ({

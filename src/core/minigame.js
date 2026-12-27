@@ -37,10 +37,11 @@ export class MiniGame extends BaseScene {
     this.onStart?.();
   }
 
-  finish({ title, subtitle, rows, stars = 2, action = t('footer.continue') }) {
+  finish({ title, subtitle, rows, stars = 2, action = t('footer.continue'), won = true }) {
     if (this.state === 'results') return;
     this.state = 'results';
     this.resultsDelay = 1.6;
+    this.wonIt = won; // the players won, or played a match against each other to its end (a lost cup, cave or siege: false)
     this.playTime = this.time - (this.playStart ?? 0);
     if (this.campaign) this.game.reportStage?.(this);
     if (this.schoolId && this.game.solo) recordSchool(this.game.roster, this.schoolId, this.schoolScore?.() ?? parseInt(rows[0]?.value, 10));
@@ -57,7 +58,7 @@ export class MiniGame extends BaseScene {
       title,
       subtitle,
       rows,
-      footer: `${stars ? `<span class="star-icon"></span> ${t('footer.stars', { n: stars })} · ` : ''}<span class="blink">${action}</span>`,
+      footer: `${this.crateWon ? `📦 ${t('place.won')} · ` : ''}${stars ? `<span class="star-icon"></span> ${t('footer.stars', { n: stars })} · ` : ''}<span class="blink">${action}</span>`,
     });
     if (stars) this.celebrate();
   }

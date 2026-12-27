@@ -602,7 +602,7 @@ export class BubbleScene extends MiniGame {
         css: e.p.css, name: e.p.name, value: e.score,
         detail: t('bubble.detail', { f: e.fruits, r: e.rescues }), crown: i === 0 && e.score > 0,
       })),
-      stars: tower ? tower.stars : 3,
+      stars: tower ? tower.stars : 3, won: !tower || !!this.won,
     });
   }
 

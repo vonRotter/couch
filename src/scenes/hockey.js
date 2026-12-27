@@ -698,7 +698,7 @@ export class HockeyScene extends MiniGame {
         css: e.css, name: e.name, value: t('ball.goals', { n: e.goals }),
         detail: `${t(`ball.team.${e.team}`)} · ${t('hockey.shots', { n: e.shots })} · ${t('hockey.steals', { n: e.steals })}`, crown: e.team === winner,
       })),
-      stars: cup ? cup.stars : 2,
+      stars: cup ? cup.stars : 2, won: cup ? !!this.cupWon : winner < 0 || ranked.some((e) => e.team === winner),
     });
   }
 

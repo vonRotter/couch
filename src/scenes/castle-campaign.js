@@ -1466,7 +1466,7 @@ export class CastleCampaignScene extends MiniGame {
         detail: `${e.bonks === 1 ? t('castle.bonk1') : t('castle.bonks', { n: e.bonks })} · ${t('castle.built', { n: e.built })}${e.freed ? ` · ${t('kc.res.freed', { n: e.freed })}` : ''}`,
         crown: won,
       })),
-      stars,
+      stars, won: !!won,
       action: t('kc.res.hint'),
     });
     // Star tally on the results panel.

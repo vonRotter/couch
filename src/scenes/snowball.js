@@ -1507,6 +1507,7 @@ export class SnowballScene extends MiniGame {
       return e.walls === 1 ? t('snowball.wall1') : t('snowball.walls', { n: e.walls });
     };
     this.finish({
+      won: winner < 0 || ranked.some((e) => e.team === winner),
       title: winner < 0 ? t('ball.draw') : t('ball.winTitle', { team: t(`ball.team.${winner}`) }),
       subtitle: `${t(`snowball.mode.${this.mode}`)} · ${t('ball.team.0')} ${t('ball.sub', { a, b })} ${t('ball.team.1')}`,
       rows: ranked.map((e) => ({

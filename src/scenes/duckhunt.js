@@ -1005,6 +1005,7 @@ export class DuckHuntScene extends MiniGame {
     if (this.won) subtitle += ` · ${t('duckhunt.faster')}`;
     if (newBest) subtitle += ` · ${t('duckhunt.newBest')}`;
     this.finish({
+      won: !!this.won || !!this.versus,
       title,
       subtitle,
       rows: ranked.map((s) => ({

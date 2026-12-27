@@ -1611,6 +1611,7 @@ export class GuidesScene extends MiniGame {
     this.barCache = '';
     const starText = '★'.repeat(stars) + '☆'.repeat(3 - stars);
     this.finish({
+      won: !!won,
       title: `${won ? t('guides.win') : t('guides.lose')} ${starText}`,
       subtitle: t('guides.sub', { name: this.levelName(), home: this.home, total: this.level.total, goal: this.level.goal }) + (won ? '' : `. ${t(this.endReason === 'stuck' ? 'guides.stuckWhy' : 'guides.timeWhy')}`),
       rows: this.ents.map((e) => {

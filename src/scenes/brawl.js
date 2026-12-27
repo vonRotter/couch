@@ -546,7 +546,7 @@ export class BrawlScene extends MiniGame {
         css: e.css, name: e.name, value: cup ? t('brawl.bonks', { n: e.bonks || 0 }) : e.stocks > 0 ? t('brawl.left', { n: e.stocks }) : t('brawl.ghost'),
         detail: t('brawl.detail', { k: e.kos, f: e.falls }), crown: i === 0 && (!cup || this.cupWon),
       })),
-      stars: cup ? (this.cupWon ? 5 : 1 + (this.round || 0)) : 3,
+      stars: cup ? (this.cupWon ? 5 : 1 + (this.round || 0)) : 3, won: !cup || !!this.cupWon,
     });
   }
 

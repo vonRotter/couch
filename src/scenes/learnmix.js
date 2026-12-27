@@ -229,7 +229,7 @@ export class LearnMixScene extends MiniGame {
     const top = total(ranked[0]);
     const sum = this.players.reduce((s, p) => s + total(p), 0);
     this.finish({
-      title: t(won ? 'fin.won' : 'fin.lost'),
+      won: !!won, title: t(won ? 'fin.won' : 'fin.lost'),
       subtitle: won ? `${t('learnmix.sub', { n: sum })}. ${F.grade < GRADES ? t('fin.next', { n: F.grade + 1 }) : t('fin.top')}` : `${F.why} ${t('fin.got', { n: F.step, m: F.steps })}`,
       rows: ranked.map((p) => ({
         css: p.css, name: p.name, value: String(total(p)),

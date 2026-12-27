@@ -14,6 +14,12 @@ import { makeGameIcon } from './hub-icons.js';
 import { makeFerry } from './ferry-model.js';
 import { ProfilePicker, JoinPicker, listProfiles } from '../core/profiles.js';
 import { MAX_PLAYERS } from '../core/roster.js';
+import { Together, HEAD } from './hub/together.js';
+import { Place, SPOTS } from './hub/place.js';
+import { makeFire } from './hub/fire.js';
+import { makeStage } from './hub/stage.js';
+import { makeTreehouse, balloonBurst } from './hub/treehouse.js';
+import { makeBridge, flyShot, shotLanded } from './hub/cannon.js';
 
 const ISLAND_R = 45;
 const RING_R = 38;
@@ -138,7 +144,8 @@ export class HubScene extends BaseScene {
     this.helpEl = null;
     // emotes: every player has their own wheel (a pad's Y; G for the keyboard player who moved last)
     this.padLayout = 'walk'; // input.js: Y is not a second A here (it opens the wheel); menus pick with A
-    this.emotes = new Emotes(this);
+    this.emotes = new Emotes(this, { onEmote: (p, kind) => this.onPlayerEmote(p, kind) });
+    this.initTogether(); // towers, lifting a friend, answered emotes (hub/together.js)
     this.eduOn = game.roster.progress.edu !== false;
     this.switchCd = 0;
     this.baskets = game.roster.progress.baskets || 0;
@@ -149,6 +156,8 @@ export class HubScene extends BaseScene {
     this.buildPlayground();
     this.buildNature();
     this.buildStars();
+    // our place: what the group builds together (hub/place.js)
+    if (!solo) this.initPlace({ fire: makeFire, stage: makeStage, tree() { return makeTreehouse(this.scene, TRAMPOLINE); }, bridge: makeBridge });
 
     const pad = this.pads.find((d) => d.key === fromGame);
     // off the ferry: just up the beach from the ferry pad, with the view already there
@@ -599,6 +608,7 @@ export class HubScene extends BaseScene {
       this.pads.every((p) => Math.hypot(p.x - x, p.z - z) > PAD_R + d + 1.5) &&
       STAR_SPOTS.every(([sx, sz]) => Math.hypot(sx - x, sz - z) > d + 1.6) &&
       this.obstacles.every((o) => Math.hypot(o.x - x, o.z - z) > o.r + d + 1.2) &&
+      (this.solo || Object.values(SPOTS).every((q) => Math.hypot(q.x - x, q.z - z) > (q.clear || q.r) + d + 1)) && // (room for our place, and nothing between it and the camera)
       !nearPath(x, z, d + 1.2) && Math.hypot(x - CORNER.x, z - CORNER.z) > 9.5;
     let placed = 0;
     for (let i = 0; i < 1200 && placed < 44; i++) {
@@ -677,7 +687,7 @@ export class HubScene extends BaseScene {
     tag.textContent = p.deviceLabel;
     const e = {
       p, ch, x, y: 0, z, vx: 0, vy: 0, vz: 0, grounded: true, tag, tagPos: new THREE.Vector3(),
-      bHold: 0, bAction: null, prevB: false, carry: null, charge: 0, riding: null, potCd: 0, hatCd: 0, bonkT: 0,
+      on: null, busy: null, bHold: 0, bAction: null, prevB: false, carry: null, charge: 0, riding: null, potCd: 0, hatCd: 0, bonkT: 0,
     };
     this.entities.set(p, e);
     this.puffs.burst(new THREE.Vector3(x, 0.6, z), 0xffffff, { count: 14, speed: 4, size: 0.4 });
@@ -686,6 +696,8 @@ export class HubScene extends BaseScene {
 
   despawn(e) {
     if (e.carry) this.drop(e);
+    this.freeAll(e);
+    this.hints.get(e)?.el.remove(); this.hints.delete(e);
     if (e.riding) e.riding.rider = null;
     this.puffs.burst(new THREE.Vector3(e.x, 0.6, e.z), 0xffffff, { count: 14, speed: 4, size: 0.4 });
     this.scene.remove(e.ch.group);
@@ -822,8 +834,9 @@ export class HubScene extends BaseScene {
       // a press right after another [B] action (a throw, a pick-up, a hat...) never starts "hold to leave":
       // a quick double tap (hold to toggle latches it) or mashing must not walk a player out of the game
       e.bAction = this.time - (e.bActT ?? -9) < 0.6 ? 'none' : 'hold';
-      if (e.carry) {
-        e.bAction = 'throw';
+      let act = null;
+      if (e.carry || e.holds) {
+        e.bAction = e.carry ? 'throw' : 'toss';
         e.charge = 0;
       } else if (Math.hypot(e.x - HAT_STAND.x, e.z - HAT_STAND.z) < 1.7) {
         e.bAction = 'hat';
@@ -832,6 +845,9 @@ export class HubScene extends BaseScene {
         e.bAction = 'swap';
         e.swapReady = !e.swapReady;
         this.game.audio.play(e.swapReady ? 'join' : 'select');
+      } else if (this.sites && (act = this.placeB(e))) {
+        e.bAction = act; // (a crate, a hammer, a seat, an instrument...)
+        if (e.busy) { e.prevB = inp.b; e.bActT = this.time; e.ch.group.scale.setScalar(1); return true; }
       } else {
         const toy = this.toys.find((b) => !b.holder && Math.hypot(b.x - e.x, b.z - e.z) < 1.6 && Math.abs(b.y - (e.y + 0.6)) < 1.6);
         if (toy) {
@@ -840,18 +856,22 @@ export class HubScene extends BaseScene {
           e.carry = toy;
           e.ch.squash(1.2);
           this.game.audio.play('select');
+        } else {
+          const o = this.friendNear(e);
+          if (o) { e.bAction = 'lift'; this.liftFriend(e, o); }
         }
       }
     }
     if (e.bAction && e.bAction !== 'hold' && inp.bPressed) e.bActT = this.time; // (a chain of quick presses stays 'none')
     if (inp.b) {
-      if (e.bAction === 'throw') e.charge += dt;
+      if (e.bAction === 'throw' || e.bAction === 'toss') e.charge += dt;
       if (e.bAction === 'hold') {
         e.bHold += dt;
         if (e.bHold > 1.3) { this.despawn(e); this.refreshTitle(); return true; }
       }
     } else {
       if (e.prevB && e.bAction === 'throw') { this.throwToy(e); e.bActT = this.time; }
+      if (e.prevB && e.bAction === 'toss') { this.letGo(e, Math.min(1, e.charge)); e.bActT = this.time; }
       e.bHold = 0;
       e.bAction = null;
     }
@@ -878,6 +898,15 @@ export class HubScene extends BaseScene {
       b.vx = (tx - b.x) / T;
       b.vz = (tz - b.z) / T;
       b.vy = (H.y - b.y + 11 * T * T) / T;
+    }
+    if (b.balloon) { // a water balloon finds a friend it is thrown toward
+      for (const o of this.entities.values()) {
+        const dx = o.x - b.x, dz = o.z - b.z, d = Math.hypot(dx, dz);
+        if (o === e || d > 16 || (d > 0.8 && (Math.sin(yaw) * dx + Math.cos(yaw) * dz) / d < 0.86)) continue;
+        const T = 0.5 + d * 0.045;
+        b.vx = (dx + o.vx * T * 0.6) / T; b.vz = (dz + o.vz * T * 0.6) / T; b.vy = (o.y + 0.9 - b.y) / T + 11 * T;
+        break;
+      }
     }
     b.holder = null;
     b.thrower = e;
@@ -907,6 +936,10 @@ export class HubScene extends BaseScene {
     }
     const audio = this.game.audio;
     e.potCd -= dt; e.hatCd -= dt; e.bonkT -= dt;
+    if (e.heldBy) { this.updateHeld(e, inp, dt); return; } // over a friend's head
+    if (e.act) { e.ch.update(dt, { moving: 0, grounded: true }); e.prevB = inp.b; return; } // an answered emote (updateActs moves them)
+    if (e.shot && flyShot.call(this, e, inp, dt)) return; // out of the cannon
+    if (e.busy) { this.updateBusy(e, inp, dt); e.prevB = inp.b; e.bAction = null; e.bHold = 0; return; } // a crate, a seat, an instrument...
     if (this.handleB(e, inp, dt)) return;
 
     if (e.riding) {
@@ -915,19 +948,22 @@ export class HubScene extends BaseScene {
     }
 
     const tx = inp.x * SPEED, tz = -inp.y * SPEED;
-    const acc = (e.grounded ? 50 : 26) * dt;
+    const acc = (e.grounded ? 50 : e.thrown ? (inp.x || inp.y ? 7 : 0) : 26) * dt; // (thrown: flies where it was thrown, and steers a little)
     e.vx += THREE.MathUtils.clamp(tx - e.vx, -acc, acc);
     e.vz += THREE.MathUtils.clamp(tz - e.vz, -acc, acc);
     if (inp.aPressed && e.grounded) {
       e.vy = JUMP;
       e.grounded = false;
+      e.on = null;
       e.ch.squash(1.3);
       audio.play('jump');
     }
 
+    this.rideHead(e, dt, inp);
     e.x += e.vx * dt;
     e.z += e.vz * dt;
     for (const o of this.obstacles) {
+      if (o.deck) continue; // (a floor up in the air: walk under it)
       const dx = e.x - o.x, dz = e.z - o.z;
       const d = Math.hypot(dx, dz);
       const min = o.r + PR;
@@ -941,8 +977,7 @@ export class HubScene extends BaseScene {
         if (o.hatStand) this.touchHatStand(e);
       }
     }
-    const rr = Math.hypot(e.x, e.z);
-    if (rr > ISLAND_R - 0.6) { e.x *= (ISLAND_R - 0.6) / rr; e.z *= (ISLAND_R - 0.6) / rr; }
+    this.keepOnLand(e, ISLAND_R - 0.6);
 
     e.vy -= GRAVITY * dt;
     const prevY = e.y;
@@ -955,8 +990,17 @@ export class HubScene extends BaseScene {
         floorObj = o;
       }
     }
-    const wasGrounded = e.grounded;
-    if (e.y <= floor) {
+    const deck = this.sites && this.deckUnder(e.x, e.z, prevY); // the stage, the lift
+    if (deck && deck.top > floor) { floor = deck.top; floorObj = null; }
+    const head = e.vy <= 0 || e.on ? this.headUnder(e, prevY) : null; // a friend to stand on
+    if (head && head.y + HEAD > floor) { floor = head.y + HEAD; floorObj = null; }
+    const wasGrounded = e.grounded, onHead = head && head.y + HEAD === floor;
+    if (e.hoopT > this.time) this.checkBeanHoop(e, prevY);
+    if (e.y <= floor || (e.on && onHead && e.on === head)) {
+      if (onHead && e.on !== head) { e.on = head; e.onX = head.x; e.onZ = head.z; head.ch.squash(0.8); if (!wasGrounded) audio.play('boing'); }
+      if (!onHead) e.on = null;
+      if (e.shotLand) shotLanded.call(this, e);
+      e.thrown = false;
       e.y = floor;
       if (floorObj?.bounce && e.vy < 0) {
         e.vy = floorObj.bounce;
@@ -975,6 +1019,7 @@ export class HubScene extends BaseScene {
       }
     } else {
       e.grounded = false;
+      e.on = null;
     }
 
     // Hop onto a free swing seat.
@@ -1046,7 +1091,7 @@ export class HubScene extends BaseScene {
   }
 
   separatePlayers() {
-    const list = [...this.entities.values()].filter((e) => !e.riding);
+    const list = [...this.entities.values()].filter((e) => !e.riding && !e.heldBy && !e.busy && !e.act && !e.shot);
     for (let i = 0; i < list.length; i++) {
       for (let j = i + 1; j < list.length; j++) {
         const a = list[i], b = list[j];
@@ -1105,7 +1150,7 @@ export class HubScene extends BaseScene {
         b.vx *= f; b.vz *= f;
       }
       for (const o of this.obstacles) {
-        if (o.top !== undefined && b.y - b.r >= o.top - 0.1) continue;
+        if (o.deck || (o.top !== undefined && b.y - b.r >= o.top - 0.1)) continue;
         const dx = b.x - o.x, dz = b.z - o.z;
         const d = Math.hypot(dx, dz);
         if (d < o.r + b.r && d > 1e-4) {
@@ -1122,6 +1167,7 @@ export class HubScene extends BaseScene {
         const vn = b.vx * nx + b.vz * nz;
         if (vn > 0) { b.vx -= 1.7 * vn * nx; b.vz -= 1.7 * vn * nz; }
       }
+      if (b.balloon && balloonBurst.call(this, b, prevY)) continue;
       this.checkHoop(b, prevY);
       this.checkPins(b);
       // Bonk a friend (just for laughs).
@@ -1260,6 +1306,7 @@ export class HubScene extends BaseScene {
     const f = Math.max(0, 1 - 0.9 * dt);
     b.vx *= f; b.vz *= f;
     for (const o of this.obstacles) {
+      if (o.deck) continue;
       const dx = b.x - o.x, dz = b.z - o.z;
       const d = Math.hypot(dx, dz);
       if (d < o.r + b.r && d > 1e-4) {
@@ -1463,7 +1510,7 @@ export class HubScene extends BaseScene {
       }
       let on = 0;
       for (const e of this.entities.values()) {
-        if (Math.hypot(e.x - pad.x, e.z - pad.z) < PAD_R && e.y < 2 && !e.riding) on++;
+        if (Math.hypot(e.x - pad.x, e.z - pad.z) < PAD_R && e.y < 2 && !e.riding && !e.busy && !e.shot) on++;
       }
       const ready = n > 0 && on >= need;
       pad.progress = THREE.MathUtils.clamp(pad.progress + (ready ? dt / 1.8 : -dt * 1.5), 0, 1);
@@ -1502,7 +1549,7 @@ export class HubScene extends BaseScene {
       target.set(Math.sin(this.time * 0.1) * 5, 0, -2);
       spread = 40;
     }
-    const zoom = THREE.MathUtils.clamp(0.8 + spread / 22, 0.8, 2.7);
+    const zoom = THREE.MathUtils.clamp(0.8 + spread / 22, 0.8, this.sites?.bridge.on ? 3.4 : 2.7); // (the islet lies further out)
     const k = Math.min(1, dt * 3);
     this.camTarget.lerp(target, k);
     this.camPos.lerp(new THREE.Vector3(this.camTarget.x, 13 * zoom, this.camTarget.z + 13 * zoom), k);
@@ -1566,7 +1613,7 @@ export class HubScene extends BaseScene {
     this.helpEl = this.game.ui.panel(`
       <div class="help-panel">
         <h2>${t('help.title')}</h2>
-        <ul>${[1, 2, 8, 3, 7, 9, 4, 5, 6].map((i) => `<li>${t(`help.${i}`)}</li>`).join('')}</ul>
+        <ul>${[1, 2, 8, 3, 7, 9, 10, 4, 5, 6].map((i) => `<li>${t(`help.${i}`)}</li>`).join('')}</ul>
       </div>`);
   }
 
@@ -1578,9 +1625,13 @@ export class HubScene extends BaseScene {
     if (!menu && !this.launching && this.players.some((p) => this.input(p)?.cPressed && !this.emotes.isOpen(p))) this.openMode(0);
     if (menu) this.emotes.closeAll();
     const keyOwner = this.emoteKeyOwner();
-    for (const e of [...this.entities.values()]) if (!menu) this.updatePlayer(e, dt, keyOwner);
+    const order = [...this.entities.values()].sort((a, b) => a.y - b.y); // (from the ground up: a tower moves together)
+    for (const e of order) if (!menu) this.updatePlayer(e, dt, keyOwner);
     this.emotes.update(dt); // after the beans' own update: the emote moves add to their pose
+    this.updateActs(dt);
+    this.updateTowers(dt);
     this.separatePlayers();
+    if (this.sites && !menu) this.updatePlace(dt);
     this.updateToys(dt);
     this.updatePins(dt);
     this.updateBeachBall(dt);
@@ -1596,6 +1647,7 @@ export class HubScene extends BaseScene {
       e.tagPos.set(e.x, e.y + 2, e.z);
       this.game.ui.place(e.tag, e.tagPos, this.camera);
     }
+    this.updateHints();
     const goal = this.game.roster.nextHatGoal();
     const hint = this.players.length ? `<div class="pill" style="font-size:clamp(12px,1.1vw,18px)">${t(this.solo ? 'solo.hint' : 'hub.hint', { name: this.game.solo?.profile.name || '' })}</div>` : '';
     this.game.ui.setCorner(`${hint}<div class="pill"><span class="star-icon"></span><b>${this.game.roster.stars}</b>${goal ? `<span style="opacity:.7">${t('hub.nextHat', { n: goal.stars })}</span>` : ''}</div>`);
@@ -1607,3 +1659,5 @@ export class HubScene extends BaseScene {
     for (const e of this.entities.values()) e.ch.update(dt, {});
   }
 }
+
+Object.assign(HubScene.prototype, Together, Place);

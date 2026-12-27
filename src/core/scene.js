@@ -67,6 +67,7 @@ export class BaseScene {
         if (m.map && !m.map.userData.shared) m.map.dispose();
         m.dispose();
       }
+      if (o.isLight) o.dispose(); // (its shadow map: about 2000 x 2000 pixels of memory per visit otherwise)
     });
     if (this.scene.background?.dispose) this.scene.background.dispose();
   }

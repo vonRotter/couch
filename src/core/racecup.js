@@ -74,7 +74,7 @@ export const makeRaceCup = ({ list, game, course, win }) => ({
         css: k.p.css, name: k.p.name, crown: i === 0, value: whole ? t('kc.pts', { n: k.points }) : t(`ord.${i}`),
         detail: whole ? t('kc.places', { a: k.places.join(', ') }) : k.finished ? `${k.finishTime.toFixed(1)} s` : t('kart.lapShort', { n: Math.max(1, Math.min(this.laps, k.lap)) }),
       })),
-      stars: top.p.bot ? 2 : whole ? 5 : 3,
+      stars: top.p.bot ? 2 : whole ? 5 : 3, won: !top.p.bot,
     };
   },
 

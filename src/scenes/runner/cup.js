@@ -146,7 +146,7 @@ export const RooftopCup = {
         css: e.p.css, name: e.p.name, value: t('rc.pts', { n: e.points }), crown: i === 0,
         detail: [t('rc.detail', { a: e.times.map((s) => (s ? `${s.toFixed(1)} s` : '-')).join(' · ') }), e.feathers ? t('rc.feathers', { n: e.feathers }) : ''].filter(Boolean).join(' · '),
       })),
-      stars: top.p.bot ? 2 : whole ? 5 : 3,
+      stars: top.p.bot ? 2 : whole ? 5 : 3, won: !top.p.bot,
     };
   },
 

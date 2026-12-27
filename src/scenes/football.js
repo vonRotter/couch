@@ -524,7 +524,7 @@ export class FootballScene extends MiniGame {
         css: e.css, name: e.name, value: t('ball.goals', { n: e.goals }),
         detail: `${t(`ball.team.${e.team}`)} · ${t('ball.touches', { n: e.kicks })}`, crown: e.team === winner,
       })),
-      stars: cup ? cup.stars : 2,
+      stars: cup ? cup.stars : 2, won: cup ? !!this.cupWon : winner < 0 || ranked.some((e) => e.team === winner),
     });
   }
 

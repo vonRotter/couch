@@ -83,7 +83,7 @@ export const CaveLamp = {
       title: t('cave.lost'),
       subtitle: t('cave.lostSub', { where, why: time ? t('cave.lostTime') : this.why() }),
       rows: this.resultRows(),
-      stars: 0,
+      stars: 0, won: false,
       action: t(this.nextFrom === DEPTHS_ALL ? 'cave.goUp' : this.nextFrom ? 'cave.goOn' : 'cave.anew'),
     });
   },

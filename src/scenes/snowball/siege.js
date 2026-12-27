@@ -337,7 +337,7 @@ export const Siege = {
   endSiege() {
     const ranked = this.ents.filter((e) => e.p).sort((a, b) => b.hits - a.hits), top = ranked[0].hits;
     this.finish({
-      title: this.won ? t('sg.win') : t('sg.lose'), subtitle: this.won ? t('sg.sub', { n: this.cups }) : t('sg.subLose', { n: this.wave + 1 }),
+      won: !!this.won, title: this.won ? t('sg.win') : t('sg.lose'), subtitle: this.won ? t('sg.sub', { n: this.cups }) : t('sg.subLose', { n: this.wave + 1 }),
       rows: ranked.map((e) => ({ css: e.css, name: e.name, value: e.hits === 1 ? t('sg.sent1') : t('sg.sent', { n: e.hits }), detail: e.walls === 1 ? t('snowball.wall1') : t('snowball.walls', { n: e.walls }), crown: top > 0 && e.hits === top })),
       stars: this.won ? (this.from ? 3 : this.cups >= 8 ? 5 : this.cups >= 5 ? 4 : 3) : this.wave >= 3 ? 2 : 1,
     });

@@ -1773,6 +1773,7 @@ export class CastleScene extends MiniGame {
         detail: `${t(`castle.cls.${e.cls}`)} · ${e.bonks === 1 ? t('castle.bonk1') : t('castle.bonks', { n: e.bonks })} · ${t('castle.built', { n: e.built })}`,
         crown: e.team === winner,
       })),
+      won: winner < 0 || ranked.some((e) => e.team === winner),
       stars: this.players.length > 1 ? 3 : winner === this.ents.find((e) => !e.bot).team ? (Math.abs(a - b) > 1 ? 5 : 4) : 2,
     });
   }

@@ -1228,7 +1228,7 @@ export class CookScene extends MiniGame {
       title: t(`cook.t${n}`),
       subtitle: t('cook.sub', { coins: this.coins, n: this.servedCount, a, b, c }),
       rows,
-      stars: Math.max(1, n),
+      stars: Math.max(1, n), won: n > 0,
     });
   }
 

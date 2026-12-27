@@ -358,7 +358,7 @@ export const PaintCup = {
       title: top.p.bot ? t('pc.lost', { name: top.p.name }) : ranked[1] && pts(ranked[1]) === pts(top) ? t('tie') : t('win', { name: top.p.name }),
       subtitle: t('pc.sub'),
       rows: ranked.map((e, i) => ({ css: e.p.css, name: e.p.name, value: t('pc.val', { n: pts(e) }), detail: [t('pc.rounds', { a: e.shares.map((s) => `${s}%`).join(' + ') }), e.loops ? t('pc.loops', { n: e.loops }) : ''].filter(Boolean).join(' · '), crown: i === 0 })),
-      stars: top.p.bot ? (ranked[1].p.bot ? 1 : 2) : 5,
+      stars: top.p.bot ? (ranked[1].p.bot ? 1 : 2) : 5, won: !top.p.bot,
     });
   },
 };

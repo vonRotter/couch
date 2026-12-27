@@ -370,7 +370,7 @@ export class SpacefallScene extends MiniGame {
     this.result = r;
     this.match.texts.length = 0;
     this.game.ui.bar([]);
-    this.finish({ title, subtitle, rows, stars });
+    this.finish({ title, subtitle, rows, stars, won: r.mode !== 'coop' || !!r.won });
   }
 
   /** Story campaign hook: how the stage went. */

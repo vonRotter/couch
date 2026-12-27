@@ -433,3 +433,7 @@ html, body {
 
 /* Laser Ducks: a pie that got through */
 .duck-splat { position: absolute; width: 26vh; height: 24vh; transform: translate(-50%, -50%); border-radius: 48% 52% 55% 45% / 52% 45% 55% 48%; background: radial-gradient(circle at 45% 42%, #e8344e 0 7%, #fffdf4 8% 48%, #ffedcf 70%, #f3cf9c 100%); box-shadow: 11vh 5vh 0 -7vh #fff6e4, -12vh -3vh 0 -8vh #fff6e4, -7vh 10vh 0 -8vh #fff6e4, 6vh -10vh 0 -8vh #fff6e4; pointer-events: none; }
+
+/* the shared island: small bubbles over a bean, and what the campfire tells */
+.label.hub-bubble { -webkit-text-stroke: 0; background: rgba(43,35,64,.78); color: #fff; border-radius: 12px; padding: 3px 10px; font-size: clamp(11px, 1vw, 16px); font-weight: 600; white-space: nowrap; text-shadow: none; }
+.label.hub-tale { -webkit-text-stroke: 0; background: #fff7e2; color: #4a3426; border: 3px solid #ffb35a; border-radius: 18px; padding: 8px 18px; font-size: clamp(15px, 1.5vw, 24px); font-weight: 600; width: max-content; max-width: 24em; white-space: normal; text-align: center; text-shadow: none; }

@@ -330,7 +330,7 @@ export const Patrol = {
       this.travelOn({ rows, opts: { mode: 'coop', patrol: { i: i + 1, stars: all, points: pts } }, card: () => ({ title: t(`df.part.${i}`), stars: n, subtitle: t('df.sub', { n: sum, p: pts }), footer: t('df.travel', { x: t(`df.place.${PLACES[i + 1]}`) }) }) });
       return;
     }
-    this.finish({ title: won ? t('df.won') : t(`df.lost.${this.lost || 'time'}`), subtitle: won ? t('df.sub', { n: sum, p: pts }) : `${t('df.partOf', { n: i + 1 })}: ${t(`df.part.${i}`)}`, rows, stars: won ? journeyStars(all) : Math.max(1, i) });
+    this.finish({ won: !!won, title: won ? t('df.won') : t(`df.lost.${this.lost || 'time'}`), subtitle: won ? t('df.sub', { n: sum, p: pts }) : `${t('df.partOf', { n: i + 1 })}: ${t(`df.part.${i}`)}`, rows, stars: won ? journeyStars(all) : Math.max(1, i) });
   },
 
   patrolHud() {

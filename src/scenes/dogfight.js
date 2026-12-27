@@ -1020,7 +1020,7 @@ export class DogfightScene extends MiniGame {
         title: winner < 0 ? t('ball.draw') : t('ball.winTitle', { team: t(`ball.team.${winner}`) }),
         subtitle: `${t('ball.team.0')} ${t('ball.sub', { a, b })} ${t('ball.team.1')}`,
         rows: ranked.map((e) => ({ ...row(e, e.team === winner), detail: `${t(`ball.team.${e.team}`)} · ${t('dogfight.detail', { h: e.stat.hits, c: e.stat.chutes })}` })),
-        stars: 2,
+        stars: 2, won: winner < 0 || ranked.some((e) => e.team === winner),
       });
     } else {
       const ranked = this.ents.filter((e) => e.p).sort((a, b) => b.points - a.points || b.stat.hits - a.stat.hits);

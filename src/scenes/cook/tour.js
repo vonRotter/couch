@@ -292,7 +292,7 @@ export const Tour = {
     const sum = all.reduce((a, b) => a + b, 0), done = n > 0;
     this.finish({
       title: done ? t('cook.tourDone') : t('cook.tourEnd', { x: t(`cook.stop.${i}`) }), subtitle: t('cook.tourSub', { n: sum, c: total.coins }), rows,
-      stars: done ? journeyStars(all) : Math.max(1, i),
+      stars: done ? journeyStars(all) : Math.max(1, i), won: !!done,
     });
   },
 };

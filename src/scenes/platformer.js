@@ -836,7 +836,7 @@ export class PlatformerScene extends MiniGame {
         detail: e.place === 1 ? t('sky.first') : t('sky.stomps', { n: e.stomps }),
         crown: i === 0 && e.gems > 0,
       })),
-      stars: 3,
+      stars: 3, won: finished > 0,
       action: this.hasNext ? t('sky.next') : t('footer.continue'),
     });
   }

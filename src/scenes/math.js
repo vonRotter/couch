@@ -449,7 +449,7 @@ export class MathScene extends MiniGame {
         css: e.p.css, name: e.p.name, value: `${e.score} poeng`,
         detail: `${LEVELS[e.p.eduLevel ?? 0].name} · beste rad ${e.bestRow || 0}`, crown: i === 0 && e.score > 0 && actCrown(this, this.boss?.won),
       })),
-      stars: actStars(this, this.boss?.won),
+      stars: actStars(this, this.boss?.won), won: !this.boss || !!this.boss.won,
       action: 'trykk hopp for å fortsette',
     });
   }

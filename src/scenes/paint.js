@@ -733,7 +733,7 @@ export class PaintScene extends MiniGame {
       subtitle: this.grumbles.length
         ? t('paint.subMud', { n: Math.round((painted / this.paintable) * 100), m: mud })
         : t('paint.sub', { n: Math.round((painted / this.paintable) * 100) }),
-      rows,
+      rows, won: !muddy,
       stars: 2,
     });
   }

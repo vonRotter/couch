@@ -416,7 +416,7 @@ export class SpellingScene extends MiniGame {
         css: e.p.css, name: e.p.name, value: `${e.words} ord`,
         detail: `${LEVELS[e.p.eduLevel ?? 0].name} · ${e.gifts} gaver`, crown: i === 0 && e.words > 0 && actCrown(this, this.ship?.won),
       })),
-      stars: actStars(this, this.ship?.won),
+      stars: actStars(this, this.ship?.won), won: !this.ship || !!this.ship.won,
       action: 'trykk hopp for å fortsette',
     });
   }

@@ -483,6 +483,24 @@ Arriving by ferry, you appear just up the beach from it. The middle of the islan
 - a kickable beach ball and 16 stars to hunt. Each island star can be collected once; collected
   stars are saved and never come back (more stars come from finishing games).
 
+**Together on the shared island** (`src/scenes/hub/`, never on the solo island). What the group does with each other:
+
+- **Towers and lifting** (`together.js`): land on a friend's head and you ride along; the one below jumps and tosses
+  everybody up. Tap B by a friend to lift them, let go of B to throw. The one held is always free to jump out. A throw
+  toward the trampoline or another head finds it. The tallest tower is saved.
+- **Answered emotes**: do the same emote as a friend within five seconds and they become one thing: a high five, a hug,
+  a ring dance (more can join), a giggle fit.
+- **Our place** (`place.js`, `core/place.js`, saved as `progress.place`): a game *won* by two or more gives one crate of
+  materials (`finish({ won })`; Story chapters need two stars). It waits north of the plaza. Two carry it at full speed, one alone is slow.
+  Where it is set down decides what is built, and then everybody hammers (B). Nothing is lost and nothing has a deadline.
+  - **Campfire** (`fire.js`, 1 crate): when all the players sit, evening falls and the fire tells what the group has
+    really done (from the saved log). Marshmallows: hold B, golden for a moment, then burnt; B toward a friend gives it.
+  - **Stage** (`stage.js`, 2 crates): six instruments, the stick picks the note, every note fits. Two or more playing fill
+    the meadow with listeners; hammering away does not.
+  - **Treehouse** (`treehouse.js`, 3 crates): a friend winds the lift up; water balloons, and a rope slide to the trampoline.
+  - **Bridge** (`cannon.js`, 3 crates): to an islet with a cannon. One sits in it, one aims; the flyer steers a little.
+  When all four stand, a crate is a party crate: fireworks. `tests/games/together.test.mjs`.
+
 The settings corner south of the plaza has the paint pots, the color swap pads, the hat
 stand, the learning-games button and the language flag. Stars (from the island and from
 finishing games) unlock hats: party hat, flower, bunny ears, propeller cap, top hat and

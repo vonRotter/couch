@@ -550,7 +550,7 @@ export class SlalomScene extends MiniGame {
         detail: t(this.long ? 'slalom.detail2' : 'slalom.detail', { place: e.finished ? t(`ord.${e.place - 1}`) : t('slalom.dnf'), g: e.gates, k: e.tricks }),
         crown: i === 0,
       })),
-      stars: this.long && !top.p.bot ? 4 : 2,
+      stars: this.long && !top.p.bot ? 4 : 2, won: !top.p.bot,
     });
   }
 
