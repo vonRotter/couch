@@ -49,6 +49,8 @@ addStrings({
     'duckhunt.detail1': '1 hit',
     'duckhunt.fire': '[A] fire',
     'duckhunt.ha': 'Ha ha!',
+    'duckhunt.behind': 'Behind it! Aim ahead',
+    'duckhunt.ahead': 'Too far ahead!',
   },
   no: {
     'game.duckhunt': 'Laserender',
@@ -76,6 +78,8 @@ addStrings({
     'duckhunt.detail1': '1 treff',
     'duckhunt.fire': '[A] skyt',
     'duckhunt.ha': 'Ha ha!',
+    'duckhunt.behind': 'Bak den! Sikt foran',
+    'duckhunt.ahead': 'For langt foran!',
   },
 });
 
@@ -97,9 +101,14 @@ const PERFECT = 10000;
 const ROUNDS = 6; // rounds of a hunt, then its last act
 const TRIES = 3; // rounds that may fall short before the hunt is lost (the third one ends it)
 
-/** Hits needed out of 10, like the original (rises with the rounds). */
-function quotaFor(round) {
-  return round <= 2 ? 6 : round <= 4 ? 7 : round <= 6 ? 8 : 9;
+/** How fast the targets of a round are. The first three rounds climb steeply up to the pace that the rest goes on from. */
+export function paceFor(round) {
+  return round < 4 ? 0.5 + 0.2 * round : Math.min(2.2, 1 + 0.1 * (round - 1));
+}
+
+/** Hits needed out of 10. It climbs one step at a time: the first round is where you learn to aim ahead. */
+export function quotaFor(round) {
+  return round >= 7 ? 9 : [4, 5, 6, 7, 8, 8][round - 1];
 }
 
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -333,7 +342,7 @@ export class DuckHuntScene extends MiniGame {
   /** Difficulty knobs: faster, twitchier ducks each round, and a little more with more players. */
   get speedMul() {
     const n = this.players.length;
-    return (this.gift === 'slow' ? 0.6 : 1) * Math.min(2.2, 1 + 0.1 * (this.round - 1)) * (1 + (this.versus ? 0.03 : 0.06) * (n - 1));
+    return (this.gift === 'slow' ? 0.6 : 1) * paceFor(this.round) * (1 + (this.versus ? 0.03 : 0.06) * (n - 1));
   }
 
   startFlight() {
@@ -396,7 +405,7 @@ export class DuckHuntScene extends MiniGame {
     model.scale.setScalar(CLAY_SCALE);
     model.visible = false;
     this.scene.add(model);
-    const m = Math.min(2, 1 + 0.1 * (this.round - 1)) * (1 + 0.04 * (this.players.length - 1));
+    const m = Math.min(2, paceFor(this.round)) * (1 + 0.04 * (this.players.length - 1));
     const tg = {
       kind: 'clay', model, mark, state: 'wait', delay, pos: model.position, t: 0,
       vel: new THREE.Vector3(rnd(2, 5) * m * (Math.random() < 0.5 ? -1 : 1), rnd(9, 12), -rnd(13, 16) * m),
@@ -512,7 +521,7 @@ export class DuckHuntScene extends MiniGame {
     this.game.audio.play('dash');
     // aim help ("Help me play"): a wider hit around the crosshair
     const tg = this.findTarget(s.x, s.y, AIM_TOL + [0, 0.25, 0.55][aimLevel(s.p)] + (this.gift === 'wide' ? 0.8 : 0));
-    if (!tg) s.streak = 0;
+    if (!tg) { s.streak = 0; this.tellMiss(s); }
     if (tg) overcame(this, `aim.${s.p.deviceId}`);
     else struggle(this, s.p, 'aim', `aim.${s.p.deviceId}`);
     const end = tg ? tg.pos.clone() : new THREE.Vector3(s.x, s.y, 0);
@@ -547,6 +556,18 @@ export class DuckHuntScene extends MiniGame {
       this.confetti.burst(tg.pos, 0, { count: 12, speed: 6, up: 0, colors: sparks, life: 0.35, gravity: 0, size: 0.12 });
       this.confetti.burst(tg.pos, 0, { count: 8, speed: 3, up: 1.5, colors: [0xffffff, tg.type.belly, tg.type.wing], life: 1.4, gravity: -2.5, size: 0.2, drag: 2.5 });
     }
+  }
+
+  /** A near miss says what went wrong: most shots pass just behind a duck, and the cure is to aim ahead of it. */
+  tellMiss(s) {
+    const near = this.targets.filter((x) => x.state === 'fly' && Math.hypot(x.sx - s.x, x.sy - s.y) < x.r * x.ss + 2.6)
+      .sort((a, b) => Math.hypot(a.sx - s.x, a.sy - s.y) - Math.hypot(b.sx - s.x, b.sy - s.y))[0];
+    const v = near ? Math.hypot(near.svx, near.svy) : 0;
+    if (v < 1) return;
+    const along = ((s.x - near.sx) * near.svx + (s.y - near.sy) * near.svy) / v; // how far ahead of it the shot went
+    if (Math.abs(along) < near.r * near.ss * 0.6) return; // it went past the side: no advice about time helps
+    s.missed = along < 0 ? 'behind' : 'ahead';
+    this.floater(t(`duckhunt.${s.missed}`), s.p.css, new THREE.Vector3(s.x, s.y + 0.9, 0));
   }
 
   floater(text, css, pos) {

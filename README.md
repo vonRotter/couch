@@ -128,7 +128,8 @@ decide the stars. The other modes get a new place each match. `src/core/travel.j
 (two ducks) or Clay Shooting, and with 2+ players Team or Versus. Every player has a crosshair in
 their color (stick, with a little aim assist) and fires a laser with A; on a computer the mouse aims
 and clicks for player 1, like a light gun. Three shots per flight, ten ducks per round, and each round
-needs a rising number of hits (6, then 7, 8 and 9). A round that falls short is flown again; the third time the hunt is over. The dog fetches
+needs a rising number of hits (4, 5, 6, 7, 8 and 8; 9 on a faster hunt). The first three rounds also climb in speed (0.7, 0.9, 1.1 of
+the ducks' own pace, then 1.3 and up as before), and a near miss says whether the shot went behind the duck or too far ahead. A round that falls short is flown again; the third time the hunt is over. The dog fetches
 what you hit and laughs when everyone misses. The best score is saved (per profile on the solo island).
 Every round has its own sky (day, sunset, night, mist, blossom, snow). Hits without a miss build a streak (points x2, x3, x4).
 The white pigeon carries the mail and must not be shot; gift balloons give a wide beam, sleepy ducks, or a fourth shot; the golden
@@ -138,6 +139,10 @@ A hunt is six rounds and then a **last act** (`duckhunt/finale.js`): the Baron's
 at different paces. The dog runs to where you aim, so shoot an egg loose when he is below it, and keep the pies off him (cream
 stops him). Last the Baron flees with the golden egg. Two eggs may be lost, the third loses the hunt. Only a won hunt pays stars
 (3, one more with every egg home, one more on a faster hunt); after a win "Again" is that faster hunt, with skies and rounds from there on.
+Simulated players, Game A, 6 to 8 hunts each. The mouse: practised won 8 of 8, a newcomer got to round 2.6 on average (1.1 when round one
+asked for 6 of 10 at full pace). The keys: practised got to round 4.3 without aim help (2.3 before), won 4 of 6 with a little and 6 of 6
+with a lot; a newcomer stayed in round 1, and got to 1.5 and 2.7 with a little and a lot. Only a very quick player wins with the keys and
+no help (6 of 6, measured before the first rounds were changed).
 
 **The Secret of Pudding Island** (solo island; a Monkey Island-style point-and-click adventure in
 three scenes). Pip, a small bean with a wooden spoon and a lot of confidence, wants to be a pirate.

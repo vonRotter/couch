@@ -22,6 +22,23 @@ await test('six rounds, six skies', async () => {
   assert(seen.size === 6, seen.size);
 });
 
+await test('the first rounds climb one step at a time, and the last ones are as hard as ever', async () => {
+  const r = await page.evaluate(async () => {
+    const { paceFor, quotaFor } = await import('/src/scenes/duckhunt.js'), R = [1, 2, 3, 4, 5, 6, 7, 8, 20];
+    return { pace: R.map((x) => +paceFor(x).toFixed(2)), quota: R.map(quotaFor) };
+  });
+  assert(r.pace.join() === '0.7,0.9,1.1,1.3,1.4,1.5,1.6,1.7,2.2' && r.quota.join() === '4,5,6,7,8,8,9,9,9', JSON.stringify(r));
+});
+
+await test('a near miss says what went wrong: behind the duck, or too far ahead; nothing far from any duck', async () => {
+  await quiet();
+  const r = await S(`const q = s.shooters[0], out = []; const keep = s.targets;
+    for (const [x, vx] of [[-2, 5], [2, 5], [2, -5], [-2, -5], [8, 5], [-2, 0]]) {
+      s.targets = [{ state: 'fly', sx: 0, sy: 9, svx: vx, svy: 0, r: 0.9, ss: 1 }]; q.x = x; q.y = 9; q.missed = null; s.tellMiss(q); out.push(q.missed); }
+    s.targets = keep; return out;`);
+  assert(r.join() === 'behind,ahead,behind,ahead,,', JSON.stringify(r));
+});
+
 await test('the streak doubles at three and ends with a shot into the sky; the pigeon costs points and the streak', async () => {
   await quiet();
   const m = [];
@@ -100,9 +117,10 @@ const again = async (opts = {}) => {
 
 await test('a round that falls short is flown again, twice; the third time the hunt is lost, and a lost hunt pays no stars', async () => {
   await again();
-  const a = await roundEnds(2, 5), b = await roundEnds(2, 6), c = await roundEnds(3, 0);
+  // one hit short of what round 2 asks for, then just enough; and one short of round 3
+  const a = await roundEnds(2, 4), b = await roundEnds(2, 5), c = await roundEnds(3, 0);
   const stars = await page.evaluate(() => { const r = window.game.roster, add = r.addStars.bind(r); window.paid = []; r.addStars = (n) => { window.paid.push(n); return add(n); }; return r.progress.duckhunt?.bestRound || 0; });
-  const d = await roundEnds(3, 6);
+  const d = await roundEnds(3, 5);
   const end = await page.evaluate(() => ({ paid: window.paid, title: document.querySelector('.results-title')?.textContent, best: window.game.roster.progress.duckhunt.bestRound }));
   assert(a.round === 2 && a.tries === 2 && a.phase === 'walk' && b.round === 3 && b.tries === 2 && c.tries === 1 && c.round === 3, JSON.stringify([a, b, c]));
   assert(d.state === 'results' && end.paid.join() === '0' && /over/i.test(end.title) && end.best === Math.max(3, stars), JSON.stringify([d, end]));
