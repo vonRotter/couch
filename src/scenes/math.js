@@ -443,8 +443,8 @@ export class MathScene extends MiniGame {
     const ranked = [...this.ents].sort((a, b) => b.score - a.score);
     this.game.ui.barEl.innerHTML = '';
     this.finish({
-      title: this.boss?.won ? 'Dere slo Grumlekongen!' : 'Supert regnet!',
-      subtitle: `Dere fikk ${this.teamScore} poeng til sammen${this.boss && !this.boss.won ? '. Grumlekongen slapp unna, men han kommer tilbake!' : ''}`,
+      title: !this.boss ? 'Supert regnet!' : this.boss.won ? 'Dere slo Grumlekongen!' : 'Grumlekongen slapp unna!',
+      subtitle: `Dere fikk ${this.teamScore} poeng til sammen${this.boss && !this.boss.won ? '. Han kommer tilbake, så øv og prøv igjen!' : ''}`,
       rows: ranked.map((e, i) => ({
         css: e.p.css, name: e.p.name, value: `${e.score} poeng`,
         detail: `${LEVELS[e.p.eduLevel ?? 0].name} · beste rad ${e.bestRow || 0}`, crown: i === 0 && e.score > 0 && actCrown(this, this.boss?.won),

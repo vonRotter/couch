@@ -410,7 +410,7 @@ export class SpellingScene extends MiniGame {
     this.balloons = [];
     this.game.ui.barEl.innerHTML = '';
     this.finish({
-      title: this.ship?.won ? 'Ordskipet er tomt!' : 'Så flinke dere er!',
+      title: !this.ship ? 'Så flinke dere er!' : this.ship.won ? 'Ordskipet er tomt!' : 'Ordskipet seilte videre!',
       subtitle: `Dere stavet ${this.teamWords} ord til sammen${this.ship ? ` og tømte ${this.ship.done} av 3 kasser` : ''}`,
       rows: ranked.map((e, i) => ({
         css: e.p.css, name: e.p.name, value: `${e.words} ord`,
