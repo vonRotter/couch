@@ -516,7 +516,7 @@ level: A for the next level, B for the island. Level 1 teaches one new thing at 
 *Onboarding (tutorials)*); moving platforms, lifts and crumbling blocks start in level 2.
 Moves: double jump, **wall jump** (each wall once until you touch the ground or the wall across), and **ground pound** (down in the
 air; breaks brick blocks, knocks out what stands beside you). Winds carry you up; there are winged, hopping, and spiky grumbles.
-In Thunder Run a storm, Stormhead, chases you to his nest and turns to fight there. Every level has three medals: all the big stars,
+In Thunder Run a storm, Stormhead, chases you to his nest and turns to fight there (he waits while you float back in a bubble, and gives you a head start). Every level has three medals: all the big stars,
 nine of ten gems, and no falls. Files: `skyhop/moves.js` (movement rules, also used by the search in `tests/games/skyhop.test.mjs`
 that proves each level can be finished), `skyhop/more.js`, `skyhop/storm.js`.
 

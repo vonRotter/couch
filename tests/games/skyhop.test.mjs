@@ -94,8 +94,8 @@ const page = await open();
 await soloIsland(page);
 const S = (js) => page.evaluate((js) => new Function('s', js)(window.game.current), js);
 const level = async (n) => {
-  await page.evaluate((n) => window.game.startGame('platformer', { level: n }), n);
-  await page.waitForFunction((n) => window.game.current?.key === 'platformer' && window.game.current.levelIndex === n && !window.game.switching, n);
+  await page.evaluate((n) => { window.__was = window.game.current; window.game.startGame('platformer', { level: n }); }, n);
+  await page.waitForFunction((n) => window.game.current?.key === 'platformer' && window.game.current !== window.__was && window.game.current.levelIndex === n && !window.game.switching, n);
   await sim(page, 8);
   await page.waitForFunction(() => window.game.current.state === 'play', null, { timeout: 30000 });
 };
@@ -134,6 +134,22 @@ await test('the wind lifts; a wall jump works once per wall; a spiky grumble is 
   await sim(page, 0.05); await key('KeyS', 0.5);
   const pounded = await S('return s.spk.alive');
   assert(up > 5 && v1.join() === 'true,true,1' && spiked.join() === 'true,true' && pounded === false, JSON.stringify([up, v1, spiked, pounded]));
+});
+
+await test('the storm waits while you float back: after ten falls into a gap he is still behind you, and you have time to go on', async () => {
+  await level(5);
+  await put(20, 2.2); await sim(page, 0.3);
+  const gaps = [];
+  for (let k = 0; k < 10; k++) {
+    await put(65, -2.5);
+    await S("s.ents[0].invuln = 0; s.ents[0].lastSafe = { x: 61.5, y: 2 };");
+    for (let i = 0; i < 40 && (i < 2 || (await S("return s.ents[0].state")) !== 'play'); i++) { await page.evaluate(() => window.game.offer?.answer('no')); await sim(page, 0.1); } // (help is offered after some falls: no thanks)
+    await page.evaluate(() => window.game.offer?.answer('no'));
+    gaps.push(await S('return +(s.ents[0].body.x - s.storm.x).toFixed(1)'));
+  }
+  const zapped = await page.evaluate(() => { const s = window.game.current, G = window.game; let n = 0; const bu = s.bubbleUp.bind(s); s.bubbleUp = (e) => { n++; bu(e); }; for (let i = 0; i < 18; i++) { G.offer?.answer('no'); G.simulate(0.1, 1 / 30); } return n; });
+  assert(gaps.every((g) => g > 9 && g <= 20) && zapped === 0 && (await S('return s.storm.state')) === 'chase', JSON.stringify([gaps, zapped]));
+  await page.evaluate(() => window.game.offer?.answer('no'));
 });
 
 await test('the storm: stand still and he takes you back; in the nest he is beaten by jumping on his head, and the gate opens', async () => {

@@ -4,12 +4,12 @@ import { markA11y } from '../../core/outline.js';
 import { skyTexture } from '../../core/world.js';
 import { t } from '../../core/i18n.js';
 
-// Level 6: Stormhead. First he chases the beans from the left (touch him and you float ahead in a bubble, and he falls
-// back a little). In his nest he turns into a fight: he hovers over you, shakes, slams down (jump over the two waves),
+// Level 6: Stormhead. First he chases the beans from the left (touch him and you float back in a bubble, and he waits
+// for you a little way behind). In his nest he turns into a fight: he hovers over you, shakes, slams down (jump over the two waves),
 // and is dizzy for a moment: land on his head (a ground pound counts double). Now and then lightning strikes where a
 // bright line shows first. Beaten, he becomes a small white cloud, the sky clears, and the gate opens.
 
-const NEST = [140, 163], FLOOR = 2, HOVER = 9.6;
+const NEST = [140, 163], FLOOR = 2, HOVER = 9.6, HEAD_START = 12;
 const blob = (r, mat, x, y, z) => { const m = new THREE.Mesh(sharedGeo('storm-puff', () => new THREE.SphereGeometry(1, 18, 12)), mat); m.scale.setScalar(r); m.position.set(x, y, z); return m; };
 
 export class Storm {
@@ -77,10 +77,12 @@ export class Storm {
 
   chase(dt, ents, lead) {
     const s = this.s;
-    if (lead) {
-      this.x += (4.4 + Math.min(1.2, lead.body.x / 120)) * dt;
-      this.x = Math.max(this.x, lead.body.x - 15);
-    }
+    // (everybody in a bubble: he waits, and whoever comes back gets a head start. Without this he gained on you with every
+    // fall into a gap, passed the place where you come back, and then caught you there again and again)
+    if (!lead) { this.away = true; this.y = 6 + Math.sin(s.time * 1.3) * 1.6; return; }
+    if (this.away) { this.away = false; this.x = Math.min(this.x, lead.body.x - HEAD_START); }
+    this.x += (4.4 + Math.min(1.2, lead.body.x / 120)) * dt;
+    this.x = Math.max(this.x, lead.body.x - 15);
     this.y = 6 + Math.sin(s.time * 1.3) * 1.6;
     for (const e of ents) if (e.body.x < this.x + 1.2 && e.invuln <= 0) {
       s.bubbleUp(e);
@@ -90,7 +92,7 @@ export class Storm {
       s.shake = 0.3;
     }
     if (Math.random() < dt * 0.5) { this.flash = 0.12; s.game.audio.play('thud'); }
-    if (lead && lead.body.x > NEST[0] + 6) {
+    if (lead.body.x > NEST[0] + 6) {
       this.set('hover', 2.4);
       s.game.ui.banner(t('sky.nest'), t('sky.nestGoal'), 2800);
       s.game.audio.play('dizzy');
