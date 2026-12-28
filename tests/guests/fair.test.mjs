@@ -60,8 +60,8 @@ await test('nothing else has its spot there: no tree, stall, project, dig spot, 
 
 await test('they are one fairground: the same red and white cloth on every one of them', async () => {
   const r = await island(page, async (I) => {
-    const { makeAttraction, CLOTH } = await import('/src/scenes/solo/fairmodels.js'), out = {};
-    for (const k of Object.keys(I.map.fair)) { const n = [0, 0], m = makeAttraction(k, I.M.lamp); for (const g of [m.props, m.live]) g.traverse((o) => { const i = CLOTH.indexOf(o.material?.color?.getHex?.()); if (i >= 0) n[i]++; }); out[k] = n; }
+    const { makeAttraction, CLOTH } = await import('/src/scenes/solo/fairmodels.js'), Color = I.M.lamp.color.constructor, out = {}, cloth = CLOTH.map((c) => new Color(c));
+    for (const k of Object.keys(I.map.fair)) { const n = [0, 0], m = makeAttraction(k, I.M.lamp); for (const g of [m.props, m.live]) g.traverse((o) => { const i = CLOTH.indexOf(o.material?.color?.getHex?.()); if (i >= 0) n[i]++; const v = o.geometry?.attributes.color; if (v) cloth.forEach((c, k) => { for (let j = 0; j < v.count; j += 6) if (Math.abs(v.getX(j) - c.r) + Math.abs(v.getY(j) - c.g) + Math.abs(v.getZ(j) - c.b) < 0.01) n[k]++; }); }); out[k] = n; }
     return out;
   });
   assert(Object.keys(r).length === 7 && Object.values(r).every(([a, b]) => a >= 5 && b >= 5), JSON.stringify(r));

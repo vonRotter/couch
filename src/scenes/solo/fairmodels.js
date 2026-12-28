@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { COLORS, toon, sharedGeo } from '../../core/palette.js';
 import { t } from '../../core/i18n.js';
 import { mesh, box, cyl, sph, cone, WOOD, WOOD_DARK } from './models.js';
+import { Fuse } from './models12.js';
 
 // The fairground's attractions (where: map.js FAIR; what they do: fair.js). One for each guest game, and every one of
 // them built from the same few things, the ones the Laser Ducks tent by them is made of: red and white cloth, painted
@@ -46,7 +47,7 @@ export function board(g, live, name, w, x, y, z, legs = true, h = 0.62) {
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   const face = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.1, h - 0.1), new THREE.MeshBasicMaterial({ map: tex, color: 0xf4f0ea })); face.position.z = 0.045;
   B.add(mesh(box(w, h, 0.08), TEAL, 0, 0, 0)); for (const s of [-1, 1]) B.add(mesh(sph(0.075, 8, 6), GOLD, s * w * 0.5, h / 2, 0));
-  B.add(face); B.position.set(x, y, z); B.rotation.x = -0.6; live.add(B);
+  one(B); B.add(face); B.position.set(x, y, z); B.rotation.x = -0.6; live.add(B);
   if (legs) for (const s of [-1, 1]) g.add(mesh(cyl(0.05, 0.06, y, 8), WOOD_DARK, x + s * w * 0.34, y / 2, z - 0.08));
   return () => {
     const text = t(name), k = text + !!document.fonts?.check('700 66px Fredoka'); if (cv.dataset.k === k) return; cv.dataset.k = k;
@@ -70,6 +71,14 @@ function stall(g, w = 2.9) {
 /** Small lamps in a row: they burn after dark (the map's lamp material). */
 let LAMP = null;
 function bulbs(g, n, at) { for (let i = 0; i < n; i++) { const m = new THREE.Mesh(sph(0.055, 8, 6), LAMP); m.position.set(...at(i / (n - 1), i)); g.add(m); } }
+/** A moving part as one mesh (its colours in the corners): everything in g but what glows or changes. Returns g. */
+function one(g) {
+  const F = new Fuse(), gone = []; g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
+  g.traverse((o) => { const lamp = o.material === LAMP; if (!o.isMesh || (o.material.isMeshBasicMaterial && !lamp)) return; o.matrixWorld.clone().premultiply(inv).decompose(p, q, s); F.add(o.geometry, lamp ? 0xffe9b8 : o.material.color, p.toArray(), { q: q.clone(), s: s.toArray(), glow: lamp }); gone.push(o); });
+  for (const o of gone) o.removeFromParent();
+  for (const m of [F.mesh(), F.glowMesh()]) if (m) g.add(m);
+  return g;
+}
 const out = (g, live, more) => ({ props: g, live, ...more });
 
 // ---------- Soulspire: the haunted tower. Its windows light one by one; the lamp on top burns for the last fight won ----------
@@ -94,7 +103,7 @@ function soulspire() {
   for (const s of [0, Math.PI]) { const m = new THREE.Mesh(sharedGeo('fr-ray', () => new THREE.ConeGeometry(0.7, 3.4, 14, 1, true).rotateZ(Math.PI / 2).translate(1.8, 0, 0)), ray); m.rotation.y = s; rays.add(m); }
   rays.position.copy(lamp.position); rays.visible = false; live.add(lamp, rays);
   // two paper ghosts on a string, that come out from behind the tower
-  const ghosts = [-1, 1].map((s) => { const b = new THREE.Group(); b.add(mesh(sph(0.2, 12, 10), 0xffffff, 0, 0.16, 0), mesh(cyl(0.2, 0.25, 0.34, 12), 0xffffff, 0, 0, 0)); for (const e of [-1, 1]) b.add(mesh(sph(0.035, 6, 5), COLORS.ink, e * 0.07, 0.19, 0.18, false)); b.userData.s = s; live.add(b); return b; });
+  const ghosts = [-1, 1].map((s) => { const b = new THREE.Group(); b.add(mesh(sph(0.2, 12, 10), 0xffffff, 0, 0.16, 0), mesh(cyl(0.2, 0.25, 0.34, 12), 0xffffff, 0, 0, 0)); for (const e of [-1, 1]) b.add(mesh(sph(0.035, 6, 5), COLORS.ink, e * 0.07, 0.19, 0.18, false)); b.userData.s = s; live.add(one(b)); return b; });
   const sign = board(g, live, 'game.soulspire', 1.8, 0, 2.5, 1.42, false);
   return out(g, live, { sign, lit, lamp, rays, ghosts, obs: [{ x: 0, z: 0, r: 1.4 }] });
 }
@@ -113,11 +122,11 @@ function foothold() {
     for (let i = 0; i < 4; i++) {
       const b = new THREE.Group(), c = row ? 0x8ac926 : 0x9b5de5; b.add(grow(mesh(sph(0.17, 12, 8), c, 0, 0.17, 0), 1.15, 0.9, 0.5));
       for (const s of [-1, 1]) { b.add(mesh(sph(0.045, 8, 6), 0xffffff, s * 0.07, 0.23, 0.08, false), mesh(sph(0.022, 6, 5), COLORS.ink, s * 0.07, 0.23, 0.12, false)); for (let k = 0; k < 2; k++) b.add(turn(mesh(cyl(0.02, 0.02, 0.2, 5), COLORS.ink, s * (0.19 + k * 0.02), 0.1 + k * 0.08, 0, false), 0, 0, s * (0.7 + k * 0.5))); }
-      b.userData = { row, i, y, down: 0 }; b.position.set(0, y - 0.05, z); live.add(b); bugs.push(b);
+      b.userData = { row, i, y, down: 0 }; b.position.set(0, y - 0.05, z); live.add(one(b)); bugs.push(b);
     }
   }
   // the toy blaster on the counter turns after them
-  const gun = new THREE.Group(); gun.add(turn(mesh(cyl(0.06, 0.08, 0.6, 10), TEAL, 0, 0.12, -0.16), Math.PI / 2, 0, 0), mesh(sph(0.13, 10, 8), 0xffc93c, 0, 0.12, 0.12), mesh(cyl(0.1, 0.14, 0.1, 10), WOOD_DARK, 0, 0.02, 0)); gun.position.set(0.55, 0.9, S.F - 0.1); live.add(gun);
+  const gun = new THREE.Group(); gun.add(turn(mesh(cyl(0.06, 0.08, 0.6, 10), TEAL, 0, 0.12, -0.16), Math.PI / 2, 0, 0), mesh(sph(0.13, 10, 8), 0xffc93c, 0, 0.12, 0.12), mesh(cyl(0.1, 0.14, 0.1, 10), WOOD_DARK, 0, 0.02, 0)); one(gun); gun.position.set(0.55, 0.9, S.F - 0.1); live.add(gun);
   const shot = new THREE.Mesh(sph(0.06, 8, 6), own(0xfff0a0)); shot.visible = false; live.add(shot);
   return out(g, live, { sign: board(g, live, 'game.foothold', 2.1, 0, 3.12, S.B + 0.1, false), bugs, gun, shot, w, obs: S.obs });
 }
@@ -128,14 +137,14 @@ function tachyon() {
   const g = new THREE.Group(), live = new THREE.Group(), BLUE = 0x3b4fbf, WHITE = 0xfff6ea;
   deck(g, 1.05, 0.34); post(g, 0, 0, 2.5, 0.13);
   const spin = new THREE.Group(); spin.position.y = 1.7; live.add(spin);
-  const top = new THREE.Group(); roof(top, 0.85, 0.6, 0.62); spin.add(top);
+  const top = new THREE.Group(); roof(top, 0.85, 0.6, 0.62); spin.add(one(top));
   const ships = [], fire = [], arms = [];
   for (const s of [0, 1]) {
     const arm = new THREE.Group(), q = new THREE.Group(); arm.rotation.y = s * Math.PI; const bar = new THREE.Group(); bar.add(turn(mesh(cyl(0.045, 0.045, 1.35, 8), GOLD, 0.7, 0, 0), 0, 0, Math.PI / 2)); arm.add(bar);
     q.add(turn(mesh(cone(0.2, 0.55, 12), CLOTH[0], 0, 0, 0.62), Math.PI / 2, 0, 0), turn(mesh(cyl(0.2, 0.24, 0.75, 12), s ? BLUE : TEAL, 0, 0, 0), Math.PI / 2, 0, 0), mesh(sph(0.15, 10, 8), 0x9ff0ff, 0, 0.17, 0.08));
     q.add(mesh(box(1.0, 0.05, 0.3), WHITE, 0, 0, -0.1), mesh(box(0.06, 0.34, 0.26), CLOTH[0], 0, 0.22, -0.3)); for (const e of [-1, 1]) q.add(mesh(sph(0.055, 8, 6), GOLD, e * 0.52, 0, -0.1));
     const f = new THREE.Mesh(sharedGeo('fr-fire', () => new THREE.ConeGeometry(0.12, 0.5, 10).rotateX(-Math.PI / 2).translate(0, 0, -0.25)), own(0xffc060)); f.position.z = -0.38; q.add(f); fire.push(f);
-    q.position.x = 1.42; bar.add(q); spin.add(arm); ships.push(q); arms.push(bar);
+    one(q); q.position.x = 1.42; bar.add(q); spin.add(arm); ships.push(q); arms.push(bar);
   }
   for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + Math.PI / 6; post(g, Math.sin(a) * 1.95, Math.cos(a) * 1.95, 0.62, 0.05); } // (the low fence round it, open in front)
   for (let i = 1; i < 6; i++) { const a = (i / 6) * Math.PI * 2; if (i !== 0) g.add(turn(mesh(box(1.95, 0.05, 0.05), WOOD, Math.sin(a) * 1.69, 0.5, Math.cos(a) * 1.69, false), 0, a, 0)); }
@@ -148,10 +157,10 @@ export const MOON = { r: 1.75, top: 0.3 };
 function starhop() {
   const g = new THREE.Group(), live = new THREE.Group(), mat = new THREE.Group(), n = 14;
   for (let i = 0; i < n; i++) mat.add(mesh(sharedGeo(`fr-mat${i}`, () => new THREE.CylinderGeometry(MOON.r, MOON.r + 0.06, MOON.top, 3, 1, false, (i / n) * Math.PI * 2, (Math.PI * 2) / n + 0.005)), CLOTH[i % 2], 0, MOON.top / 2, 0));
-  mat.add(turn(mesh(torus(MOON.r, 0.15), TEAL, 0, 0.17, 0), Math.PI / 2, 0, 0)); live.add(mat);
+  mat.add(turn(mesh(torus(MOON.r, 0.15), TEAL, 0, 0.17, 0), Math.PI / 2, 0, 0)); live.add(one(mat));
   // the moon over it, a big balloon on a string, and a small one going round
   const P = new THREE.Group(), body = new THREE.Group(); body.add(mesh(sph(0.72, 24, 16), 0xffe9a8)); for (const [a, h, r] of [[0.3, 0.2, 0.2], [1.3, -0.25, 0.15], [2.6, 0.3, 0.22], [3.9, 0, 0.17], [5.1, 0.35, 0.13]]) body.add(mesh(sph(r, 10, 8), 0xf0cf7a, Math.sin(a) * 0.62 * Math.cos(h), Math.sin(h) * 0.62, Math.cos(a) * 0.62 * Math.cos(h), false));
-  const orbit = new THREE.Group(); orbit.add(mesh(sph(0.17, 10, 8), TEAL, 1.15, 0, 0)); orbit.rotation.x = 0.3; P.add(body, orbit); P.position.set(1.5, 3.1, -1.75); live.add(P);
+  one(body); const orbit = new THREE.Group(); orbit.add(mesh(sph(0.17, 10, 8), TEAL, 1.15, 0, 0)); orbit.rotation.x = 0.3; P.add(body, orbit); P.position.set(1.5, 3.1, -1.75); live.add(P);
   g.add(mesh(cyl(0.02, 0.02, 2.4, 5), 0xffffff, 1.5, 1.2, -1.75, false), mesh(box(0.3, 0.3, 0.3), TEAL, 1.5, 0.15, -1.75));
   return out(g, live, { sign: board(g, live, 'game.starhop', 1.7, -1.3, 1.05, -2.15), mat, P, body, orbit, obs: [{ x: 1.5, z: -1.75, r: 0.22 }, { x: -1.3, z: -2.2, hw: 0.7, hd: 0.12 }], plats: [{ x: 0, z: 0, r: MOON.r, top: MOON.top, block: false, moon: true }] });
 }
@@ -184,9 +193,9 @@ function beanopocene() {
   for (const [x, y, z, c, s] of [[-0.75, 0.68, 0.75, 0xff8c42, 1.2], [-1.0, 0.68, 0.45, 0xff8c42, 1.1], [-0.5, 0.68, 1.02, 0xff8c42, 1.0], [0.35, 1.02, 0.15, 0xd8443a, 1.4], [0.0, 1.02, 0.28, 0xd8443a, 1.2], [0.62, 1.02, -0.1, 0xd8443a, 1.1], [1.75, 0.34, 0.3, 0x4c8bd6, 1.2], [1.6, 0.34, 0.62, 0x4c8bd6, 1.0]]) house(x, y, z, c, s);
   for (const [x, y, z] of [[-1.75, 0.34, 0.1], [-1.6, 0.34, -0.4], [-1.85, 0.34, -0.2], [-0.6, 0.68, -1.0], [-1.1, 0.68, -0.5], [1.4, 0.68, -0.5], [1.2, 0.68, -0.85], [-0.45, 1.02, -0.45], [0.8, 0.34, 1.75]]) g.add(mesh(cone(0.16, 0.4, 7), 0x2f7a42, x, y + 0.2, z));
   g.add(mesh(cyl(0.06, 0.1, 0.42, 8), 0xffffff, -0.2, 1.22, 0.1), mesh(cone(0.09, 0.12, 8), 0xb8762f, -0.2, 1.48, 0.1));
-  const mill = new THREE.Group(); for (let i = 0; i < 4; i++) { const b = mesh(box(0.06, 0.34, 0.015), 0xffffff, 0, 0.18, 0, false), h = new THREE.Group(); h.add(b); h.rotation.z = (i / 4) * Math.PI * 2; mill.add(h); } mill.position.set(-0.2, 1.4, 0.21); small.add(mill);
+  const mill = new THREE.Group(); for (let i = 0; i < 4; i++) { const b = mesh(box(0.06, 0.34, 0.015), 0xffffff, 0, 0.18, 0, false), h = new THREE.Group(); h.add(b); h.rotation.z = (i / 4) * Math.PI * 2; mill.add(h); } one(mill); mill.position.set(-0.2, 1.4, 0.21); small.add(mill);
   const folk = []; for (let i = 0; i < 9; i++) { const c = [0xff8c42, 0xd8443a, 0x4c8bd6][i % 3], b = new THREE.Group(); b.add(mesh(sharedGeo('fr-bean', () => new THREE.CapsuleGeometry(0.085, 0.1, 4, 10).translate(0, 0.135, 0)), c), mesh(sph(0.02, 6, 5), 0xffffff, -0.032, 0.19, 0.078, false), mesh(sph(0.02, 6, 5), 0xffffff, 0.032, 0.19, 0.078, false));
-    const L = [[1.87, 0.34, 0, 0], [1.3, 0.68, 0.12, -0.16], [0.72, 1.02, 0.24, -0.32]][i % 3]; b.userData = { r: L[0], y: L[1], cx: L[2], cz: L[3], a: i * 0.9, v: (i % 2 ? -1 : 1) * (0.16 + (i % 4) * 0.03) }; small.add(b); folk.push(b); }
+    const L = [[1.87, 0.34, 0, 0], [1.3, 0.68, 0.12, -0.16], [0.72, 1.02, 0.24, -0.32]][i % 3]; b.userData = { r: L[0], y: L[1], cx: L[2], cz: L[3], a: i * 0.9, v: (i % 2 ? -1 : 1) * (0.16 + (i % 4) * 0.03) }; small.add(one(b)); folk.push(b); }
   T.add(mesh(cyl(0.16, 0.22, 0.1, 12), WOOD_DARK, 0.9, 0.05, 1.75), mesh(cyl(0.04, 0.05, 0.85, 8), WOOD, 0.9, 0.45, 1.75));
   const glass = new THREE.Group(); glass.add(mesh(torus(0.34, 0.045), GOLD)); const pane = new THREE.Mesh(sharedGeo('fr-pane', () => new THREE.CircleGeometry(0.33, 24)), new THREE.MeshBasicMaterial({ color: 0xdff6ff, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false })); glass.add(pane); glass.position.set(0.9, 1.2, 1.75); live.add(glass);
   return out(T, live, { sign: board(T, live, 'game.beanopocene', 2.0, -0.75, 1.02, 1.85), mill, folk, glass, lights, obs: [{ x: 0, z: 0, r: 1.58 }, { x: 0.9, z: 1.75, r: 0.22 }, { x: -0.75, z: 1.8, hw: 0.85, hd: 0.12 }] });
@@ -208,7 +217,7 @@ function tenning() {
     const q = new THREE.Group(); q.add(mesh(sharedGeo('fr-car', () => new THREE.CapsuleGeometry(0.17, 0.42, 5, 12).rotateX(Math.PI / 2).scale(1.1, 0.85, 1)), c, 0, 0.2, 0), mesh(sph(0.16, 12, 8), 0xffe9c4, 0, 0.35, -0.04));
     for (const x of [-1, 1]) for (const z of [-1, 1]) q.add(turn(mesh(cyl(0.1, 0.1, 0.08, 10), COLORS.ink, x * 0.18, 0.1, z * 0.22), 0, 0, Math.PI / 2));
     const eyes = own(0xb8b09a); for (const s of [-1, 1]) { const m = new THREE.Mesh(sph(0.045, 8, 6), eyes); m.position.set(s * 0.09, 0.23, 0.36); q.add(m); }
-    q.userData = { a: 0.35 - i * 1.0, v: 0, eyes }; live.add(q); return q;
+    q.userData = { a: 0.35 - i * 1.0, v: 0, eyes }; live.add(one(q)); return q;
   });
   return out(g, live, { sign: board(g, live, 'game.tenning', 1.8, 0, 1.05, -1.95), cars, obs: [{ ax: -0.95, az: 0, bx: 0.95, bz: 0, r: 1.62 }, { x: 0, z: -1.95, hw: 0.7, hd: 0.12 }] });
 }
