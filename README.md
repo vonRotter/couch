@@ -945,45 +945,43 @@ with a trial open).
   later) without a bump, a Crate Shove level (4 or later) without undo, a tune of 8 and of 12 notes in Echo
   Bells, a 5 x 5 Sleepy Lanterns square in par, a whole wall in Brick Bonk, beating Pip at Paddle Pals and two
   waves in Rock Patrol. Coach's suggested order now has the classics in it (GENRES.md).
-- The guest games have a house of their own now (next section); the hall's side walls have benches and posters.
+- The guest games are at the fairground (next section); the hall's side walls have benches and posters.
 
-## The Guest House
+## The fairground
 
-Games that are not part of Couch have a door each in **the Guest House**, between the square and the road south of the
-museum (`src/scenes/solo/guesthouse.js`; its place and its doors: `GUESTHOUSE` and `GUEST_DOORS` in `map.js`). The Game
-Hall keeps the nine small games. Every door is painted with a bit of the world behind it (drawn by code, `VIEW`), has
-the game's figure on a shelf over it and a mat in front, and works like a cabinet: the nearest one is the one you use,
-and inside the camera eases low and close while the roof (and the snow on it) hides. A new guest game needs a line in
-`GUEST_DOORS`, a `LOOK` and a `VIEW` in guesthouse.js, an icon (`hub-icons.js`), a name (`i18n.js`), and a line in the
-passport (`core/passport.js`). The place ids are the games' names, as they always were: saves keep them.
+Games that are not part of Couch start at **the fairground**, along the road from the square to the Laser Ducks tent, and
+nowhere else on the island (the owner's choice: the Guest House and seven places all over the island, each looking like
+its own game, made the island feel cluttered and without a theme). Each game is an attraction, and all of them are built
+from the same red and white cloth, painted wood, teal trim, gold balls, and small lamps as the Laser Ducks tent
+(`solo/fairmodels.js`; places: `FAIR` in `map.js`). What tells them apart is what they do when you come within 5 m
+(`solo/fair.js`):
+
+| Game | Attraction | What it does |
+| --- | --- | --- |
+| Beanopocene | a whole country on a round table, with a looking glass | its people stop, hop, and look up; its windows light at night |
+| Starlite | a paint-throwing stall | paint flies at the wall |
+| Foothold | a shooting gallery | tin bugs on two rails go under when they are hit |
+| Tachyon | two little ships on arms | they lift and fly round |
+| Soulspire | the haunted tower | its windows light one by one and paper ghosts come out; its lamp burns once the last fight is won |
+| Tenning | small cars on a wooden track | they drive |
+| Starhop | the moon bounce | on the cushion you weigh a third as much |
+
+They give nothing and save nothing. The place ids are the games' names, as they always were: saves keep them (a save from
+one of the old places, `at-<game>`, brings you out at the attraction). The map and the passport have one marker for the
+whole fairground. Islands from before get one letter about the move, from Coach Bo. **A new guest game** needs a line in `FAIR`, a
+model in fairmodels.js made with the kit there (`roof`, `deck`, `post`, `stall`, `board`), an update in fair.js, an icon
+(`hub-icons.js`), a name (`i18n.js`), and a line in the passport (`core/passport.js`); keep it clear of paths, stalls, the
+villagers' projects, and what comes with the seasons (the test checks).
+
+**The rest of the island is a quiet village**: the farm and home in the middle, the square with its shops, the harbour in
+the south, the wood over the river. There are fewer loose bushes and rocks on the village's side (`buildNature`). Before
+something new gets a spot of its own, ask which of these places it belongs to.
 
 **Games by other makers** (`OUTSIDE` in `core/guestlink.js`; the first is Tenning, a racer round a tiny Norway, linked
 with its maker's permission) open inside `visit.html` (`src/visit.js`): their own page in a frame, under a bar that
 leads back to the island (its button, or Select held on a controller). They get no profile, no name, and no referrer,
-cannot lead the page away, and tell the island nothing, so their door promises no prize. Only games in the list can be
-opened that way. Tests: `tests/arcade/guesthouse.test.mjs`.
-
-### The guest games' own places
-
-Every guest game can also be started at a place of its own on the island (the owner's idea; `SITES` in `map.js`, what
-they do in `solo/sites.js`, the models in `solo/sitemodels.js`). The Guest House stays as the quick way in. Each place
-sleeps until you come within 7.5 m and then does something of its own:
-
-| Game | Where | What it does |
-| --- | --- | --- |
-| Tenning | by the road south of the Guest House | the red car starts and honks |
-| Beanopocene | by the south beach | a country no higher than you: its people stop, hop, and look up; its windows light at night |
-| Starlite | between the barn and the hollow tree | two paints push at each other; step in one and you leave coloured footprints |
-| Starhop | by the lighthouse | you weigh a third as much, so you can hop from rock to rock up onto a little round planet |
-| Soulspire | over the river, far south | the spire lights its windows one by one; its lamp burns once the last fight is won |
-| Foothold | over the river, under the cliffs | the dome opens, and the dish turns to you |
-| Tachyon | over the river, by Pillow Keep | the fighter lifts off its legs and opens its canopy |
-
-The three over the river can be walked to once the bridge is mended (their doors in the Guest House are open all the
-same). A place id is `at-<game>`, and you come back to where you went in; having been in by the door counts for the place,
-and the other way round. They give nothing and save nothing. Islands from before get one letter about them (from Pip).
-A new one needs a line in `SITES` and a `MAKE` in sitemodels.js; keep it clear of paths, stalls, the villagers' projects,
-and dig spots (the test checks). Tests: `tests/guests/sites.test.mjs`.
+cannot lead the page away, and tell the island nothing, so their attraction promises no prize. Only games in the list can
+be opened that way. Tests: `tests/guests/fair.test.mjs`.
 
 ## Learning games (LÆRING)
 
@@ -1101,7 +1099,7 @@ night match yours and crops grow while you are away.
   the dock), Laser Ducks (the fairground tent), Bean Brigade (the mech garage on the east hill),
   Sky Hop (the hot-air balloon on kite hill) and the
   Game Hall with the nine classic arcade games in a row (see *The Game Hall's classic games* above), and the
-  Guest House with a door for each guest game (see *The Guest House* above). Repair the
+  fairground with an attraction for each guest game (see *The fairground* above). Repair the
   bridge with 10 wood to reach Knights & Builders: The Golden Bean and Pillow Keep Solo (the keep
   tower; its sign shows the best hero or the deepest Deep Keep floor); trade Keeper Bram
   a carrot for the Zip-Zap's rock buster and clear the rockfall to open Crystal Caves; give Mumble the grumble three
@@ -1517,7 +1515,7 @@ night match yours and crops grow while you are away.
   seeds or a striped sock.
 - **Little spots everywhere** (the emptier parts of the island got something too): a picnic with a bench by the
   pond, a wildflower meadow south-west of the square with a **wild berry bush** ([B]: two wild berries, once a
-  day), a fairy ring of standing stones and mushrooms, a bench with a sea view by Crab Cove, a birdbath by the
+  day), a bench with a sea view by Crab Cove, a birdbath by the
   garage path, a woodpile under the cliffs north-east of the store and a sandcastle on the beach (`SPREAD` in
   `map.js`).
 - **Villagers play with you:** they **wave** when you jump near them; **Pip plays tag** (from four hearts on she asks once a day; catch her, then
@@ -1819,7 +1817,7 @@ pace) and its parts (`modes.js`, `magicball.js`, ...). Tests: `tests/lba2/`.
   voice, never the narrator, none again within four weeks) and sends two **springs** for the magic ball.
 - **Strange creatures** (`creatures.js`): rare sightings, never crowds, each in its own corner, each a small moment.
   **Old Morel**, a wandering mushroom merchant with a little cart: once his leaf-letter came, some of Marlo's days
-  are his instead (by the fairy ring, 9 to 18: star fruit seeds, mystery seeds, puffballs, a spore lamp). The **cloud
+  are his instead (by the fairground's flags, 9 to 18: star fruit seeds, mystery seeds, puffballs, a spore lamp). The **cloud
   whale**: once Hoot's letter came, some meteor-shower nights are its instead; at dusk (18 to 20:30) it drifts slowly
   over the north of the island, singing low; stand still a moment and the view looks up to watch it (a whale kite
   the first time; Start pauses the moment), and a photo of it with Pip's camera pleases Hoot. Both only ever *take*
@@ -1932,7 +1930,7 @@ single-player. Code: `solo/worlds.js`, `solo/emberpup.js`, `solo/cliffpaint.js`,
   broken or unknown data brings nothing. Checked when the island opens and every 10 seconds while you are there.
 - **Places** are fixed and clear of paths and doors; if something of the child's stands there already (their yard), the
   nearest clear spot is found once and kept (`S.from.at`). Decorate mode keeps the bed and the tree free.
-- The **passport** counts each of these wins once for its game's skills, and its door in the Guest House says
+- The **passport** counts each of these wins once for its game's skills, and its attraction at the fairground says
   that something comes home for winning it all and, once won, how many have come (⭐ 4/5).
 
 **Guest game contract.** A guest game is opened with
@@ -2004,9 +2002,8 @@ src/
                      arcade.js: the Game Hall's board, sign and Coach's lines; puzzles.js: the puzzle locks
                      and doors and their pace; models10.js: the doors, the lock, the prizes; gfxlook.js: the
                      graphics looks on the island: glow marks, grade, wind, foam, rim light, contact shading;
-                     worlds.js, emberpup.js, cliffpaint.js, models12.js: things from the guest games; guesthouse.js:
-                     the Guest House and what is painted behind its doors; sites.js, sitemodels.js: the guest games' own
-                     places)
+                     worlds.js, emberpup.js, cliffpaint.js, models12.js: things from the guest games; fair.js,
+                     fairmodels.js: the fairground, where the guest games start)
     arcade/          the Game Hall's classic games: defs.js (the nine), runner.js (one game in its own board
                      view: tutorial, assists, cards, high scores, passport; a scene or over the island),
                      scene.js (a cabinet's scene), scores.js (per child), emblems.js, strings.js, and

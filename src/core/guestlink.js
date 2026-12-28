@@ -1,4 +1,4 @@
-// What the guest games tell the solo island (the Guest House's doors open them on the same site).
+// What the guest games tell the solo island (the fairground's attractions open them on the same site).
 //
 // The contract: a guest game writes localStorage 'p.<profileId>.island.from.<game>' = { "v": 1, "done": { "<event>":
 // <ms> } }, each event once, with the time it first happened, only when it was opened with a Couch profile. Only the

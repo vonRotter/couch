@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { COLORS, toon } from '../../core/palette.js';
-import { HOME, HAZEL_HOME, STORE, CAFE, RIVER_PTS, RIVER_W, SEA_Y, MUSEUM, GREENHOUSE, HALL, GUESTHOUSE, WELL, PLACES, heightAt } from './map.js';
+import { HOME, HAZEL_HOME, STORE, CAFE, RIVER_PTS, RIVER_W, SEA_Y, MUSEUM, GREENHOUSE, HALL, WELL, PLACES, heightAt } from './map.js';
 import { mesh, box, cone, roofGeo } from './models.js';
 
 // How the island looks in each season (milestone B3), kept cheap: the baked tree and bush meshes get a
@@ -125,9 +125,8 @@ export class SeasonLook {
     const hat = (pl, apexY, r, h, seg = 16) => this.winter.add(mesh(cone(r, h, seg), snow, pl.x, apexY + 0.05 - h / 2, pl.z, false).rotateY(seg === 4 ? Math.PI / 4 : 0));
     // the museum's pediment roof (ridge front to back)
     gable(this.winter, MUSEUM.x, heightAt(MUSEUM.x, MUSEUM.z) + 0.02 + 3.55, MUSEUM.z + 0.5, 3.7, 1.4, 6.0, true);
-    // the game hall and the Guest House: part of their roofs, so it hides with them while you are inside (island.js)
+    // the game hall: part of its roof, so it hides with it while you are inside (island.js)
     host.map.hall.userData.roof.push(...gable(this.winter, HALL.x, 4.0, HALL.z + HALL.cz, HALL.d / 2 + 0.6, 1.4, 12.1, false));
-    { const B = GUESTHOUSE; host.map.guesthouse.userData.roof.push(...gable(this.winter, B.x, heightAt(B.x, B.z) + 3.47, B.z + 0.25, B.d / 2 + 0.45, 1.6, B.w + 1.0, false)); }
     // the well
     gable(this.winter, WELL.x, heightAt(WELL.x, WELL.z) + 2.0, WELL.z, 0.7, 0.6, 2.2, false);
     // the greenhouse's glass roof (only once it is fixed, see update)

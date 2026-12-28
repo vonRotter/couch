@@ -3,7 +3,7 @@ import { t, tFor, addStrings } from '../../core/i18n.js';
 import { esc } from '../../core/ui.js';
 import { say as speak } from '../../core/voice.js';
 import { dayKey, weekIndex } from './calendar.js';
-import { heightAt, groundColor, inUpperWater, SEA_Y, HOME, STORE, CAFE, MUSEUM, HALL, GUESTHOUSE, MAILBOX, PIER, PLAZA, FERRY, DIVE_BOAT, CRAB_COVE, FIELD, GREEN, GREENHOUSE, HOME_DOORS, HAZEL_HOME, DEN, BRIDGE } from './map.js';
+import { heightAt, groundColor, inUpperWater, SEA_Y, HOME, STORE, CAFE, MUSEUM, HALL, FAIRGROUND, MAILBOX, PIER, PLAZA, FERRY, DIVE_BOAT, CRAB_COVE, FIELD, GREEN, GREENHOUSE, HOME_DOORS, HAZEL_HOME, DEN, BRIDGE } from './map.js';
 import { ISLE2, ISLE2_DOCK, HUT, POOLS, PALMS, BERRIES, DIGS, COVE, isle2Height } from './isle2geo.js';
 import { TRAILS } from './hopdata.js';
 import { PILE, KITE, LEAF_PILES } from './games.js';
@@ -85,8 +85,7 @@ const CURSOR_SPEED = 0.55; // of the map's width per second
 const SNAP = 4.2; // world units: the cursor picks the nearest marker this close
 const READ_AFTER = 0.45; // seconds the cursor rests on a marker before its name is read
 
-const PLACE_ICON = { lighthouse: '🗼', ship: '🏴‍☠️', tent: '🎪', balloon: '🎈', mine: '⛏️', keep: '🏰', castle: '🏯', burrow: '🕳️', garage: '🤖', school: '🏫',
-  'at-soulspire': '🔮', 'at-foothold': '🛰️', 'at-tachyon': '🛸', 'at-starhop': '🪐', 'at-starlite': '🖌️', 'at-beanopocene': '🔍', 'at-tenning': '🚗' };
+const PLACE_ICON = { lighthouse: '🗼', ship: '🏴‍☠️', tent: '🎪', balloon: '🎈', mine: '⛏️', keep: '🏰', castle: '🏯', burrow: '🕳️', garage: '🤖', school: '🏫' };
 const NPC_FACE = { hazel: '👵', rosa: '🌸', bram: '🧔', grumbleton: '🏴‍☠️', pip: '🔧', mumble: '🐾', hoot: '🦉', shelby: '🐚', coach: '📣' };
 
 const CSS = `
@@ -244,7 +243,7 @@ export class IslandAtlas {
   markers(region = this.region) {
     const host = this.host, S = this.S, out = [];
     const add = (m) => { if (isIsle(m.z) === (region === 'isle')) out.push({ tx: m.x, tz: m.z, r: 3, ...m }); };
-    const visited = (id) => !!S.visited?.[id] || (id.startsWith('at-') && !!S.visited?.[id.slice(3)]); // (a guest game's own place: also when you went in by its door)
+    const visited = (id) => !!S.visited?.[id] || !!S.visited?.[`at-${id}`]; // (at-: older saves, when the guest games also had places all over the island)
     if (region === 'main') {
       // the games
       for (const pl of host.map.places) {
@@ -254,7 +253,7 @@ export class IslandAtlas {
         add({ key: `place:${pl.id}`, kind: 'game', icon: PLACE_ICON[pl.id] || '🎮', name: t(`game.${pl.key}`), x: pl.x, z: pl.z, tx: pl.door.x, tz: pl.door.z,
           isNew: open && !visited(pl.id), locked: !open, sub: !open ? t(`isl.locked.${pl.lock}`) : !visited(pl.id) ? t('map.new') : host.placeInfo(pl) });
       }
-      for (const [room, icon, B, tz] of [['hall', '🕹️', HALL, 1.6], ['guesthouse', '🚪', GUESTHOUSE, 1.6]]) {
+      for (const [room, icon, B, tz] of [['hall', '🕹️', HALL, 1.6], ['fair', '🎡', FAIRGROUND, 0.4]]) {
         const cabs = host.map.places.filter((p) => p.room === room);
         add({ key: `place:${room}`, kind: 'game', icon, name: t(`isl.${room}`), x: B.x, z: B.z, tx: B.x, tz: B.z + tz, isNew: cabs.some((p) => !visited(p.id)),
           sub: cabs.map((p) => t(`game.${p.key}`)).join(', ') });

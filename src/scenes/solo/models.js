@@ -618,10 +618,9 @@ export function makeNoticeBoard() {
 }
 
 /** A string of colored flags between two points (world coordinates, heights included). */
-export function makeBunting(a, b, sag = 0.6) {
+export function makeBunting(a, b, sag = 0.6, cols = [0xff5d73, 0xffc93c, 0x4cc9f0, 0x3ddc97, 0x9b5de5]) {
   const g = new THREE.Group();
   const n = Math.max(4, Math.round(Math.hypot(b.x - a.x, b.z - a.z) / 0.6));
-  const cols = [0xff5d73, 0xffc93c, 0x4cc9f0, 0x3ddc97, 0x9b5de5];
   const ang = Math.atan2(b.x - a.x, b.z - a.z);
   for (let i = 1; i < n; i++) {
     const k = i / n;

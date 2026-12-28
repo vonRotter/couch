@@ -16,7 +16,7 @@ import { makeCloudWhale, makeTeaStall, makeMossCreature, makeMushroomCart, makeG
 // small special moment. They come slowly (each is an arrival of odd.js: a letter or a rumour, on a quiet day).
 //   - OLD MOREL, the wandering mushroom merchant (a walking mushroom with a little cart): once he has come, some of
 //     Marlo's days are his instead (calendar.setSurpriseSwap: the day keeps exactly ONE surprise, so he never adds a
-//     special day). By the fairy ring, 9 to 18: odd seeds and odd things.
+//     special day). By the fairground's flags, 9 to 18: odd seeds and odd things.
 //   - The CLOUD WHALE: once it has been seen, some meteor-shower nights are its instead (the same swap): at dusk (18 to
 //     20:30) it drifts slowly over the island, singing softly. Stand still a moment to watch it (the view looks up), and
 //     take a photo of it with Pip's camera.
@@ -28,7 +28,7 @@ import { makeCloudWhale, makeTeaStall, makeMossCreature, makeMushroomCart, makeG
 // Save: S.odd.cre = { tea: { day, cups, perfect }, moss: { visits: [days], friend, hid }, whale: { seen, photo, watched },
 // shroom: { day, bought } }.
 
-export const MOREL = { x: 16.0, z: 18.6, cart: { x: 17.6, z: 19.4 } };
+export const MOREL = { x: 12.6, z: 17.2, cart: { x: 14.1, z: 18.0 } };
 export const TEA = { x: 22.0, z: 30.6, stand: { x: 22.0, z: 32.2 } };
 export const MOSS = { x: -19.5, z: 20.0 };
 export const WHALE_HOURS = [18, 20.5];
@@ -52,15 +52,15 @@ addStrings({
     'od.npc.shroom': 'Old Morel', 'isl.i.puffball': 'puffball', 'isl.i.tea_mint': 'cup of mint tea', 'isl.i.tea_berry': 'cup of berry tea', 'isl.i.tea_honey': 'cup of honey tea',
     'isl.mail.od.tea': 'Hello {name}! Have you heard? Three TINY elephants opened a tea stall south of the pond. They are very polite. Go and have a cup! Rosa',
     'isl.mail.od.moss': 'psst... {name}... in the grass by the river, south of the farm, lives a moss creature. Very shy. Only tiptoe! Then maybe it says hello. Mumble',
-    'isl.mail.od.mushroom': 'Greetings, little one. I am Old Morel. I wander from island to island with spores and sprouts. Some days, when the wind smells of rain, I may stop by your fairy ring. Morel',
+    'isl.mail.od.mushroom': 'Greetings, little one. I am Old Morel. I wander from island to island with spores and sprouts. Some days, when the wind smells of rain, I may stop by your fairground. Morel',
     'isl.mail.od.whale': 'Dear {name}, this time of year the cloud whale passes our island. On some evenings, instead of falling stars, look up at dusk! It is very gentle. Curator Hoot',
     'od.td.tea': 'Rosa says three tiny elephants opened a tea stall south of the pond. Tiny!',
     'od.td.moss': 'Mumble whispers about a shy moss creature by the river. Tiptoe!',
     'od.td.mushroom': 'A note on a leaf in your mailbox, from someone called Old Morel...',
     'od.td.whale': 'Curator Hoot says the cloud whale is passing the island this season.',
-    'cr.td.shroom.1': 'Old Morel, the mushroom merchant, is by the fairy ring today with odd seeds.',
-    'cr.td.shroom.2': 'A little cart full of mushrooms stands by the fairy ring. Old Morel is in town!',
-    'cr.td.shroom.3': 'The fairy ring smells of rain and spores: Old Morel came by.',
+    'cr.td.shroom.1': 'Old Morel, the mushroom merchant, is by the fairground gate today with odd seeds.',
+    'cr.td.shroom.2': 'A little cart full of mushrooms stands by the fairground gate. Old Morel is in town!',
+    'cr.td.shroom.3': 'The fairground gate smells of rain and spores: Old Morel came by.',
     'cr.td.whale.1': 'The air feels soft and cloudy. Hoot says: look up at dusk tonight!',
     'cr.td.whale.2': 'Grumbleton heard a low, happy song far out at sea. The cloud whale?',
     'cr.td.whale.3': 'The gulls are restless. Something big and gentle comes this evening.',
@@ -84,15 +84,15 @@ addStrings({
     'od.npc.shroom': 'Gamle Morkel', 'isl.i.puffball': 'røyksopp', 'isl.i.tea_mint': 'kopp myntete', 'isl.i.tea_berry': 'kopp bærte', 'isl.i.tea_honey': 'kopp honningte',
     'isl.mail.od.tea': 'Hei {name}! Har du hørt det? Tre BITTESMÅ elefanter har åpnet en tebod sør for dammen. De er veldig høflige. Gå og ta en kopp! Rosa',
     'isl.mail.od.moss': 'psst... {name}... i gresset ved elva, sør for åkeren, bor et mosedyr. Veldig sjenert. Bare på tærne! Da sier det kanskje hei. Mumle',
-    'isl.mail.od.mushroom': 'Hilsen, lille venn. Jeg er gamle Morkel. Jeg vandrer fra øy til øy med sporer og spirer. Noen dager, når vinden lukter regn, stikker jeg kanskje innom alvesirkelen din. Morkel',
+    'isl.mail.od.mushroom': 'Hilsen, lille venn. Jeg er gamle Morkel. Jeg vandrer fra øy til øy med sporer og spirer. Noen dager, når vinden lukter regn, stikker jeg kanskje innom tivoliet din. Morkel',
     'isl.mail.od.whale': 'Kjære {name}, på denne tiden av året svømmer skyhvalen forbi øya vår. Noen kvelder, i stedet for stjerneskudd, se opp i skumringen! Den er veldig rolig. Kurator Hu',
     'od.td.tea': 'Rosa sier at tre bittesmå elefanter har åpnet en tebod sør for dammen. Bittesmå!',
     'od.td.moss': 'Mumle hvisker om et sjenert mosedyr ved elva. Gå på tærne!',
     'od.td.mushroom': 'En lapp på et blad i postkassa di, fra en som heter gamle Morkel...',
     'od.td.whale': 'Kurator Hu sier at skyhvalen svømmer forbi øya denne årstiden.',
-    'cr.td.shroom.1': 'Gamle Morkel, sopphandleren, står ved alvesirkelen i dag med rare frø.',
-    'cr.td.shroom.2': 'En liten vogn full av sopp står ved alvesirkelen. Gamle Morkel er i byen!',
-    'cr.td.shroom.3': 'Alvesirkelen lukter regn og sporer: gamle Morkel har kommet innom.',
+    'cr.td.shroom.1': 'Gamle Morkel, sopphandleren, står ved porten til tivoliet i dag med rare frø.',
+    'cr.td.shroom.2': 'En liten vogn full av sopp står ved porten til tivoliet. Gamle Morkel er i byen!',
+    'cr.td.shroom.3': 'Porten til tivoliet lukter regn og sporer: gamle Morkel har kommet innom.',
     'cr.td.whale.1': 'Lufta føles myk og skyet. Hu sier: se opp i skumringen i kveld!',
     'cr.td.whale.2': 'Grumbleton hørte en dyp, glad sang langt ute på havet. Skyhvalen?',
     'cr.td.whale.3': 'Måkene er urolige. Noe stort og rolig kommer i kveld.',

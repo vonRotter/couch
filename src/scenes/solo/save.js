@@ -45,7 +45,7 @@ export function freshIsland() {
     branches: {}, // branch spot index: taken-at ms
     found: {}, // quest items picked up
     rewards: {}, // game rewards already sent by mail
-    guestHouse: true, sites: true, // the guest games stand in the Guest House (older saves: Coach Bo writes about it once, loadIsland)
+    fair: true, // the guest games are at the fairground (older saves: Coach Bo writes about it once, loadIsland)
     mail: [], // unread letters: { from, key, vars, items: [{ id, n }], deco: [] }
     deco: {}, // decorations shown around the house
     stats: { harvested: 0, shipped: 0, earned: 0 },
@@ -56,7 +56,6 @@ export function freshIsland() {
   };
 }
 
-const OLD_HALL_GUESTS = ['tachyon', 'starlite', 'foothold', 'starhop', 'soulspire', 'beanopocene']; // these had cabinets in the Game Hall
 
 /** Load (or create) the island save of the active profile, filling in fields a newer version added. */
 export function loadIsland(roster) {
@@ -64,8 +63,7 @@ export function loadIsland(roster) {
   if (!p.island || typeof p.island !== 'object') p.island = freshIsland();
   const s = p.island;
   const f = freshIsland();
-  const hallGuests = s.guestHouse === undefined && s.intro && OLD_HALL_GUESTS.some((g) => s.visited?.[g]);
-  const noSites = s.sites === undefined && s.intro;
+  const noFair = s.fair === undefined && s.intro;
   const oldInv = s.invV !== 2; // (checked before the new fields are filled in)
   for (const k of Object.keys(f)) if (s[k] === undefined) s[k] = f[k];
   for (const k of Object.keys(f.unlocks)) if (s.unlocks[k] === undefined) s.unlocks[k] = f.unlocks[k];
@@ -77,8 +75,11 @@ export function loadIsland(roster) {
   // old saves: one list of things becomes the hotbar, the bag rows and the cottage chest; the old tools
   // become Pip's Zip-Zap. (A save made before this kept invV undefined.)
   if (oldInv) migrateInventory(s);
-  if (hallGuests) s.mail.push({ id: 'guesthouse', from: 'coach' }); // where the guest games went (only to those who had played one)
-  if (noSites) s.mail.push({ id: 'sites', from: 'pip' }); // the guest games have places of their own now (sites.js)
+  if (noFair) {
+    // the guest games moved to the fairground: one letter about it, in place of unread ones about where they were before
+    s.mail = s.mail.filter((m) => m.id !== 'guesthouse' && m.id !== 'sites'); s.mail.push({ id: 'fair', from: 'coach' });
+  }
+  if (s.last?.place?.startsWith?.('at-')) s.last.place = s.last.place.slice(3); // (a place of its own that is gone: you come out at the fairground)
   fixSlots(s);
   return s;
 }

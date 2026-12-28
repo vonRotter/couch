@@ -12,8 +12,7 @@ import {
 import { isle2Height, ISLE2_SPOTS } from './isle2geo.js';
 import { makeGarage } from './models5.js';
 import { POND, inKeepClear, CLIFF_WALLS, WALL_R, PUZZLE_DOORS } from './hopdata.js';
-import { makeGuestHouse } from './guesthouse.js';
-import { makeSite } from './sitemodels.js';
+import { CLOTH, makeAttraction, makeFairSign, makeFairPost } from './fairmodels.js';
 import { makeSchool } from './school.js';
 import { makeFerry } from '../ferry-model.js';
 import { ARCADE } from '../arcade/defs.js';
@@ -64,29 +63,24 @@ export const PAD = { x: 40, z: -16 };
  * door: where you stand to play; face: from the cabinet toward you.
  */
 export const HALL_CABS = ARCADE.map((g, i) => ({ key: g.key, color: g.color, accent: g.accent, i, x: -4.4 + i * 1.1, z: -3.15, rot: 0, door: { x: -4.4 + i * 1.1, z: -2.05 }, face: { x: 0, z: 1 } }));
-// The Guest House (guesthouse.js), between the square and the road south of the museum: w wide, d deep, its open front
-// to the south. Every guest game has a door of its own on the back wall (house-local, like the cabinets above).
-export const GUESTHOUSE = { x: 22, z: 7.5, w: 14.2, d: 5.2 }; // (low and shallow: from the museum's door you still see the museum over it)
-export const GUEST_DOORS = ['starlite', 'beanopocene', 'foothold', 'soulspire', 'starhop', 'tachyon', 'tenning'].map((key, i) => {
-  const x = (i - 3) * 1.9, z = -GUESTHOUSE.d / 2;
-  return { key, x, z, rot: 0, door: { x, z: z + 1.25 }, face: { x: 0, z: 1 } };
-});
 /**
- * The guest games' own places (sites.js, sitemodels.js): each game can also be started where it belongs. key: the
- * game; r: kept free of the random trees and spawns; dz: how far south of the middle you stand to go in. The three on
- * the west bank are over the river (lock: the bridge); their doors in the Guest House are open all the same. Spots:
- * free of the villagers' projects, the dig spots, the things to zap, the stalls, and the paths (tests/guests/sites).
+ * The fairground (fair.js, fairmodels.js): the one place where the guest games start, an attraction for each, along the
+ * road from the square to the Laser Ducks tent. key: the game; r: kept free of the random trees and spawns; dx, dz: where
+ * you stand to go in (the two south of the road have their name boards, and their ways in, on the road's side).
  */
-export const SITES = [
-  { key: 'tenning', x: 20.4, z: 19.2, r: 4.2, dz: 1.9 },
-  { key: 'beanopocene', x: 18, z: 34, r: 3.6, dz: 3.8 },
-  { key: 'starlite', x: -10.6, z: 18.1, r: 3.9, dz: 1.1 },
-  { key: 'starhop', x: 34, z: 27.4, r: 4.6, dx: 2.2, dz: 2.6 },
-  { key: 'soulspire', x: -42, z: 30.5, r: 5.4, dz: 3.4, lock: 'bridge' },
-  { key: 'foothold', x: -34, z: -27, r: 4.4, dz: 2.6, lock: 'bridge' },
-  { key: 'tachyon', x: -34, z: 7, r: 4.2, dz: 2.9, lock: 'bridge' },
+export const FAIRGROUND = { x: 22.5, z: 12.2, sign: { x: 20.6, z: 5.3 } };
+export const FAIR = [
+  { key: 'beanopocene', x: 15.4, z: 7.2, r: 2.4, dz: 2.6 },
+  { key: 'starlite', x: 18.9, z: 7.9, r: 2.2, dz: 1.7 },
+  { key: 'foothold', x: 22.4, z: 8.3, r: 2.2, dz: 1.7 },
+  { key: 'tachyon', x: 26.0, z: 8.7, r: 2.5, dx: 0.5, dz: 2.6 },
+  { key: 'soulspire', x: 29.6, z: 9.2, r: 2.2, dz: 2.1 },
+  { key: 'tenning', x: 20.6, z: 19.2, r: 3.2, dz: -2.8 },
+  { key: 'starhop', x: 26.6, z: 20.6, r: 3.0, dx: -1.3, dz: -3.3 },
 ];
-const inSite = (x, z) => SITES.some((s) => Math.hypot(x - s.x, z - s.z) < s.r);
+/** The striped posts the strings of flags hang from: [x, z] pairs, one on each side of the road. */
+const FAIR_POSTS = [[[12.9, 9.0], [11.9, 13.2]], [[27.9, 12.0], [28.6, 18.2]]];
+const inFair = (x, z) => FAIR.some((s) => Math.hypot(x - s.x, z - s.z) < s.r + 0.6 || Math.hypot(x - s.x - (s.dx || 0), z - s.z - s.dz) < 2.2); // (each one, and the ground before its way in)
 // where the guest games' cabinets stood in the Game Hall until they got a house: the random trees still keep clear of
 // these (buildNature), so every other tree on the island stays where it was
 const OLD_GUEST_AT = [[-1, 0.45], [-1, 1.85], [1, 0.45], [1, 1.85], [1, -0.95], [-1, -0.95]].map(([s, z]) => ({ x: HALL.x + s * 4.72, z: HALL.z + z, r: 5.5 }));
@@ -115,19 +109,14 @@ export const PLACES = [
   { id: 'garage', key: 'breach', x: 46, z: 3.2, door: { x: 46, z: 6.8 } }, // Bean Brigade's mech garage on the east hill
   // the school house on the meadow south-west of the square: its door opens the learning games' picker (school.js)
   { id: 'school', key: 'school', school: true, x: -1.5, z: 16.2, door: { x: -1.5, z: 19.6 } },
-  // the Game Hall's cabinets: the nine classic games (arcade: scenes/arcade), and the Guest House's doors: the guest
+  // the Game Hall's cabinets: the nine classic games (arcade: scenes/arcade), and the fairground's attractions: the guest
   // games (their ids are the game names: saves remember the last place). cabinet: one of several side by side in a
   // building (room: which one)
   ...HALL_CABS.map((cb, i) => ({
     id: `arc-${cb.key}`, key: cb.key, arcade: true, room: 'hall',
     x: HALL.x + cb.x, z: HALL.z + cb.z, door: { x: HALL.x + cb.door.x, z: HALL.z + cb.door.z }, face: cb.face, cabinet: i,
   })),
-  ...GUEST_DOORS.map((q, i) => ({
-    id: q.key, key: q.key, guest: q.key, room: 'guesthouse',
-    x: GUESTHOUSE.x + q.x, z: GUESTHOUSE.z + q.z, door: { x: GUESTHOUSE.x + q.door.x, z: GUESTHOUSE.z + q.door.z }, face: q.face, cabinet: i,
-  })),
-  // their own places, after their doors (a game's name still finds its door first)
-  ...SITES.map((s) => ({ id: `at-${s.key}`, key: s.key, guest: s.key, site: true, x: s.x, z: s.z, door: { x: s.x + (s.dx || 0), z: s.z + s.dz }, ...(s.lock ? { lock: s.lock } : {}) })),
+  ...FAIR.map((s, i) => ({ id: s.key, key: s.key, guest: s.key, room: 'fair', x: s.x, z: s.z, door: { x: s.x + (s.dx || 0), z: s.z + s.dz }, cabinet: i })),
 ];
 
 // Paths (smoothed): dirt roads between the places. NPCs walk on these.
@@ -191,7 +180,6 @@ export const SPREAD = [
   { id: 'picnic', x: 10.8, z: 29.8, r: 2.2 },
   { id: 'meadow', x: 3.6, z: 7.2, r: 2.6 },
   { id: 'berries', x: 1.6, z: 9.6, r: 1.2 }, // a wild berry bush: [B] picks a few berries once a day (island.js)
-  { id: 'ring', x: 13.0, z: 16.8, r: 2.9 },
   { id: 'seaview', x: 33.4, z: 33.4, r: 1.4 },
   { id: 'birdbath', x: 42.5, z: 14.5, r: 1.6 },
   { id: 'woodpile', x: 29.6, z: -28.6, r: 2.0 },
@@ -879,17 +867,6 @@ export class IslandMap {
     for (const sx of [-1, 1]) this.boxObs(HALL.x + sx * 4.98, HALL.z + 0.45, 0.32, 1.15); // the benches on the side walls
     this.lamp(HALL.x - 6.6, HALL.z + 3.2);
     this.lamp(HALL.x + 5.6, HALL.z + 3.4); // (not closing the gap between the hall and the crates up to its roof)
-    // the Guest House: a door for each guest game
-    const GH = GUESTHOUSE, gy = heightAt(GH.x, GH.z), guests = makeGuestHouse(M, GH, GUEST_DOORS);
-    this.put(guests.props, GH.x, GH.z, 0, gy);
-    this.live(guests.live, GH.x, GH.z, 0, gy);
-    this.guesthouse = guests.live;
-    guests.live.userData.sign();
-    this.boxObs(GH.x, GH.z - GH.d / 2 + 0.01, GH.w / 2, 0.31); // the back wall and the doors' frames
-    for (const s of [-1, 1]) this.boxObs(GH.x + s * (GH.w / 2 + 0.05), GH.z - 0.1, 0.16, GH.d / 2 + 0.2);
-    this.boxObs(GH.x - GH.w / 2 + 0.61, GH.z + 1.08, 0.22, 0.77); // the bags
-    this.boxObs(GH.x + GH.w / 2 - 0.7, GH.z + 1.0, 0.43, 1.08); // the desk
-    for (const s of [-1, 1]) this.circObs(GH.x + s * (GH.w / 2 - 1.2), GH.z + GH.d / 2 + 0.75, 0.4);
     // Pip's launch pad
     const pad = makeLaunchPad();
     this.live(pad, PAD.x, PAD.z, 0, heightAt(PAD.x, PAD.z));
@@ -1160,7 +1137,7 @@ export class IslandMap {
       const tr = makeTree(r, s, leaf);
       const rot = r() * 6;
       trees.push({ x, z });
-      if (inKeepClear(x, z) || inSite(x, z)) return; // (made all the same, so the random trees after it stay where they were)
+      if (inKeepClear(x, z) || inFair(x, z)) return; // (made all the same, so the random trees after it stay where they were)
       this.put(tr, x, z, rot);
       this.circObs(x, z, 0.45 * s); // (the trees on the cliff tops too: scenery round the grove and the lookout)
     };
@@ -1185,7 +1162,8 @@ export class IslandMap {
       if (!ok(x, z, -1.0)) continue;
       const k = r();
       // spots kept clear for the jumping content: the same random numbers are used, nothing is placed
-      if (inKeepClear(x, z) || inSite(x, z)) { const keep = this.statics; this.statics = new THREE.Group(); this.undergrowth(r, k, x, z); this.statics = keep; continue; }
+      // (and fewer bushes and rocks on the village's side of the river: open lawns between the places, the wild things in the wood)
+      if (inKeepClear(x, z) || inFair(x, z) || (x > -27 && z > cliffZ(x) && ((k > 0.45 && k < 0.6) || (k > 0.7 && k < 0.8)))) { const keep = this.statics; this.statics = new THREE.Group(); this.undergrowth(r, k, x, z); this.statics = keep; continue; }
       this.undergrowth(r, k, x, z);
     }
     // reeds along the river
@@ -1200,27 +1178,36 @@ export class IslandMap {
       this.put(g, x, z, r() * 3, heightAt(x, z) - 0.2);
     }
     this.buildSpread();
-    this.buildSites();
+    this.buildFair();
   }
 
-  /** The guest games' own places: what stands still here, what moves is sites.js's (this.sites[key] = the model). */
-  buildSites() {
-    this.sites = {};
-    for (const s of SITES) {
-      const m = this.sites[s.key] = makeSite(s.key), y = heightAt(s.x, s.z);
+  /** The fairground: what stands still here, what moves is fair.js's (this.fair[key] = the model). */
+  buildFair() {
+    this.fair = {};
+    for (const s of FAIR) {
+      const m = this.fair[s.key] = makeAttraction(s.key, this.M.lamp), y = heightAt(s.x, s.z);
       this.put(m.props, s.x, s.z, 0, y);
       this.live(m.live, s.x, s.z, 0, y);
       const at = (o) => { const q = { ...o }; for (const k of ['x', 'ax', 'bx']) if (k in q) q[k] += s.x; for (const k of ['z', 'az', 'bz']) if (k in q) q[k] += s.z; for (const k of ['top', 'bottom']) if (k in q) q[k] += y; return q; };
       m.props.userData.feet = m.obs.map(at).map((o) => (o.ax !== undefined ? { x: (o.ax + o.bx) / 2, z: (o.az + o.bz) / 2, w: Math.abs(o.bx - o.ax) + o.r * 2, d: Math.abs(o.bz - o.az) + o.r * 2 } : { x: o.x, z: o.z, w: (o.hw || o.r) * 2, d: (o.hd || o.r) * 2 })).filter((q) => Math.max(q.w, q.d) >= 0.6);
       for (const o of m.obs) this.obstacles.push(at(o));
       m.plats = (m.plats || []).map((o) => this.platform(at(o)));
-      this.addKeepOut(s.x, s.z, s.r, `site:${s.key}`);
+      this.addKeepOut(s.x, s.z, s.r, `fair:${s.key}`);
+    }
+    // its name board, and flags over the road
+    const S = FAIRGROUND.sign, q = this.fairSign = makeFairSign(this.M.lamp), y = heightAt(S.x, S.z);
+    this.put(q.props, S.x, S.z, 0, y); this.live(q.live, S.x, S.z, 0, y);
+    for (const s of [-1, 1]) this.circObs(S.x + s * 2.35, S.z - 0.1, 0.2);
+    for (const [x, z] of [[20.6, 10.2], [27.6, 11.6]]) this.lampSpots.push({ x, y: heightAt(x, z) + 2.9, z }); // (its small lamps light the ground after dark)
+    for (const [a, b] of FAIR_POSTS) {
+      for (const [x, z] of [a, b]) { this.put(makeFairPost(3.2), x, z); this.circObs(x, z, 0.16); }
+      this.put(makeBunting({ x: a[0], y: heightAt(...a) + 3.2, z: a[1] }, { x: b[0], y: heightAt(...b) + 3.2, z: b[1] }, 0.7, CLOTH), 0, 0, 0, 0);
     }
   }
 
   /**
    * Little spots for the emptier parts of the island (the owner's playtest: some parts were crowded, some empty;
-   * see SPREAD): a picnic with a bench by the pond, a wildflower meadow with a wild berry bush, a fairy ring, a
+   * see SPREAD): a picnic with a bench by the pond, a wildflower meadow with a wild berry bush, a
    * bench with a sea view, a birdbath, a woodpile under the cliffs and a sandcastle on the beach. Their own
    * random numbers, so the island's trees stay where they were.
    */
@@ -1250,23 +1237,6 @@ export class IslandMap {
       this.put(makeBush(rr, 1.25), bb.x, bb.z, rr() * 6);
       this.circObs(bb.x, bb.z, 0.55);
       note('meadow', x, z); note('berries', bb.x, bb.z); }
-    // a fairy ring: five little standing stones in a wide circle, five mushrooms inside that show between them (it
-    // was six stones round seven small mushrooms in 1.7 m: from eye level a pile of rocks; the owner's crowding
-    // audit). Six stones and seven mushrooms' worth of random numbers all the same, so the spots after it stay put.
-    { const { x, z } = S.ring;
-      for (let i = 0; i < 6; i++) {
-        const st = makeRock(rr, 0.42); st.scale.y *= 2.4;
-        if (i === 5) continue;
-        const a = (i / 5) * Math.PI * 2 + 0.3, sx = x + Math.cos(a) * 2.2, sz = z + Math.sin(a) * 2.2;
-        this.put(st, sx, sz, 0, heightAt(sx, sz) + 0.35); this.circObs(sx, sz, 0.32);
-      }
-      for (let i = 0; i < 7; i++) {
-        const rot = rr() * 6;
-        if (i >= 5) continue;
-        const a = (i / 5) * Math.PI * 2 + 0.3 + Math.PI / 5, m = makeMushroom(i % 2 ? 0xff5d73 : 0xffc93c); m.scale.setScalar(0.55);
-        this.put(m, x + Math.cos(a) * 1.1, z + Math.sin(a) * 1.1, rot);
-      }
-      note('ring', x, z); }
     // a bench with a view of the sea, and a birdbath with flowers by the garage path
     { const { x, z } = S.seaview; bench(x, z, 0.1); flowers(x - 1.4, z - 0.8, 4, 0.6); note('seaview', x, z); }
     { const { x, z } = S.birdbath;

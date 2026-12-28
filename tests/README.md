@@ -37,7 +37,6 @@ Each file prints `PASS name` / `FAIL name: why` per test and exits with 1 if any
   controls work, it scores or reaches its goal, its card retries at once, the high score is saved for the profile,
   its assists), `puzzles` (the puzzle locks' pace over 8 simulated weeks, one at a time, solve and skip rewards,
   the trophy, old saves), `hall` (the cabinets, Coach's lines, the board and the passport, the hall's low camera),
-  `guesthouse` (the Guest House: its doors, its camera and roof, nothing standing in it, and the page for games from other sites)
   and `fixes` (Rock Patrol's clipped wrap-around edge, Echo Bells' first tune and its tutorial, and a fake
   gamepad's Start pausing a hall game, a puzzle lock, a hop trail's run, fishing and the dive); `arcade.mjs` is
   their helper (startArcade, R: the runner and its game, setAssist, answerOffer, screenOf for mouse clicks).
@@ -117,8 +116,9 @@ Each file prints `PASS name` / `FAIL name: why` per test and exits with 1 if any
   each look in the dive, the Game Hall's and the cottage's looks. `tests/underwater/edges.test.mjs`: no invisible
   stops on the island (edges.mjs walks round every obstacle; `DETAIL=1 node tests/underwater/edges.mjs` lists them).
   `compare.mjs` and `cost.mjs` are not tests: the owner's before/after shots and the dive's drawing cost.
-- `tests/guests/sites.test.mjs`: the guest games' own places (solo/sites.js): you can walk to each and go in, nothing
-  else has its spot there, what each does when you come, and the climb onto Starhop's little planet with real jumps.
+- `tests/guests/fair.test.mjs`: the fairground (solo/fair.js), the one place where the guest games start: you can walk to
+  each attraction and go in, all wear the same cloth, nothing else has its spot there in any season, what each does when
+  you come, the moon bounce, the map, old saves, and the page for games from other sites (visit.html).
 - `tests/guests/worlds.test.mjs`: what the guest games tell the island (core/guestlink.js, solo/worlds.js): broken and
   unknown data, everything at once (one letter, one look), never twice, home from a guest game, every thing's place
   (reached on foot without the bridge, clear of paths and doors, not on your yard pieces), what each does over the days,

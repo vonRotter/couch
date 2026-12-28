@@ -52,7 +52,7 @@ async function creatureDay(kind) {
   }, [D0, kind]);
 }
 
-await test('Old Morel by the fairy ring on his day (9-18): the Today board says so, odd seeds for coins', async () => {
+await test('Old Morel by the fairground on his day (9-18): the Today board says so, odd seeds for coins', async () => {
   const d = await creatureDay('mushroom');
   await startIsland(page, { time: D0 + d * DAY, save: `(S) => { S.coins = 200; const di = Math.round((Date.UTC(new Date(${D0}).getFullYear(), new Date(${D0}).getMonth(), new Date(${D0}).getDate()) / 86400000)); S.odd = { first: 0, last: -1e9, got: { mushroom: di - 1, whale: di - 1 }, modes: {}, mode: 'normal' }; }` });
   await sim(page, 1.5);

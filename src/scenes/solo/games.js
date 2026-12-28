@@ -28,8 +28,8 @@ import './stringsplay.js';
 export const PILE = { x: 25.6, z: 40.2, face: { x: 0.35, z: 1 } }; // skipping stones (throw toward the sea)
 export const KITE = { x: 13.4, z: -25.6 }; // the kite stand on kite hill
 const HIDE = [[51.8, -7.6], [53.4, -11.6], [48.6, -13.6], [44.8, -9.4], [51.2, -13.0], [43.2, -12.6]]; // bushes at the meadow
-export const LEAF_PILES = [[-3.7, -13.4], [2.5, -11.6], [13.4, 5.6], [6.2, 15.2], [26.4, 12.0], [-6.2, 16.4], [36.6, -6.2], [30.4, -6.8]];
-const ARENA = { x0: 21.6, x1: 27.6, them: 20.9, fort: 21.9, me: 28.4, myFort: 27.4 }; // the snowball fight, on the meadow south of the road
+export const LEAF_PILES = [[-3.7, -13.4], [2.5, -11.6], [1.5, 22.5], [6.2, 15.2], [33.5, 21.5], [-6.2, 16.4], [36.6, -6.2], [30.4, -6.8]];
+export const ARENA = { x0: 22.8, x1: 28.8, them: 23.6, fort: 24.6, me: 31.1, myFort: 30.1 }; // the snowball fight, on the meadow south of the fairground
 const ARENA_X = (ARENA.x0 + ARENA.x1) / 2;
 const SKIP_SWEET = [0.72, 0.9];
 /** The green part of the skipping meter: wider with forgiving timing ("Help me play"), around the same middle. */

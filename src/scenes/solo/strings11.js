@@ -105,7 +105,7 @@ addStrings({
     // villagers at play
     'play.yes': 'Yes!', 'play.no': 'Not now',
     'play.hide.ask': 'Mumble wants to play hide-and-seek! Mumble hides at the meadow, you count. Yes?',
-    'play.snow.ask': 'So much snow! Snowball fight on the meadow south of the road? Yes?',
+    'play.snow.ask': 'So much snow! Snowball fight on the meadow south of the fairground? Yes?',
     'play.tag.ask': 'Tag! Want to play? You are it first: catch me!',
     'play.tag.go': 'Catch me if you can!', 'play.tag.gotMe': 'You got me! Now I am it. Run!',
     'play.tag.gotYou': 'Tag! You are it again!', 'play.tag.high': 'No fair, you are up high! Come down!',
@@ -250,7 +250,7 @@ addStrings({
     'gm.task.leaves': '🍂 Hopp i løvhaugene!', 'gm.task.hide': '🙈 Finn Mumle: lytt etter busken som fniser',
     'play.yes': 'Ja!', 'play.no': 'Ikke nå',
     'play.hide.ask': 'Mumle vil leke gjemsel! Mumle gjemmer seg på enga, du teller. Ja?',
-    'play.snow.ask': 'Så mye snø! Snøballkrig på enga sør for veien? Ja?',
+    'play.snow.ask': 'Så mye snø! Snøballkrig på enga sør for tivoliet? Ja?',
     'play.tag.ask': 'Sisten! Vil du leke? Du har den først: ta meg!',
     'play.tag.go': 'Ta meg hvis du kan!', 'play.tag.gotMe': 'Du tok meg! Nå har jeg den. Løp!',
     'play.tag.gotYou': 'Sisten! Du har den igjen!', 'play.tag.high': 'Urettferdig, du står så høyt! Kom ned!',
