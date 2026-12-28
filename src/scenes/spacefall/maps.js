@@ -325,7 +325,3 @@ export const MAPS = [
 ];
 
 export const MAP_IDS = MAPS.map((m) => m.id);
-
-export function getMap(id) {
-  return MAPS.find((m) => m.id === id) || MAPS[0];
-}

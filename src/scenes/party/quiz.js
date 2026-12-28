@@ -7,7 +7,7 @@ import { makeTree, makeFlower, makeCloud, seeded } from '../../core/world.js';
 import { glyphMaterial, shuffle } from '../../core/edu.js';
 import { esc } from '../../core/ui.js';
 import { t, addStrings } from '../../core/i18n.js';
-import { PICTURE_PUZZLES, buildPuzzle, pickPuzzles, modeIcon, sayAloud, stopSpeaking } from './quiz-pictures.js';
+import { buildPuzzle, pickPuzzles, modeIcon, sayAloud, stopSpeaking } from './quiz-pictures.js';
 
 // Question bank. Each entry: [question, correct answer, wrong, wrong, wrong] in both languages.
 // The correct answer is always written first here; answers are shuffled when asked.
@@ -610,6 +610,3 @@ export class QuizRound extends Round {
     super.dispose();
   }
 }
-
-// Exposed for checks: how many questions of each kind the bank holds.
-export const QUIZ_BANK_SIZE = { kid: KID.length, grown: ADULT.length, pictures: PICTURE_PUZZLES.length };

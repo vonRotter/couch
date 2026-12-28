@@ -577,7 +577,7 @@ const odd = (same, diff) => () => ({ answers: [diff(), same(0), same(1), same(2)
 // Answers are placed in random zones by the round; prompts sit on a board behind the stage.
 
 const R = COLORS7;
-export const PICTURE_PUZZLES = [
+const PICTURE_PUZZLES = [
   // Which one is different?
   { type: 'odd', say: ODD_SAY, make: odd(() => apple(), banana) },
   { type: 'odd', say: ODD_SAY, make: odd(duck, pig) },

@@ -10,7 +10,7 @@ import {
 } from './passport.js';
 
 // The parent page (development step 3): for grown-ups, behind a hold so children do not wander in. In a menu
-// (the start screen, the island's menu or a game's pause menu) hold View + Start on a gamepad, or H on a
+// (the start screen, the living room's menu or a game's pause menu) hold View + Start on a gamepad, or H on a
 // keyboard, for 3 seconds (main.js shows a small ring while it fills). One page per profile (the stick or the
 // arrow keys switch profiles): time played per day for the last 14 days, the genres and skills practised, the
 // games played, Coach's trials, "Help me play" settings that are on, the help offers taken and the parts that
@@ -29,7 +29,6 @@ addStrings({
     'pg.trials': 'Coach’s trials done: {n} of {m}', 'pg.assist': 'Help me play: on now', 'pg.assistNone': 'nothing (all default)',
     'pg.offers': 'Help offers taken', 'pg.offersNone': 'none', 'pg.skips': 'Skipped parts', 'pg.skipsNone': 'none',
     'pg.offer.timing': 'forgiving timing', 'pg.offer.aim': 'more aim help', 'pg.offer.speed': 'slower game', 'pg.offer.skip': 'skip a part',
-    'pg.lv': 'level {n}',
     'pg.tutOff': 'Tutorials and tips: off', 'pg.tutSkipped': 'Tutorials skipped',
   },
   no: {
@@ -41,7 +40,6 @@ addStrings({
     'pg.trials': 'Trenerens prøver klart: {n} av {m}', 'pg.assist': 'Hjelp meg å spille: på nå', 'pg.assistNone': 'ingenting (alt standard)',
     'pg.offers': 'Hjelp som ble tatt imot', 'pg.offersNone': 'ingen', 'pg.skips': 'Deler som ble hoppet over', 'pg.skipsNone': 'ingen',
     'pg.offer.timing': 'snill timing', 'pg.offer.aim': 'mer siktehjelp', 'pg.offer.speed': 'saktere spill', 'pg.offer.skip': 'hoppe over en del',
-    'pg.lv': 'brett {n}',
     'pg.tutOff': 'Opplæring og tips: av', 'pg.tutSkipped': 'Opplæring hoppet over',
   },
 });
@@ -81,9 +79,10 @@ const fmtTime = (s) => {
 };
 const locale = () => (getLang() === 'no' ? 'nb-NO' : 'en-GB');
 
-/** The skipped parts in a profile's solo save: { game: [part, ...] }. */
+/** The parts a child skipped, here and on the island: { game: [part, ...] }. */
 function skippedOf(id) {
-  try { return JSON.parse(localStorage.getItem(soloSaveKey(id)))?.progress?.skipped || {}; } catch { return {}; }
+  const of = (key) => { try { return JSON.parse(localStorage.getItem(key))?.progress?.skipped || {}; } catch { return {}; } };
+  return { ...of(`p.${id}.island`), ...of(soloSaveKey(id)) };
 }
 
 /** "Help me play" settings that are not the default, as words. */

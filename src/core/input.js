@@ -4,7 +4,7 @@
 // y is +1 for "up". Menus pick with okPressed (A; on a keyboard also the use key) and go back with B:
 // a gamepad's B never picks anything in a menu (see README, Controls).
 
-import { keyName, t } from './i18n.js';
+import { keyName } from './i18n.js';
 
 export const KEYBOARD_SCHEMES = [
   {
@@ -45,36 +45,25 @@ export const PAD_LABELS = {
 /**
  * Which gamepad buttons are the game buttons A / B / C (the first one names it in text).
  * 'default' (every co-op game): A jump/confirm, B the "use" button, X the third one.
- * 'island' (the solo island and its dive, set by the scene's padLayout): A jumps, X uses, B is back;
- * the D-pad does not walk there (left/right: hotbar, up: bag, down: journal) and Y opens the emote wheel.
- * 'walk' (the shared island and Pillow Keep Solo's town): 'default' without Y as a second A, so Y opens the
+ * 'walk' (the shared island): 'default' without Y as a second A, so Y opens the
  * emote wheel there (core/emotes.js); menus still pick with A.
- * 'arcade' (the classic arcade games and the island's puzzles): A, then X for the second button, B is back.
  */
-export const PAD_LAYOUTS = {
-  default: { a: ['a', 'y'], b: ['b', 'rb', 'rt'], c: ['x', 'lb', 'lt'], dpadMoves: true },
-  island: { a: ['a'], b: ['x'], c: ['b'], dpadMoves: false },
-  walk: { a: ['a'], b: ['b', 'rb', 'rt'], c: ['x', 'lb', 'lt'], dpadMoves: true },
-  // the Game Hall's classic arcade games (scenes/arcade): A the main button, X (or Y, the bumpers) the second one,
-  // B is back (it never picks); the D-pad moves like the stick
-  arcade: { a: ['a'], b: ['x', 'y', 'rb', 'lb'], c: ['b'], dpadMoves: true },
+const PAD_LAYOUTS = {
+  default: { a: ['a', 'y'], b: ['b', 'rb', 'rt'], c: ['x', 'lb', 'lt'] },
+  walk: { a: ['a'], b: ['b', 'rb', 'rt'], c: ['x', 'lb', 'lt'] },
 };
 let layoutNow = 'default';
-/** The scene's gamepad layout ('default' | 'island'): main.js sets it every frame from scene.padLayout. */
+/** The scene's gamepad layout ('default' | 'walk'): main.js sets it every frame from scene.padLayout. */
 export function setPadLayout(name) { layoutNow = PAD_LAYOUTS[name] ? name : 'default'; }
-export function padLayout() { return layoutNow; }
 
-// Extra things a hint can name ([OK], [BACK], [MENU], [BAG], [JOURNAL], [ITEMS], [TABS], [MAP] in text, see i18n.js).
+// Extra things a hint can name ([OK], [BACK], [MENU], [EMOTE] in text, see i18n.js).
 // [OK] is what picks in a menu: the use key on a keyboard (Space works too), A on a gamepad.
-// [BACK] closes the pause menu: Esc on a keyboard, B on a gamepad. [MENU] opens the island's menu (Esc / Start; Q on a keyboard too).
-// [MAP] is the solo island's map (M / the View button: Create on a PlayStation pad, − on a Nintendo one).
+// [BACK] closes the pause menu: Esc on a keyboard, B on a gamepad. [MENU] opens the menu (Esc / Start).
 // [EMOTE] opens the emote wheel (G / Y: △ on a PlayStation pad, X on a Nintendo one; core/emotes.js).
-// [MODE] switches the solo island's behaviour mode (R / RB: R1 on a PlayStation pad, R on a Nintendo one; solo/modes.js).
-const KEY_EXTRA = { bag: 'Tab', journal: 'F', items: '1–9', tabs: '1–8', back: 'Esc', menu: 'Esc', map: 'M', emote: 'G', mode: 'R' };
-const PAD_EXTRA = { ok: 'a', back: 'b', menu: 'start', tabs: ['lb', 'rb'], map: 'view', emote: 'y', mode: 'rb' };
-const DPAD = { bag: 'pad.up', journal: 'pad.down', items: 'pad.leftRight' };
+const KEY_EXTRA = { back: 'Esc', menu: 'Esc', emote: 'G' };
+const PAD_EXTRA = { ok: 'a', back: 'b', menu: 'start', emote: 'y' };
 
-/** What a player presses for 'a' | 'b' | 'c' (or 'ok', 'menu', 'bag', 'journal', 'items', 'tabs') on this device. */
+/** What a player presses for 'a' | 'b' | 'c' (or 'ok', 'back', 'menu', 'emote') on this device. */
 export function buttonLabel(device, btn) {
   if (device.type === 'keyboard') {
     const k = device.keys || device.scheme; // remapped keys ("Help me play"), else the scheme's
@@ -82,11 +71,9 @@ export function buttonLabel(device, btn) {
     return KEY_EXTRA[btn] ?? keyName(k[btn][0]);
   }
   const names = PAD_LABELS[device.kind] || PAD_LABELS.xbox;
-  if (DPAD[btn]) return t(DPAD[btn]);
   const b = PAD_EXTRA[btn] ?? PAD_LAYOUTS[layoutNow][btn]?.[0];
   // a remapped pad: the game's button X is done by the physical button padMap[X]
-  const phys = (x) => names[device.padMap?.[x] || x];
-  return Array.isArray(b) ? b.map(phys).join('/') : (b && names[b] ? phys(b) : btn.toUpperCase());
+  return b && names[b] ? names[device.padMap?.[b] || b] : btn.toUpperCase();
 }
 
 // Buttons a pad remap may move around (the D-pad, Start and View stay where they are).
@@ -147,7 +134,6 @@ export class Input {
     this.pressed = new Set();
     this.escPressed = false;
     this.menuPressed = false;
-    this.menuByView = false; // menuPressed came only from a pad's View (the solo island's map button: main.js)
     this.mutePressed = false;
     this.devices = new Map();
     for (const s of KEYBOARD_SCHEMES) {
@@ -163,7 +149,7 @@ export class Input {
       if (e.repeat) return;
       this.down.add(e.code);
       this.pressed.add(e.code);
-      if (e.code === 'Escape') { this.escPressed = true; this.menuPressed = true; this.menuByView = false; }
+      if (e.code === 'Escape') { this.escPressed = true; this.menuPressed = true; }
       if (e.code === 'KeyM') this.mutePressed = true;
       this.onActivity?.();
     });
@@ -233,18 +219,16 @@ export class Input {
       let y = -(gp.axes[1] || 0);
       const mag = Math.hypot(x, y);
       if (mag < DEADZONE) { x = 0; y = 0; } else if (mag > 1) { x /= mag; y /= mag; }
-      if (L.dpadMoves) {
-        if (btn('left')) x = -1;
-        if (btn('right')) x = 1;
-        if (btn('up')) y = 1;
-        if (btn('down')) y = -1;
-      }
+      if (btn('left')) x = -1;
+      if (btn('right')) x = 1;
+      if (btn('up')) y = 1;
+      if (btn('down')) y = -1;
       d.x = x; d.y = y;
       // a D-pad that does not walk still steps through menus
       const P = d.btnPressed;
       this.step(d, L.dpadMoves ? 0 : (P.right ? 1 : 0) - (P.left ? 1 : 0), L.dpadMoves ? 0 : (P.up ? 1 : 0) - (P.down ? 1 : 0));
       const start = btn('start') || btn('view');
-      if (start && !d.prevStart) { this.menuByView = !this.menuPressed && !btn('start'); this.menuPressed = true; }
+      if (start && !d.prevStart) this.menuPressed = true;
       d.prevStart = start;
       const a = any(L.a);
       const b = any(L.b);
@@ -312,7 +296,6 @@ export class Input {
     this.pressed.clear();
     this.escPressed = false;
     this.menuPressed = false;
-    this.menuByView = false;
     this.mutePressed = false;
   }
 

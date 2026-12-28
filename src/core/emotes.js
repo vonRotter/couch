@@ -4,8 +4,8 @@ import { calmOn } from './assist.js';
 import { toon, sharedGeo } from './palette.js';
 import { darken } from './character.js';
 
-// Emotes (the owner's emote round): four little ways to say something without words, everywhere you walk
-// (the solo island and Shell Isle, the shared island, Pillow Keep Solo's town).
+// Emotes (the owner's emote round): four little ways to say something without words, on the
+// shared island.
 //
 // Controls: a gamepad's Y opens a small wheel over your bean (input.js PAD_EXTRA.emote; a pad remap moves it
 // like any button); the D-pad or the stick up / right / down / left plays heart / wave / dance / laugh at
@@ -15,12 +15,11 @@ import { darken } from './character.js';
 // The bean: heart (hearts float up), wave (a little mitten waves), dance (a hop, a wiggle and a spin, notes),
 // laugh ("ha ha" bubbles and a bounce). Nothing blinks or shakes the camera; with "reduce flashing" on
 // (calmOn) the moves are a little softer and there are no sparkles. Not read aloud (it is not story or help).
-// Villagers, animals and crab friends nearby react: scenes pass onEmote(player, kind, at) and play the
-// same moves on their own characters with play(ch, kind, { small: true }).
+// The others may answer: the scene is told with onEmote(player, kind).
 
-export const EMOTES = ['heart', 'wave', 'dance', 'laugh']; // keys 1-4, and the wheel: up, right, down, left
+const EMOTES = ['heart', 'wave', 'dance', 'laugh']; // keys 1-4, and the wheel: up, right, down, left
 const BY_DIR = { up: 'heart', right: 'wave', down: 'dance', left: 'laugh' };
-export const EMOTE_ICON = { heart: '💗', wave: '👋', dance: '💃', laugh: '😄' };
+const EMOTE_ICON = { heart: '💗', wave: '👋', dance: '💃', laugh: '😄' };
 const DUR = { heart: 1.7, wave: 1.5, dance: 1.9, laugh: 1.6 };
 const SFX = { heart: 'emoteHeart', wave: 'emoteWave', dance: 'emoteDance', laugh: 'emoteLaugh' };
 const ARROWS = { ArrowUp: 'heart', ArrowRight: 'wave', ArrowDown: 'dance', ArrowLeft: 'laugh' };
@@ -37,13 +36,11 @@ addStrings({
     'emote.heart': 'Heart', 'emote.wave': 'Wave', 'emote.dance': 'Dance', 'emote.laugh': 'Laugh',
     'emote.closePad': '[EMOTE] / [BACK]: close', 'emote.closeKey': '[EMOTE]: close',
     'emote.ha': 'ha', 'emote.ha2': 'ha ha!', 'emote.hee': 'hee hee',
-    'emote.a.chicken': 'cluck cluck!', 'emote.a.cow': 'moo!', 'emote.a.goat': 'meh-eh!', 'emote.a.cat': 'mew!', 'emote.a.crab': 'click click!',
   },
   no: {
     'emote.heart': 'Hjerte', 'emote.wave': 'Vinke', 'emote.dance': 'Danse', 'emote.laugh': 'Le',
     'emote.closePad': '[EMOTE] / [BACK]: lukk', 'emote.closeKey': '[EMOTE]: lukk',
     'emote.ha': 'ha', 'emote.ha2': 'ha ha!', 'emote.hee': 'hi hi',
-    'emote.a.chicken': 'klukk klukk!', 'emote.a.cow': 'mø!', 'emote.a.goat': 'mæ-æ!', 'emote.a.cat': 'mjau!', 'emote.a.crab': 'klikk klikk!',
   },
 });
 
@@ -96,8 +93,8 @@ function addStyle() {
 const _v = new THREE.Vector3();
 
 /**
- * One scene's emotes: the players' wheels and every emote playing on a character (players, villagers...).
- * scene: the BaseScene (game, scene, camera). onEmote(player, kind, at): somebody emoted (reactions).
+ * One scene's emotes: the players' wheels and every emote playing on a character .
+ * scene: the BaseScene (game, scene, camera). onEmote(player, kind): somebody emoted.
  */
 export class Emotes {
   constructor(scene, { onEmote = null } = {}) {
@@ -113,12 +110,10 @@ export class Emotes {
   get game() { return this.host.game; }
 
   isOpen(p) { return !!this.wheels.get(p)?.open; }
-  anyOpen() { for (const w of this.wheels.values()) if (w.open) return true; return false; }
 
   /**
    * One player's emote input this frame (call before the scene reads that player's input).
-   * dev: their device; ch: their bean; keys: G and 1-4 are theirs (the solo player, or the keyboard player G
-   * belongs to on the shared island); arrows: the arrow keys pick too (not when another player walks with
+   * dev: their device; ch: their bean; keys: G and 1-4 are theirs (the keyboard player G belongs to); arrows: the arrow keys pick too (not when another player walks with
    * them); can: they may open the wheel now (walking, no panel).
    * Returns true when the input belongs to the wheel this frame: give the player NO_INPUT.
    */
@@ -161,7 +156,7 @@ export class Emotes {
     if (!EMOTES.includes(kind) || !ch) return;
     this.play(ch, kind, { css: p?.css });
     this.game.audio.play(SFX[kind]);
-    this.onEmote?.(p, kind, ch.group.position);
+    this.onEmote?.(p, kind);
   }
 
   openWheel(p, w, pad) {
@@ -267,7 +262,7 @@ export class Emotes {
     this.fx.delete(ch);
   }
 
-  /** Little hearts at a spot (an animal, a crab): a reaction without a bean. */
+  /** Little hearts at a spot between players. */
   heartsAt(pos, n = 3) {
     for (let i = 0; i < n; i++) this.addHeart(pos, i, 0.55, i * 0.18);
   }

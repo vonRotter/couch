@@ -48,22 +48,6 @@ const ISLANDS = {
     if (W >= 11 && rand() < 0.5) for (let r = r0; r < r0 + len; r++) out.push([r, c + 1]);
     return out;
   },
-  twinCols(W, D, rand) {
-    const len = Math.max(2, D - 5 + (rand() < 0.4 ? 1 : 0));
-    const r0 = 2 + Math.floor(rand() * (D - 4 - len + 1));
-    const a = Math.round((W - 1) / 3), b = W - 1 - a;
-    const out = [];
-    for (let r = r0; r < r0 + len; r++) out.push([r, a], [r, b]);
-    return out;
-  },
-  ell(W, D, rand) {
-    const out = ISLANDS.bar(W, D, rand).filter(([r], i, arr) => r === arr[0][0]);
-    const r = out[0][0];
-    const end = rand() < 0.5 ? out[0] : out[out.length - 1];
-    const dir = r - 2 >= D - 3 - r ? -1 : 1; // arm toward the bigger gap
-    for (let i = 1; i <= Math.max(1, Math.floor((D - 5) / 2)); i++) out.push([r + dir * i, end[1]]);
-    return out;
-  },
   pillars(W, D, rand) {
     const out = [];
     const want = 2 + Math.floor(rand() * (W >= 11 ? 3 : 2));

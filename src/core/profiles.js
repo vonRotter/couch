@@ -5,7 +5,7 @@ import { deviceLabel } from './roster.js';
 
 const deviceName = (d) => deviceLabel(d.id);
 
-// Solo profiles: one per child, each with its own saves on the solo island and in guest games.
+// Solo profiles: one per child, each with its own saves here and in the games with pages of their own.
 // Stored in this browser only. Guest games (other repos on the same site) read the active profile
 // from localStorage 'couch.profile' ({ id, name }) or from the ?profile= link they were opened with,
 // and put the id in front of their own save keys.
@@ -23,7 +23,7 @@ addStrings({
     'prof.title': 'Who is playing?', 'prof.new': 'New player', 'prof.hint': 'Stick: choose · [A]: play · [C]: voice on, babble or off · [B]: back',
     'prof.voiceOn': 'voice on', 'prof.voiceOff': 'voice off', 'prof.voiceBabble': 'voice on, characters babble', 'prof.nameTitle': 'What is your name?',
     'prof.nameHint': 'Stick: letter · [A]: type · [B]: delete · choose OK when done', 'prof.ok': 'OK', 'prof.del': '⌫',
-    'prof.colorTitle': 'Pick your color', 'prof.colorHint': 'Stick left/right · [A]: done', 'prof.full': 'There is room for {n} players.',
+    'prof.colorTitle': 'Pick your color', 'prof.colorHint': 'Stick left/right · [A]: done',
     'prof.created': 'Welcome, {name}!',
     'prof.hintStart': 'Stick: choose · [A]: play · [C]: voice on, babble or off',
     'prof.together': 'Play together', 'prof.togetherSub': 'the Party Island: everyone joins',
@@ -34,7 +34,7 @@ addStrings({
     'prof.title': 'Hvem spiller?', 'prof.new': 'Ny spiller', 'prof.hint': 'Pinne: velg · [A]: spill · [C]: stemme på, babling eller av · [B]: tilbake',
     'prof.voiceOn': 'stemme på', 'prof.voiceOff': 'stemme av', 'prof.voiceBabble': 'stemme på, figurene babler', 'prof.nameTitle': 'Hva heter du?',
     'prof.nameHint': 'Pinne: bokstav · [A]: skriv · [B]: slett · velg OK når du er ferdig', 'prof.ok': 'OK', 'prof.del': '⌫',
-    'prof.colorTitle': 'Velg farge', 'prof.colorHint': 'Pinne venstre/høyre · [A]: ferdig', 'prof.full': 'Det er plass til {n} spillere.',
+    'prof.colorTitle': 'Velg farge', 'prof.colorHint': 'Pinne venstre/høyre · [A]: ferdig',
     'prof.created': 'Velkommen, {name}!',
     'prof.hintStart': 'Pinne: velg · [A]: spill · [C]: stemme på, babling eller av',
     'prof.together': 'Spill sammen', 'prof.togetherSub': 'Festøya: alle blir med',

@@ -3,7 +3,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { COLORS, toon, sharedGeo } from '../../core/palette.js';
 import { addStrings, t } from '../../core/i18n.js';
 import { makeGrumble } from '../../core/critters.js';
-import { makeStar, makeCloud, makeGem, skyTexture, seeded } from '../../core/world.js';
+import { makeStar, makeCloud, skyTexture, seeded } from '../../core/world.js';
 import { markA11y } from '../../core/outline.js';
 import { VotePicker } from '../../core/vote.js';
 import { timingScale, blinkOn, shakeScale, struggle, overcame } from '../../core/assist.js';
@@ -46,7 +46,7 @@ addStrings({
   },
 });
 
-const LEFT = -13, RIGHT = 13, TOP = 15, WRAP_Y = 13.6;
+const LEFT = -13, RIGHT = 13, TOP = 15;
 
 // w walker, h hopper, f flyer, c charger, p pot head
 export const FLOORS = [

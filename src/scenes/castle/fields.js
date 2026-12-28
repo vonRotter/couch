@@ -27,7 +27,6 @@ addStrings({
 });
 
 const { EMPTY, DIRT, STONE, CASTLE, WOOD, DOOR, LADDER, PAD } = TILE;
-const GREEN = [0x58b947, 0x4cc46a, 0x7ad65a];
 
 /** Each battlefield: colors, the height of the ground in the left half from column 10 (the right mirrors it), and what stands on it. */
 export const FIELDS = {

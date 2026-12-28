@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { COLORS, PLAYER_COLORS, toon, basic, sharedGeo } from '../../core/palette.js';
+import { COLORS, PLAYER_COLORS, basic, sharedGeo } from '../../core/palette.js';
 import { addStrings, t } from '../../core/i18n.js';
 import { makeGrumble } from '../../core/critters.js';
 import { makeRaceCup, RIVAL_SKILL } from '../../core/racecup.js';

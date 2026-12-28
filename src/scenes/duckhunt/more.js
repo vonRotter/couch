@@ -89,7 +89,7 @@ function makeBaron() {
   duck.userData.head.add(box(0.5, 0.42, 0.5, 0x2b2340, -0.05, 0.42, 0), box(0.8, 0.07, 0.8, 0x2b2340, -0.05, 0.22, 0), box(0.52, 0.1, 0.52, 0xe8455c, -0.05, 0.29, 0));
   duck.userData.head.add(ball(0.13, 0xffe27a, 0.16, 0.08, 0.27, 1, 1, 0.4)); // the monocle
   // two lanterns, so you see him at night, too
-  for (const s of [-1, 1]) g.add(new THREE.Mesh(sharedGeo('dh-lamp', () => new THREE.SphereGeometry(0.2, 12, 9)), basic(0xffe08a)));
+  for (let i = 0; i < 2; i++) g.add(new THREE.Mesh(sharedGeo('dh-lamp', () => new THREE.SphereGeometry(0.2, 12, 9)), basic(0xffe08a)));
   g.children.slice(-2).forEach((m, k) => m.position.set(k ? 1.2 : -1.2, 0.4, 0.8));
   g.add(prop, duck);
   finish(g, duck.userData.wings);

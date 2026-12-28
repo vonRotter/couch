@@ -16,13 +16,13 @@ import { COURSES, THEMES } from './courses.js';
 addStrings({
   en: {
     'rc.what': 'What do you race?', 'rc.cup': 'The whole cup', 'rc.course.0': 'The Rooftops', 'rc.course.1': 'The Harbour', 'rc.course.2': 'The Night Express',
-    'rc.hud': 'Course {n}/3', 'rc.next': 'Next: {x}', 'rc.rival.0': 'Swift', 'rc.rival.1': 'Dawdle', 'rc.feather': '{name}: a golden feather, +1 point!',
+    'rc.hud': 'Course {n}/3', 'rc.rival.0': 'Swift', 'rc.rival.1': 'Dawdle', 'rc.feather': '{name}: a golden feather, +1 point!',
     'rc.pts': '{n} points', 'rc.detail': 'Times: {a}', 'rc.feathers': 'Feathers: {n}', 'rc.after': 'After {n} of 3', 'rc.win': '{name} wins the Rooftop Cup!', 'rc.sub': 'Points for each finish, and one for every feather',
     'runner.sign.lift': 'Wait for the lift', 'runner.sign.awning': 'Quick, they give way!', 'runner.sign.drone': 'Hop over the drone', 'runner.sign.train': 'Red: jump · yellow: slide', 'runner.sign.vent': 'Jump into the steam',
   },
   no: {
     'rc.what': 'Hva skal dere løpe?', 'rc.cup': 'Hele cupen', 'rc.course.0': 'Hustakene', 'rc.course.1': 'Havna', 'rc.course.2': 'Nattekspressen',
-    'rc.hud': 'Løype {n}/3', 'rc.next': 'Neste: {x}', 'rc.rival.0': 'Kvikk', 'rc.rival.1': 'Somle', 'rc.feather': '{name}: en gullfjær, +1 poeng!',
+    'rc.hud': 'Løype {n}/3', 'rc.rival.0': 'Kvikk', 'rc.rival.1': 'Somle', 'rc.feather': '{name}: en gullfjær, +1 poeng!',
     'rc.pts': '{n} poeng', 'rc.detail': 'Tider: {a}', 'rc.feathers': 'Fjær: {n}', 'rc.after': 'Etter {n} av 3', 'rc.win': '{name} vinner takcupen!', 'rc.sub': 'Poeng for hver målgang, og ett for hver fjær',
     'runner.sign.lift': 'Vent på heisen', 'runner.sign.awning': 'Fort, de gir etter!', 'runner.sign.drone': 'Hopp over dronen', 'runner.sign.train': 'Rød: hopp · gul: skli', 'runner.sign.vent': 'Hopp ut i dampen',
   },

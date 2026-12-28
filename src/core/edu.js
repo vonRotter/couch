@@ -14,7 +14,7 @@ export const LEVELS = [
 const texCache = new Map();
 
 /** Big chunky glyph on a transparent canvas, for letters and numbers in 3D. */
-export function glyphTexture(text, { fg = '#ffffff', stroke = '#2b2340', size = 256, disc = null } = {}) {
+function glyphTexture(text, { fg = '#ffffff', stroke = '#2b2340', size = 256, disc = null } = {}) {
   const key = `${text}|${fg}|${stroke}|${disc}`;
   let tex = texCache.get(key);
   if (tex) return tex;
@@ -162,20 +162,6 @@ export function shuffle(list) {
 }
 
 export const pick = (list) => list[Math.floor(Math.random() * list.length)];
-
-/**
- * Draws gen() until ok(value) holds, at most `tries` times; null if nothing matched.
- * The learning games use it to pick the next task among answers that are already
- * on the field, keeping the task generator's own mix of easy and hard tasks. If they
- * spawned the answer fresh instead, the right item would nearly always be the newest.
- */
-export function drawMatching(gen, ok, tries = 400) {
-  for (let i = 0; i < tries; i++) {
-    const v = gen();
-    if (ok(v)) return v;
-  }
-  return null;
-}
 
 /**
  * Picks one of `cands` (a subset of `all`; every item has a `seq` spawn number) so that

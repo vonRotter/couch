@@ -17,7 +17,6 @@ export const HATS = [
 ];
 
 const STORE_KEY = 'couch-party.v1';
-export const DEVICE_KEY = STORE_KEY; // (the shared slot: the device's own settings, such as the language, live here too)
 
 function load(key = STORE_KEY) {
   try {
@@ -60,17 +59,14 @@ export class Roster {
     if (lang) this.progress.lang = lang;
   }
 
-  /**
-   * Change another save slot without switching to it (co-op rewards for a profile's own island).
-   * The active slot is changed in place, so nothing the game holds is overwritten.
-   */
-  editSave(key, fn) {
-    if (key === this.storeKey) { fn(this.progress); this.save(); return; }
-    const saved = load(key);
-    const progress = saved.progress || {};
-    fn(progress);
+  /** The language is the device's: kept in the shared slot too, which the game loads first. */
+  setLanguage(lang) {
+    this.progress.lang = lang;
+    this.save();
+    if (this.storeKey === STORE_KEY) return;
+    const saved = load();
     try {
-      localStorage.setItem(key, JSON.stringify({ stars: saved.stars || 0, progress }));
+      localStorage.setItem(STORE_KEY, JSON.stringify({ ...saved, progress: { ...saved.progress, lang } }));
     } catch {
       /* storage unavailable */
     }

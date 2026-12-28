@@ -6,13 +6,13 @@ import { esc } from '../../core/ui.js';
 import { say, voiceOn, babbleMode } from '../../core/voice.js';
 import { calmOn } from '../../core/assist.js';
 import { updateProfile, getProfile } from '../../core/profiles.js';
-import { GUEST_WON, guestDone } from '../../core/guestlink.js';
+import { guestWon } from '../../core/guestlink.js';
+import { simpleGraphics } from '../../core/gfx.js';
 import { hatName } from '../../core/roster.js';
-import { ARCADE } from '../arcade/defs.js';
 import './strings.js';
 import { ROOM, shell, view, furniture, mirror, cat, lamps } from './furniture.js';
 import { Child, lookOf, SKIN, HAIR, CUTS } from './child.js';
-import { TOYS } from './toys.js';
+import { TOYS, OLD_GAMES } from './toys.js';
 
 // The living room: where Couch begins and where every game comes home to. A child walks about at home; every toy is a
 // game (toys.js), and playing with it is imagining it: the child sits down, the room goes dark, the toy comes alive, and
@@ -56,14 +56,6 @@ function style() {
 const clock = () => new Date(Date.now() + (Number(window.__islandTimeOffset) || 0));
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 
-/** Has the whole game been won? (what it told, core/guestlink.js) */
-export function toyWon(toy, prof) {
-  const need = GUEST_WON[toy.go.guest];
-  if (!need || !prof) return false;
-  const done = guestDone(prof.id, toy.go.guest);
-  return need.every((e) => done.includes(e));
-}
-
 export class RoomScene extends BaseScene {
   constructor(game, { fromGame = null } = {}) {
     super(game);
@@ -72,7 +64,6 @@ export class RoomScene extends BaseScene {
     this.ownMenu = true; // Esc / Start: the room's own menu
     this.mode = 'walk'; // walk | menu | imagine
     this.prof = game.solo?.profile || null;
-    if (game.solo) game.solo.place = 'room';
     const S = game.roster.progress.room;
     this.save = game.roster.progress.room = S && typeof S === 'object' ? S : {};
     this.k = 0; // how far into the imagining
@@ -101,7 +92,7 @@ export class RoomScene extends BaseScene {
     game.renderer.domElement.addEventListener('pointermove', this.onHover);
     this.place(1);
     const h = this.hour;
-    game.audio.playMusic(h >= 21 || h < 6 ? 'isl.night' : h >= 17 ? 'isl.evening' : h < 11 ? 'isl.morning' : 'isl.day');
+    game.audio.playMusic(h >= 21 || h < 6 ? 'room.night' : h >= 17 ? 'room.evening' : h < 11 ? 'room.morning' : 'room.day');
   }
 
   get player() { return this.players[0] || null; }
@@ -130,7 +121,7 @@ export class RoomScene extends BaseScene {
     s.add(this.mirror, this.cat, this.lamps.g);
     if (this.sky.winter) this.addSnow(W);
     this.toys = TOYS.map((d) => {
-      const m = d.make(), o = { ...d, g: m.g, live: m.live, won: toyWon(d, this.prof) };
+      const m = d.make(), o = { ...d, g: m.g, live: m.live, won: guestWon(this.prof?.id, d.go.guest) };
       m.g.position.set(...d.at); m.g.rotation.y = d.turn || 0;
       s.add(m.g);
       if (d.block) this.solid.push({ x: d.at[0], z: d.at[2], hw: d.block[0], hd: d.block[1], a: d.turn || 0 });
@@ -141,7 +132,7 @@ export class RoomScene extends BaseScene {
   }
 
   lights() {
-    const s = this.scene, day = this.sky.day, simple = this.game.gfx?.simple;
+    const s = this.scene, day = this.sky.day, simple = simpleGraphics();
     this.hemi = new THREE.HemisphereLight(new THREE.Color(0xffc48a).lerp(new THREE.Color(0xfff0dc), day), 0x6a4030, 0.72 + 0.58 * day);
     // one light throws the shadows: from up in the front left, like a ceiling lamp off to the side
     this.sun = new THREE.DirectionalLight(new THREE.Color(0xffb874).lerp(new THREE.Color(0xffe9cc), day), 0.95 + 1.05 * day);
@@ -299,7 +290,7 @@ export class RoomScene extends BaseScene {
     this.sayEl.className = 'rm-say';
     this.sayEl.textContent = t(`room.say.${o.id}`);
     this.layer.appendChild(this.sayEl);
-    if (voiceOn()) say(t(`room.say.${o.id}`), 'isl.pip');
+    if (voiceOn()) say(t(`room.say.${o.id}`), 'room.child');
   }
 
   updateImagine(dt) {
@@ -316,9 +307,8 @@ export class RoomScene extends BaseScene {
 
   launch(go) {
     const G = this.game;
-    if (go.guest) G.launchGuest(go.guest);
+    if (go.guest) G.launchGuest(go.guest, go.more);
     else if (go.together) G.goTogether();
-    else if (go.island) G.openIsland();
     else G.startGame(go.game, go.opts || {});
   }
 
@@ -405,7 +395,7 @@ export class RoomScene extends BaseScene {
     const tv = this.toy('tv');
     this.openList({
       title: () => t('room.tv'), two: true,
-      rows: () => ARCADE.map((a) => ({ text: t(`game.${a.key}`), on: () => { this.closeList(); this.imagine(tv, () => this.launch({ game: a.key })); } })),
+      rows: () => OLD_GAMES.map((play) => ({ text: t(`game.${play}`), on: () => { this.closeList(); this.imagine(tv, () => this.launch({ guest: 'island', more: { play } })); } })),
     });
   }
 

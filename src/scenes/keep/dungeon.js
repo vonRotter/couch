@@ -32,11 +32,10 @@ const AH = 15; // rows taken by the boss arena on arena floors
 
 /**
  * Builds floor `depth` (0-based) from a seed. Retries with the next seed until the check passes.
- * `plan` defaults to the co-op FLOOR_PLAN entry; Pillow Keep Solo passes its own plans.
  */
-export function generateFloor(depth, seed, plan = FLOOR_PLAN[depth]) {
+export function generateFloor(depth, seed) {
   for (let k = 0; k < 40; k++) {
-    const f = tryGenerate(plan, (seed + k * 7919) >>> 0);
+    const f = tryGenerate(FLOOR_PLAN[depth], (seed + k * 7919) >>> 0);
     if (f && verifyFloor(f.map).ok) return f;
   }
   throw new Error('keep: no solvable floor');

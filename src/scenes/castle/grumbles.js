@@ -69,7 +69,6 @@ export class Grumbles {
     return [c0 - 3, c1 + 3];
   }
 
-  inPlay(g) { return g.state === 'play'; }
 
   // ---------- sally waves ----------
 

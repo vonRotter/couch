@@ -141,7 +141,6 @@ export const Place = {
     }
   },
 
-  siteBuilt(k) { return this.sites[k].on; },
 
   /** A building stands: its floors, seats and things to do. */
   openSite(S) {

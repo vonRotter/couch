@@ -1,18 +1,18 @@
 import { getLang } from './i18n.js';
 import { pickVoices, voiceFor, speakerInfo } from './voices.js';
-import { babble, stopBabble, babbling } from './babble.js';
+import { babble, stopBabble } from './babble.js';
 
 // Read-aloud for game text, using the browser's own voices. Off by default on the shared island, on
-// by default for new solo profiles; V toggles it. Stays quiet when the device has no voice for the
+// by default for new profiles; V toggles it. Stays quiet when the device has no voice for the
 // current language: an English voice reading Norwegian is worse than silence.
 //
 // One calm narrator voice (the device's best voice) reads cards, narration, menus, tutorials and
-// toasts. Characters speak with a voice type (voices.js: child, grandma, gruff sailor, ...), built
+// toasts. Characters speak with a voice type (voices.js: child, gruff, villain, ...), built
 // from the device's other voices plus pitch and rate. B switches characters to babble (babble.js:
 // Animal Crossing-style syllables made with WebAudio) while the narrator keeps reading.
 //
 //   say(text)                         the narrator ('narrator' is the default)
-//   say(text, 'isl.hazel')            a character (ids in voices.js SPEAKERS)
+//   say(text, 'room.child')           a character (ids in voices.js SPEAKERS)
 //   say(text, { speaker, mood: 'sleepy', force, pitch, rate, lang, babble })   (babble: true/false overrides B)
 //   say([[line, 'narrator'], [line, 'story.king']])   several parts, one after the other
 // Old calls with only { pitch, rate } still work: a character in the friendly voice at that pitch.
@@ -23,7 +23,6 @@ let audio = null; // the game's AudioEngine (babble plays on its sfx bus)
 let voices = [];
 let cache = null; // { key, picked }
 let chain = 0; // bumps on every new say(): stale queued parts stop
-let chainBusy = false;
 
 /** The last things said (newest last): { text, speaker, type, mode: 'tts' | 'babble' | 'silent', voice, pitch, rate }. */
 export const voiceLog = [];
@@ -96,10 +95,9 @@ export function say(text, opts = {}) {
     return true;
   }
   // babble in between: one part after the other
-  chainBusy = true;
   const next = (i) => {
     if (run !== chain) return;
-    if (i >= steps.length) { chainBusy = false; return; }
+    if (i >= steps.length) return;
     const s = steps[i];
     if (s.mode === 'babble') {
       const secs = babble(audio, s.text, s.type, s.seed);
@@ -175,15 +173,8 @@ function log(e) {
   if (voiceLog.length > 60) voiceLog.shift();
 }
 
-/** True while the browser is still reading something aloud (or a character still babbles). */
-export function isSpeaking() {
-  try { if (window.speechSynthesis?.speaking) return true; } catch { /* no speech */ }
-  return chainBusy || babbling(audio);
-}
-
 export function stopVoice() {
   chain++;
-  chainBusy = false;
   stopBabble();
   try { window.speechSynthesis?.cancel(); } catch { /* nothing to stop */ }
 }

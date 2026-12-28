@@ -18,7 +18,7 @@ import { RHYMES, rhymes, wordsLike } from './rimord.js';
 const S = {
   'river.title': 'Rimelva', 'river.hint': 'Hopp over elva på flåtene! Bare ord som rimer på trollets ord bærer deg.',
   'river.how': 'Pinnen velger flåte (den lyser), og hopp-knappen hopper. Flåten du står på synker sakte!',
-  'river.ask': 'Rimer på {w}', 'river.hop': 'hopp!', 'river.no': '{a} rimer ikke på {w}!', 'river.sunk': 'Flåten sank!',
+  'river.ask': 'Rimer på {w}', 'river.no': '{a} rimer ikke på {w}!', 'river.sunk': 'Flåten sank!',
   'river.over': 'Over elva! ✓', 'river.new': 'Nytt ord: {w}!', 'river.lostNo': '{a} rimer ikke på {w}, men det gjør {b}.', 'river.lostSunk': 'Flåten sank. Hopp videre før den er under vann!',
   'river.wait': 'Vent på de andre!',
 };

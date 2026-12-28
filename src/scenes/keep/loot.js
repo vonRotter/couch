@@ -81,17 +81,6 @@ export function itemName(item) {
   return t('keep.itemName2', { base, suf: t(`keep.suf.${item.suffix}`), gold: t(`keep.gold.${item.gold}`), n: item.plus });
 }
 
-/** Short stat line for the results screen and tests, e.g. "+0.8 bonk, +5% speed". */
-export function statLine(item) {
-  const parts = [];
-  for (const k of AFFIX) {
-    const v = item.stats[k];
-    if (!v) continue;
-    parts.push(k === 'dmg' || k === 'yawn' ? `+${v.toFixed(1)} ${t(`keep.stat.${k}`)}` : `+${Math.round(v * 100)}% ${t(`keep.stat.${k}`)}`);
-  }
-  return parts.join(', ');
-}
-
 // ---------------------------------------------------------------- looks
 
 /** The thing in the bean's hand. */
@@ -253,7 +242,7 @@ export const LootMixin = {
       maxYawn: b.yawn + 0.04 * L + g.yawn,
       cdr: Math.min(0.5, g.cdr),
     };
-    this.boonStats?.(e.st); // (the co-op keep's won dares)
+    this.boonStats(e.st); // (the co-op keep's won dares)
   },
 
   isUpgrade(e, item) {

@@ -102,8 +102,6 @@ export function saveSettings(id, s) {
   return v;
 }
 
-/** Forget cached settings (tests, or after profiles change outside this module). */
-export function resetAssistCache() { cache = new Map(); version++; }
 
 /**
  * The screen-wide settings for what is on screen now: the solo profile's on its own island, else the device

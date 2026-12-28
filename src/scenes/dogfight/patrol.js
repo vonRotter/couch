@@ -6,7 +6,7 @@ import { makeGrumble } from '../../core/critters.js';
 import { journeyStars } from '../../core/travel.js';
 import { esc } from '../../core/ui.js';
 import { XW, RUNWAY, tint } from './models.js';
-import { makeFlight, clamp, wrapAngle } from './flight.js';
+import { wrapAngle } from './flight.js';
 
 // Paint Pilots: three places to fly (the airfield, the snowy peaks with rocks and rising wind, and the stormy night),
 // presents under balloons, and Sky Patrol, the co-op journey: defend the airfield, bring the mail over the peaks, and

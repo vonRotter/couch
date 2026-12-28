@@ -152,7 +152,3 @@ export function stopBabble() {
   current = null;
 }
 
-/** True while babble is still playing (ctx time). */
-export function babbling(audio) {
-  return !!(current && audio?.ctx && audio.ctx.currentTime < current.end);
-}

@@ -4,7 +4,8 @@ import { t, addStrings } from '../core/i18n.js';
 import { COLORS, toon, basic, sharedGeo, faceted } from '../core/palette.js';
 import { seeded } from '../core/world.js';
 import { LIGHTS, OIL_PRICE, makeOil } from './cavelamp.js';
-import { TL, caveQuery, caveSearch, GOO_COLORS, makeHeart } from './cave.js';
+import { simpleGraphics } from '../core/gfx.js';
+import { TL, caveQuery, caveSearch, makeHeart } from './cave.js';
 
 // Crystal Caves, what lies around the three caves:
 // - GEAR: things that change how you move, for the rest of the run (bought in camp or found in a locked chest);
@@ -424,7 +425,7 @@ export const CaveMore = {
   },
 
   addGlow(x, y, color, size = 1.6, opacity = 0.35, z = -0.6) {
-    if (!this.game.gfx?.on?.glow && this.game.gfx) return null;
+    if (simpleGraphics()) return null;
     const m = new THREE.Mesh(sharedGeo('cm-glow', () => new THREE.PlaneGeometry(1, 1)), glowMaterial(color, opacity));
     m.position.set(x, y, z);
     m.scale.setScalar(size);

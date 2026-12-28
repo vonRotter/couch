@@ -18,12 +18,10 @@ addStrings({
   en: {
     'tg.answer.wave': '[EMOTE] and wave: high five!', 'tg.answer.heart': '[EMOTE] and heart: hug!', 'tg.answer.dance': '[EMOTE] and dance: together!', 'tg.answer.laugh': '[EMOTE] and laugh along!',
     'tg.five': 'High five!', 'tg.tower': 'Tower: {n}!', 'tg.towerBest': 'Tower of {n}! That is your record', 'tg.free': '[A]: jump free', 'tg.beanBasket': 'A bean in the basket!',
-    'tg.lift': '[B]: lift {name}',
   },
   no: {
     'tg.answer.wave': '[EMOTE] og vink: high five!', 'tg.answer.heart': '[EMOTE] og hjerte: klem!', 'tg.answer.dance': '[EMOTE] og dans: sammen!', 'tg.answer.laugh': '[EMOTE] og le med!',
     'tg.five': 'High five!', 'tg.tower': 'Tårn: {n}!', 'tg.towerBest': 'Tårn på {n}! Det er rekorden deres', 'tg.free': '[A]: hopp fri', 'tg.beanBasket': 'En bønne i kurven!',
-    'tg.lift': '[B]: løft {name}',
   },
 });
 

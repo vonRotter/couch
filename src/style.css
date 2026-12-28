@@ -313,9 +313,6 @@ html, body {
   font-size: clamp(18px, 2vw, 30px); background: #fff;
 }
 .pause-item.on { border-color: var(--pink); background: #ffe3f0; transform: scale(1.05); }
-/* the solo island's menu: more items, a little tighter */
-.panel.pause.isl-menu .pause-list { gap: 6px; margin: 10px auto 8px; width: min(380px, 84vw); }
-.panel.pause.isl-menu .pause-item { padding: 4px 16px; font-size: clamp(16px, 1.7vw, 24px); }
 
 /* Party Mix */
 .party-round { font-weight: 700; color: var(--pink); font-size: clamp(14px, 1.3vw, 20px); letter-spacing: 0.04em; text-transform: uppercase; }
@@ -406,10 +403,9 @@ html, body {
 /* Text size: the overlays grow (labels too: ui.place() keeps them on their spot), panels stay on screen */
 :root { --ts: 1; }
 .a11y-text .ui-top, .a11y-text .ui-corner, .a11y-text .ui-bar, .a11y-text .ui-toast, .a11y-text .ui-center > *,
-.a11y-text .label, .a11y-text .isl-layer > *, .a11y-text .join-tray { zoom: var(--ts); }
+.a11y-text .label, .a11y-text .join-tray { zoom: var(--ts); }
 .a11y-text .panel { max-width: calc(92vw / var(--ts)); }
 .a11y-text .results { min-width: min(900px, calc(92vw / var(--ts))); }
-.a11y-text .isl-panel { width: min(760px, calc(92vw / var(--ts))); max-height: calc(86vh / var(--ts)); }
 
 /* Strong outlines: darker text outlines, bold panel edges, the picked item marked by more than colour */
 .a11y-contrast .label, .a11y-contrast .banner-title, .a11y-contrast .results-title { -webkit-text-stroke: 0.22em #fff; text-shadow: 0 0 2px #000, 0 0 4px #000; }

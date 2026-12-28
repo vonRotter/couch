@@ -12,7 +12,7 @@ import { esc } from '../core/ui.js';
 import { glyphMaterial } from '../core/edu.js';
 import { makeGameIcon } from './hub-icons.js';
 import { makeFerry } from './ferry-model.js';
-import { ProfilePicker, JoinPicker, listProfiles } from '../core/profiles.js';
+import { JoinPicker, listProfiles } from '../core/profiles.js';
 import { MAX_PLAYERS } from '../core/roster.js';
 import { Together, HEAD } from './hub/together.js';
 import { Place, SPOTS } from './hub/place.js';
@@ -28,11 +28,10 @@ const PR = 0.42; // player radius
 const SPEED = 7.5;
 const GRAVITY = 32;
 const JUMP = 11.5;
-const MODES = ['island', 'story', 'solo', 'assist', 'help']; // assist: "Help me play" (core/assistmenu.js)
+const MODES = ['island', 'story', 'home', 'assist', 'help']; // assist: "Help me play" (core/assistmenu.js)
 
 // Game pads sit in a ring along the shore; angle 0 is north, clockwise.
-// The shared island and the solo island each have their own list.
-export const COOP_PADS = [
+const PADS = [
   { key: 'platformer', color: 0x4cc9f0, css: '#1aa7d8' },
   { key: 'paint', color: 0xff8c42, css: '#f26b1d' },
   { key: 'brawl', color: 0xff5d73, css: '#f0364f' },
@@ -62,25 +61,6 @@ export const COOP_PADS = [
   { key: 'duckhunt', color: 0x00d4e6, css: '#00a3b8' },
 ];
 
-// Solo island: one player, games that work alone, and guest games from other repos
-// (they open in their own page and come back here; see Game.launchGuest).
-const SOLO_PADS = [
-  { key: 'lighthouse', color: 0x1f7f8f, css: '#16697a' },
-  { key: 'platformer', color: 0x4cc9f0, css: '#1aa7d8' },
-  { key: 'cave', color: 0x7a7fa8, css: '#565c8c' },
-  { key: 'keep', color: 0xb79fd6, css: '#8a63c9' },
-  { key: 'guides', color: 0x9a6a44, css: '#8a5a32' },
-  { key: 'castle', color: 0xd9a066, css: '#b8752f', opts: { mode: 'campaign' } },
-  { key: 'duckhunt', color: 0x00d4e6, css: '#00a3b8' },
-  { key: 'adventure', color: 0x8e3b62, css: '#7a2c52' },
-  { key: 'tachyon', color: 0x2f3e8f, css: '#3b4fbf', guest: 'tachyon' },
-  { key: 'starlite', color: 0xff6fb5, css: '#e0459a', guest: 'starlite' },
-  { key: 'foothold', color: 0x6b8f3a, css: '#5a7d2a', guest: 'foothold' },
-  { key: 'starhop', color: 0x5b4fd8, css: '#4a3fc0', guest: 'starhop' },
-  { key: 'soulspire', color: 0x4a4458, css: '#5a4f78', guest: 'soulspire' },
-  { key: 'beanopocene', color: 0x5aa84a, css: '#3f8a3a', guest: 'beanopocene' },
-];
-
 function layoutPads(list) {
   return list.map((p, i) => {
     const a = (i / list.length) * Math.PI * 2;
@@ -89,7 +69,7 @@ function layoutPads(list) {
 }
 
 // Two places off the ring on the shared island: the Story (the co-op campaign's map) on the meadow
-// south-west of the playground, and the ferry home at the south shore (back to player 1's own island,
+// south-west of the playground, and the ferry home at the south shore (back to player 1's living room,
 // or to the player picker when player 1 is a guest). They start like the game pads (half the players).
 const EXTRA_PADS = [
   { key: 'story', color: 0xffc93c, css: '#d99a00', x: -15.4, z: 18.4 },
@@ -120,7 +100,7 @@ const STAR_SPOTS = [
 ];
 
 export class HubScene extends BaseScene {
-  constructor(game, { fromGame = null, solo = false, joinDevice = null } = {}) {
+  constructor(game, { fromGame = null, joinDevice = null } = {}) {
     super(game);
     this.tapHoldButtons = ['b']; // hold to toggle ("Help me play", input.js): [B] picks up and throws, so a double tap holds it (to leave)
     this.tapHoldHint = false;
@@ -128,12 +108,9 @@ export class HubScene extends BaseScene {
     this.camera.fov = 45;
     this.camera.far = 500;
     this.camera.updateProjectionMatrix();
-    this.solo = solo;
-    this.pads = layoutPads(solo ? SOLO_PADS : COOP_PADS);
-    if (!solo) this.pads.push(...EXTRA_PADS.map((p) => ({ ...p, extra: true, angle: Math.atan2(p.x, -p.z) })));
-    // The solo island sits under an evening sky so it never feels like the shared one.
-    this.scene.background = solo ? skyTexture('#ff9f7a', '#ffe6c7') : skyTexture('#6fd0ff', '#d9f6ff');
-    this.scene.fog = new THREE.Fog(solo ? 0xffd9bd : 0xbfeeff, 90, 190);
+    this.pads = [...layoutPads(PADS), ...EXTRA_PADS.map((p) => ({ ...p, extra: true, angle: Math.atan2(p.x, -p.z) }))];
+    this.scene.background = skyTexture('#6fd0ff', '#d9f6ff');
+    this.scene.fog = new THREE.Fog(0xbfeeff, 90, 190);
     this.lights = addLights(this.scene, { size: 50 });
 
     this.obstacles = [];
@@ -142,6 +119,7 @@ export class HubScene extends BaseScene {
     this.camPos = new THREE.Vector3(0, 22, 30);
     this.launching = false;
     this.helpEl = null;
+    this.ownMenu = true; // Esc / Start: the island's own menu, not the pause
     // emotes: every player has their own wheel (a pad's Y; G for the keyboard player who moved last)
     this.padLayout = 'walk'; // input.js: Y is not a second A here (it opens the wheel); menus pick with A
     this.emotes = new Emotes(this, { onEmote: (p, kind) => this.onPlayerEmote(p, kind) });
@@ -157,7 +135,7 @@ export class HubScene extends BaseScene {
     this.buildNature();
     this.buildStars();
     // our place: what the group builds together (hub/place.js)
-    if (!solo) this.initPlace({ fire: makeFire, stage: makeStage, tree() { return makeTreehouse(this.scene, TRAMPOLINE); }, bridge: makeBridge });
+    this.initPlace({ fire: makeFire, stage: makeStage, tree() { return makeTreehouse(this.scene, TRAMPOLINE); }, bridge: makeBridge });
 
     const pad = this.pads.find((d) => d.key === fromGame);
     // off the ferry: just up the beach from the ferry pad, with the view already there
@@ -177,7 +155,6 @@ export class HubScene extends BaseScene {
     // The menu ([MENU], or [C]): keep playing, the story, or home. Never opens by itself.
     this.modeEl = null;
     this.modeIndex = 0;
-    this.profilePicker = null;
     // "Play together" on the start screen: the device that chose it picks who it is right away
     const jd = joinDevice && game.input.get(joinDevice);
     if (jd) this.requestJoin(jd);
@@ -185,35 +162,6 @@ export class HubScene extends BaseScene {
   }
 
   // ---------- island ----------
-
-  /** Solo island landmark: a striped lighthouse between the first two pads, its lamp turning. */
-  buildLighthouse() {
-    const a = Math.PI / this.pads.length; // halfway between pad 0 and pad 1
-    const x = Math.sin(a) * 27, z = -Math.cos(a) * 27;
-    const g = new THREE.Group();
-    for (let i = 0; i < 5; i++) {
-      const seg = new THREE.Mesh(new THREE.CylinderGeometry(1.5 - i * 0.18, 1.6 - i * 0.18, 1.6, 20), toon(i % 2 ? COLORS.white : 0xff5d73));
-      seg.position.y = 0.8 + i * 1.6;
-      seg.castShadow = true;
-      g.add(seg);
-    }
-    const room = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 1.1, 16), toon(0xfff1a8, { emissive: 0x664400 }));
-    room.position.y = 8.9;
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(1.2, 1.2, 16), toon(0xff5d73));
-    roof.position.y = 10;
-    g.add(room, roof);
-    this.lamp = new THREE.Mesh(new THREE.ConeGeometry(0.9, 6, 12, 1, true), basic(0xfff3b0, { transparent: true, opacity: 0.25 }));
-    this.lamp.rotation.z = Math.PI / 2;
-    this.lamp.position.set(3, 0, 0);
-    const pivot = new THREE.Group();
-    pivot.position.y = 8.9;
-    pivot.add(this.lamp);
-    g.add(pivot);
-    this.lampPivot = pivot;
-    g.position.set(x, 0, z);
-    this.scene.add(g);
-    this.obstacles.push({ x, z, r: 1.7 });
-  }
 
   buildIsland() {
     const s = this.scene;
@@ -226,11 +174,10 @@ export class HubScene extends BaseScene {
     sand.position.y = -0.75;
     sand.receiveShadow = true;
     s.add(sand);
-    const grass = new THREE.Mesh(new THREE.CylinderGeometry(ISLAND_R, ISLAND_R + 0.6, 1, 80), toon(this.solo ? 0xa9cf5c : COLORS.grass));
+    const grass = new THREE.Mesh(new THREE.CylinderGeometry(ISLAND_R, ISLAND_R + 0.6, 1, 80), toon(COLORS.grass));
     grass.position.y = -0.5;
     grass.receiveShadow = true;
     s.add(grass);
-    if (this.solo) this.buildLighthouse();
     const cliff = new THREE.Mesh(new THREE.CylinderGeometry(ISLAND_R + 3, ISLAND_R - 6, 5, 80), toon(COLORS.dirt));
     cliff.position.y = -3.8;
     s.add(cliff);
@@ -608,7 +555,7 @@ export class HubScene extends BaseScene {
       this.pads.every((p) => Math.hypot(p.x - x, p.z - z) > PAD_R + d + 1.5) &&
       STAR_SPOTS.every(([sx, sz]) => Math.hypot(sx - x, sz - z) > d + 1.6) &&
       this.obstacles.every((o) => Math.hypot(o.x - x, o.z - z) > o.r + d + 1.2) &&
-      (this.solo || Object.values(SPOTS).every((q) => Math.hypot(q.x - x, q.z - z) > (q.clear || q.r) + d + 1)) && // (room for our place, and nothing between it and the camera)
+      Object.values(SPOTS).every((q) => Math.hypot(q.x - x, q.z - z) > (q.clear || q.r) + d + 1) && // (room for our place, and nothing between it and the camera)
       !nearPath(x, z, d + 1.2) && Math.hypot(x - CORNER.x, z - CORNER.z) > 9.5;
     let placed = 0;
     for (let i = 0; i < 1200 && placed < 44; i++) {
@@ -712,18 +659,12 @@ export class HubScene extends BaseScene {
     const roster = this.game.roster;
     for (const d of this.game.input.joinRequests()) {
       if (roster.has(d.id) || this.joinPickers.has(d.id)) continue;
-      if (this.solo && roster.players.length) {
-        // Solo island: one player at a time; a new controller takes over.
-        roster.players[0].deviceId = d.id;
-        this.game.ui.toast(t('solo.takeover'));
-        continue;
-      }
       this.requestJoin(d);
     }
     for (const jp of [...this.joinPickers.values()]) jp.update(this.dt || 1 / 60);
     // Esc (Start on a gamepad) opens the menu, as in every game; with the help card up it puts that away. Before
     // anyone has joined there is nobody to pick from a menu, so there it is the help card.
-    if (this.game.input.menuPressed && !this.modeEl && !this.profilePicker && !this.launching) {
+    if (this.game.input.menuPressed && !this.modeEl && !this.launching) {
       if (this.helpEl || !this.players.length) { if (this.helpEl || this.game.input.escPressed) this.toggleHelp(); }
       else if (!this.joinPickers.size) { this.emotes.closeAll(); this.openMode(0); }
     }
@@ -733,7 +674,7 @@ export class HubScene extends BaseScene {
   requestJoin(d) {
     const roster = this.game.roster;
     if (roster.players.length + this.joinPickers.size >= MAX_PLAYERS) return;
-    if (this.solo || !listProfiles().length) { this.joinAs(d, null); return; }
+    if (!listProfiles().length) { this.joinAs(d, null); return; }
     const jp = new JoinPicker(this, d, {
       tray: this.joinTray,
       taken: () => new Set(roster.players.map((p) => p.profileId).filter(Boolean)),
@@ -750,8 +691,7 @@ export class HubScene extends BaseScene {
     if (prof && roster.players.some((p) => p.profileId === prof.id)) return;
     const p = roster.join(d);
     if (!p) return;
-    if (this.solo) this.game.applyProfile(p);
-    else if (prof) this.game.applyProfile(p, prof, { shared: true });
+    if (prof) this.game.applyProfile(p, prof, { shared: true });
     const a = Math.random() * Math.PI * 2;
     this.spawn(p, Math.cos(a) * 1.6, Math.sin(a) * 1.6);
     this.game.audio.play('join');
@@ -770,30 +710,17 @@ export class HubScene extends BaseScene {
   }
 
   renderMode() {
-    const icons = { island: '🏝️', story: '📖', solo: '⛴️', assist: '🙌', help: '❓' };
+    const icons = { island: '🏝️', story: '📖', home: '⛴️', assist: '🙌', help: '❓' };
     const first = this.game.roster.first();
     const opts = MODES.map((k, i) => `<div class="vote-opt mode-opt ${i === this.modeIndex ? 'on' : ''}">
-      <div class="mode-icon">${icons[k]}</div><b>${t(`mode.${k}`)}</b><small>${esc(t(k === 'solo' && !first?.profileId ? 'mode.solo.subGuest' : `mode.${k}.sub`, { name: first?.name || '' }))}</small></div>`).join('');
+      <div class="mode-icon">${icons[k]}</div><b>${t(`mode.${k}`)}</b><small>${esc(t(k === 'home' && !first?.profileId ? 'mode.home.subGuest' : `mode.${k}.sub`, { name: first?.name || '' }))}</small></div>`).join('');
     this.modeEl.innerHTML = `<div class="results-title">${t('mode.title')}</div>
       <div class="vote-row">${opts}</div>
       <div class="results-footer">${t('mode.hint')}</div>`;
   }
 
-  /** Solo: pick or create a profile, then travel to the solo island. */
-  openProfiles() {
-    this.profilePicker = new ProfilePicker(this, {
-      onDone: (profile, deviceId) => {
-        this.profilePicker = null;
-        this.launching = true;
-        this.game.enterSolo(profile, deviceId);
-      },
-      onCancel: () => { this.profilePicker = null; this.openMode(MODES.indexOf('solo')); },
-    });
-  }
-
   /** True while the menu is open (the island waits behind it). */
   updateMode(dt) {
-    if (this.profilePicker) { this.profilePicker.update(dt); return true; }
     if (!this.modeEl) return false;
     this.modeT += dt;
     for (const p of this.players) {
@@ -820,7 +747,7 @@ export class HubScene extends BaseScene {
         const mode = MODES[this.modeIndex];
         if (mode === 'assist') { this.game.openAssist(() => this.openMode(MODES.indexOf('assist'))); return true; }
         if (mode === 'help') { this.toggleHelp(); return true; }
-        if (mode === 'solo') { this.launching = true; this.game.goHome(); }
+        if (mode === 'home') { this.launching = true; this.game.goHome(); }
         else if (mode === 'story') { this.launching = true; this.game.startGame('story'); }
         return true;
       }
@@ -1520,14 +1447,13 @@ export class HubScene extends BaseScene {
       pad.icon.position.y = 3.3 + Math.sin(this.time * 1.8 + pad.angle * 3) * 0.2 + pad.progress * 0.6;
       const first = pad.home ? this.game.roster.first() : null;
       const where = pad.home ? `${first?.profileId ? t('hub.ferryTo', { name: first.name }) : t('hub.ferryStart')} · ` : '';
-      const sub = n === 0 ? t('hub.padJoin') : pad.guest ? t('solo.guestSub') : this.solo ? t('solo.padSub') : where + (on > 0 ? t('hub.padReady', { on, need }) : t('hub.padNeed', { need }));
+      const sub = n === 0 ? t('hub.padJoin') : where + (on > 0 ? t('hub.padReady', { on, need }) : t('hub.padNeed', { need }));
       const html = `${pad.edu ? `<span class="edu-badge small">${t('badge.edu')}</span>` : ''}${esc(t(`game.${pad.key}`))}<small>${esc(sub)}</small>`;
       if (pad.label.innerHTML !== html) pad.label.innerHTML = html;
       this.game.ui.place(pad.label, pad.labelPos, this.camera);
       if (pad.progress >= 1 && !this.launching) {
         this.launching = true;
-        if (pad.guest) this.game.launchGuest(pad.guest);
-        else if (pad.home) this.game.goHome();
+        if (pad.home) this.game.goHome();
         else this.game.startGame(pad.key, pad.opts);
       }
     }
@@ -1561,7 +1487,6 @@ export class HubScene extends BaseScene {
   }
 
   animateWorld(dt) {
-    if (this.lampPivot) this.lampPivot.rotation.y += dt * 0.8;
     if (this.ferry) {
       this.ferry.position.y = -0.72 + Math.sin(this.time * 1.6) * 0.06;
       this.ferry.rotation.z = Math.sin(this.time * 1.1) * 0.03;
@@ -1649,7 +1574,7 @@ export class HubScene extends BaseScene {
     }
     this.updateHints();
     const goal = this.game.roster.nextHatGoal();
-    const hint = this.players.length ? `<div class="pill" style="font-size:clamp(12px,1.1vw,18px)">${t(this.solo ? 'solo.hint' : 'hub.hint', { name: this.game.solo?.profile.name || '' })}</div>` : '';
+    const hint = this.players.length ? `<div class="pill" style="font-size:clamp(12px,1.1vw,18px)">${t('hub.hint')}</div>` : '';
     this.game.ui.setCorner(`${hint}<div class="pill"><span class="star-icon"></span><b>${this.game.roster.stars}</b>${goal ? `<span style="opacity:.7">${t('hub.nextHat', { n: goal.stars })}</span>` : ''}</div>`);
     this.game.ui.bar(this.players, (p) => esc(p.deviceLabel));
   }

@@ -5,12 +5,10 @@ import { addStrings } from '../../core/i18n.js';
 addStrings({
   en: {
     'game.snowball': 'Snowball Fort',
-    'snowball.intro': 'Tap [B]: throw · hold [B]: scoop snow · [A]: snow wall · [C]: use a gift',
     'snowball.controls': 'Tap [B]: throw · hold [B]: scoop snow · [A]: snow wall (3 snow) · [C]: use a gift',
     'snowball.bot': 'Snow Bot',
     'snowball.hits': '{n} hits', 'snowball.hit1': '1 hit',
     'snowball.walls': '{n} walls', 'snowball.wall1': '1 wall',
-    'snowball.throws': '{n} throws', 'snowball.throw1': '1 throw',
     'snowball.splats': '{n} splats', 'snowball.splat1': '1 splat',
     'snowball.caps': '{n} flags', 'snowball.cap1': '1 flag',
     'snowball.hillSecs': '{n} s on the hill',
@@ -68,12 +66,10 @@ addStrings({
   },
   no: {
     'game.snowball': 'Snøballfestningen',
-    'snowball.intro': 'Trykk [B]: kast · hold [B]: samle snø · [A]: snømur · [C]: bruk en gave',
     'snowball.controls': 'Trykk [B]: kast · hold [B]: samle snø · [A]: snømur (3 snø) · [C]: bruk en gave',
     'snowball.bot': 'Snøbot',
     'snowball.hits': '{n} treff', 'snowball.hit1': '1 treff',
     'snowball.walls': '{n} murer', 'snowball.wall1': '1 mur',
-    'snowball.throws': '{n} kast', 'snowball.throw1': '1 kast',
     'snowball.splats': '{n} snøtreff', 'snowball.splat1': '1 snøtreff',
     'snowball.caps': '{n} flagg', 'snowball.cap1': '1 flagg',
     'snowball.hillSecs': '{n} s på haugen',

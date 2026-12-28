@@ -10,13 +10,13 @@ addStrings({
   en: {
     'follow.title': 'Follow the Leader',
     'follow.hint': 'The one with the crown leads and leaves a glowing trail. Walk on the trail to score! When you lead, keep moving: you score for everyone on your trail.',
-    'follow.leads': '{name} leads!', 'follow.you': 'Follow the trail!', 'follow.move': 'Keep moving!',
+    'follow.leads': '{name} leads!', 'follow.move': 'Keep moving!',
     'follow.grumble': 'Grumble', 'follow.n': '{n} pts',
   },
   no: {
     'follow.title': 'Følg lederen',
     'follow.hint': 'Den med kronen leder og lager et lysende spor. Gå på sporet for å få poeng! Når du leder, må du holde deg i bevegelse: du får poeng for alle på sporet ditt.',
-    'follow.leads': '{name} leder!', 'follow.you': 'Følg sporet!', 'follow.move': 'Fortsett å gå!',
+    'follow.leads': '{name} leder!', 'follow.move': 'Fortsett å gå!',
     'follow.grumble': 'Grumling', 'follow.n': '{n} poeng',
   },
 });

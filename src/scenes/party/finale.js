@@ -14,12 +14,12 @@ import { addStrings, t } from '../../core/i18n.js';
 addStrings({
   en: {
     'finale.title': 'The Cake Dash', 'finale.hint': 'First to the candle wins the party! [A]: jump the rolls · hold [B] or stick down: duck under the arches · stick left and right: around the cream',
-    'finale.head': 'Your points give you a head start', 'finale.solo': 'Beat both grumbles!', 'finale.ouch': 'Oof!', 'finale.close': 'Close one!', 'finale.place': 'Number {n}', 'finale.grumble': 'Grumble',
+    'finale.head': 'Your points give you a head start', 'finale.solo': 'Beat both grumbles!', 'finale.place': 'Number {n}', 'finale.grumble': 'Grumble',
     'party.pick': '{name} picks the next game', 'party.pickHow': 'Left and right, then [A]', 'party.pickWhy': 'Last place gets to choose', 'party.golden': 'Golden round: double points!', 'party.finale': 'The grand finale', 'party.soloWin': 'You beat the grumbles!', 'party.soloLose': 'The grumbles were faster this time',
   },
   no: {
     'finale.title': 'Kakeløpet', 'finale.hint': 'Første til lyset vinner festen! [A]: hopp over rullene · hold [B] eller pinnen ned: dukk under buene · pinnen til sidene: rundt kremen',
-    'finale.head': 'Poengene dine gir deg et forsprang', 'finale.solo': 'Slå begge grumlingene!', 'finale.ouch': 'Uff!', 'finale.close': 'Nære på!', 'finale.place': 'Nummer {n}', 'finale.grumble': 'Grumling',
+    'finale.head': 'Poengene dine gir deg et forsprang', 'finale.solo': 'Slå begge grumlingene!', 'finale.place': 'Nummer {n}', 'finale.grumble': 'Grumling',
     'party.pick': '{name} velger neste lek', 'party.pickHow': 'Venstre og høyre, så [A]', 'party.pickWhy': 'Sisteplassen får velge', 'party.golden': 'Gullrunde: dobbelt så mange poeng!', 'party.finale': 'Den store finalen', 'party.soloWin': 'Du slo grumlingene!', 'party.soloLose': 'Grumlingene var raskere denne gangen',
   },
 });

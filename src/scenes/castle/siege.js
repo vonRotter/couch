@@ -96,7 +96,6 @@ export class Siege {
 
   // ---------- goals ----------
 
-  get gatesOpen() { return this.levers.filter((l) => l.open).length; }
   get cagesOpen() { return this.cages.filter((c) => c.broken).length; }
   get catapultsDown() { return this.catapults.filter((c) => c.broken).length; }
 

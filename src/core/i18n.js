@@ -18,7 +18,6 @@ const en = {
   'device.kb0': 'WASD', 'device.kb1': 'Arrows', 'device.kb2': 'IJKL', 'device.kb3': 'Numpad', 'device.gp': 'Pad {n}',
   'hint.kb0': 'WASD move · Space jump · E use · Q extra', 'hint.kb1': 'Arrows move · Enter jump · R-Shift use · R-Ctrl extra', 'hint.kb2': 'IJKL move · U jump · O use · P extra', 'hint.kb3': 'Num 8456 move · Num 0 jump · Num . use · Num Enter extra',
   'key.space': 'Space', 'key.rshift': 'R-Shift', 'key.rctrl': 'R-Ctrl', 'key.numdec': 'Num .',
-  'pad.up': 'D-pad ↑', 'pad.down': 'D-pad ↓', 'pad.leftRight': 'D-pad ←/→',
   'gamepad': 'Gamepad',
   'akey.kb0': 'Space', 'akey.kb1': 'Enter', 'akey.kb2': 'U', 'akey.kb3': 'Num 0',
 
@@ -31,12 +30,13 @@ const en = {
   'hub.join': 'Press your jump button to join (up to 6 players)',
   'hub.keys': 'M: sound on/off · N: norsk · V: read aloud · B: babble · Esc: menu and help',
   'hub.hint': 'Stand on a pad together to play · join anytime · [EMOTE]: emotes · [MENU]: menu',
-  'mode.solo': 'Home', 'mode.solo.sub': "The ferry back to {name}'s island", 'mode.solo.subGuest': 'Back to the player picker',
-  'game.ferry': 'Ferry home', 'hub.ferryTo': "to {name}'s island", 'hub.ferryStart': 'to the player picker',
+  'mode.home': 'Home', 'mode.home.sub': 'The ferry home to {name}', 'mode.home.subGuest': 'Back to the player picker',
+  'game.ferry': 'Ferry home', 'hub.ferryTo': 'home to {name}', 'hub.ferryStart': 'to the player picker',
   'game.tachyon': 'Tachyon', 'game.starlite': 'Starlite', 'game.foothold': 'Foothold', 'game.starhop': 'Starhop', 'game.soulspire': 'Soulspire', 'game.beanopocene': 'Beanopocene', 'game.tenning': 'Tenning',
-  'solo.hint': '{name} · walk onto a pad to play · [C]: start menu · V: voice · B: babble',
-  'solo.padSub': 'walk on to play', 'solo.guestSub': 'opens as its own game', 'solo.takeover': 'New controller took over',
-  'solo.welcome': 'Welcome to your island, {name}!',
+  'game.lighthouse': 'Lighthouse Caves', 'game.adventure': 'Pudding Island', 'game.breach': 'Bean Brigade', 'game.keepsolo': 'Pillow Keep',
+  'game.snake': 'Wiggle Worm', 'game.blocks': 'Block Drop', 'game.maze': 'Tunnel Trek', 'game.crates': 'Crate Shove', 'game.simon': 'Echo Bells',
+  'game.lights': 'Sleepy Lanterns', 'game.bonk': 'Brick Bonk', 'game.pong': 'Paddle Pals', 'game.rocks': 'Rock Patrol',
+  'solo.welcome': 'Welcome home, {name}!',
   'voice.on': 'Voice on', 'voice.off': 'Voice off', 'voice.none': 'This device has no English voice to read with',
   'voice.babbleOn': 'Characters babble (the narrator still reads)', 'voice.babbleOff': 'Characters speak with their own voices',
   'voice.babbleNeedsVoice': 'V turns read-aloud on', 'voice.sample': 'Hi! This is how I sound now.',
@@ -110,7 +110,7 @@ const en = {
   'kart.item.boost': 'Zoom', 'kart.item.banana': 'Banana', 'kart.item.bubble': 'Bubble',
   'kart.final': '{name}: final lap!', 'kart.winsRace': '{name} wins the race!',
   'kart.lap': 'Lap {a}/{b}', 'kart.finished': 'Finished {ord}!', 'kart.closes': 'Finish closes in',
-  'kart.solo': 'Race complete!', 'kart.sub': '{n} laps around Party Park', 'kart.lapShort': 'lap {n}',
+  'kart.sub': '{n} laps around Party Park', 'kart.lapShort': 'lap {n}',
   'ord.0': '1st', 'ord.1': '2nd', 'ord.2': '3rd', 'ord.3': '4th', 'ord.4': '5th', 'ord.5': '6th',
 
   'portal.intro': 'Get everyone to the exit · [A] and [B] shoot your two portals',
@@ -125,7 +125,7 @@ const en = {
 
   'ball.intro': '[B]: kick (or dash) · [A]: jump to head the ball · score in the other goal!',
   'ball.teams': 'Pick a team · stick left/right · everyone taps jump to start',
-  'ball.left': 'Left team', 'ball.right': 'Right team', 'ball.helper': '+ helper bot',
+  'ball.helper': '+ helper bot',
   'ball.team.0': 'Team Sun', 'ball.team.1': 'Team Sea',
   'ball.goal': 'GOAL!', 'ball.scored': '{name} scored for {team}!',
   'ball.winTitle': '{team} wins!', 'ball.draw': "It's a draw!", 'ball.sub': '{a} - {b}',
@@ -182,7 +182,6 @@ const no = {
   'device.kb0': 'WASD', 'device.kb1': 'Piler', 'device.kb2': 'IJKL', 'device.kb3': 'Talltastatur', 'device.gp': 'Kontroll {n}',
   'hint.kb0': 'WASD gå · Mellomrom hopp · E bruk · Q ekstra', 'hint.kb1': 'Piler gå · Enter hopp · H-Shift bruk · H-Ctrl ekstra', 'hint.kb2': 'IJKL gå · U hopp · O bruk · P ekstra', 'hint.kb3': 'Num 8456 gå · Num 0 hopp · Num , bruk · Num Enter ekstra',
   'key.space': 'Mellomrom', 'key.rshift': 'H-Shift', 'key.rctrl': 'H-Ctrl', 'key.numdec': 'Num ,',
-  'pad.up': 'Styrekryss ↑', 'pad.down': 'Styrekryss ↓', 'pad.leftRight': 'Styrekryss ←/→',
   'gamepad': 'Spillkontroll',
   'akey.kb0': 'Mellomrom', 'akey.kb1': 'Enter', 'akey.kb2': 'U', 'akey.kb3': 'Num 0',
 
@@ -195,12 +194,13 @@ const no = {
   'hub.join': 'Trykk på hoppknappen for å bli med (opptil 6 spillere)',
   'hub.keys': 'M: lyd av/på · N: English · V: les høyt · B: babling · Esc: meny og hjelp',
   'hub.hint': 'Stå på en plattform sammen for å spille · bli med når som helst · [EMOTE]: hilsener · [MENU]: meny',
-  'mode.solo': 'Hjem', 'mode.solo.sub': 'Ferja tilbake til øya til {name}', 'mode.solo.subGuest': 'Tilbake til spillervalget',
-  'game.ferry': 'Ferja hjem', 'hub.ferryTo': 'til øya til {name}', 'hub.ferryStart': 'til spillervalget',
+  'mode.home': 'Hjem', 'mode.home.sub': 'Ferja hjem til {name}', 'mode.home.subGuest': 'Tilbake til spillervalget',
+  'game.ferry': 'Ferja hjem', 'hub.ferryTo': 'hjem til {name}', 'hub.ferryStart': 'til spillervalget',
   'game.tachyon': 'Tachyon', 'game.starlite': 'Starlite', 'game.foothold': 'Foothold', 'game.starhop': 'Starhop', 'game.soulspire': 'Soulspire', 'game.beanopocene': 'Beanopocene', 'game.tenning': 'Tenning',
-  'solo.hint': '{name} · gå inn på en plattform for å spille · [C]: startmeny · V: stemme · B: babling',
-  'solo.padSub': 'gå inn for å spille', 'solo.guestSub': 'åpnes som eget spill', 'solo.takeover': 'Ny kontroll tok over',
-  'solo.welcome': 'Velkommen til øya di, {name}!',
+  'game.lighthouse': 'Fyrtårnhulene', 'game.adventure': 'Puddingøya', 'game.breach': 'Bønnebrigaden', 'game.keepsolo': 'Puteborgen',
+  'game.snake': 'Vrikkeormen', 'game.blocks': 'Klossregn', 'game.maze': 'Tunneltur', 'game.crates': 'Kassedytt', 'game.simon': 'Ekkobjeller',
+  'game.lights': 'Søvnige lykter', 'game.bonk': 'Murbonk', 'game.pong': 'Racketvenner', 'game.rocks': 'Steinpatruljen',
+  'solo.welcome': 'Velkommen hjem, {name}!',
   'voice.on': 'Stemme på', 'voice.off': 'Stemme av', 'voice.none': 'Denne enheten har ingen norsk stemme å lese med',
   'voice.babbleOn': 'Figurene babler (fortelleren leser fortsatt)', 'voice.babbleOff': 'Figurene snakker med sine egne stemmer',
   'voice.babbleNeedsVoice': 'V slår på opplesning', 'voice.sample': 'Hei! Sånn høres jeg ut nå.',
@@ -274,7 +274,7 @@ const no = {
   'kart.item.boost': 'Turbo', 'kart.item.banana': 'Banan', 'kart.item.bubble': 'Boble',
   'kart.final': '{name}: siste runde!', 'kart.winsRace': '{name} vinner løpet!',
   'kart.lap': 'Runde {a}/{b}', 'kart.finished': 'I mål som nr. {ord}!', 'kart.closes': 'Målet stenger om',
-  'kart.solo': 'Løpet er ferdig!', 'kart.sub': '{n} runder rundt Festparken', 'kart.lapShort': 'runde {n}',
+  'kart.sub': '{n} runder rundt Festparken', 'kart.lapShort': 'runde {n}',
   'ord.0': '1.', 'ord.1': '2.', 'ord.2': '3.', 'ord.3': '4.', 'ord.4': '5.', 'ord.5': '6.',
 
   'portal.intro': 'Få alle til utgangen · [A] og [B] skyter de to portalene dine',
@@ -289,7 +289,7 @@ const no = {
 
   'ball.intro': '[B]: spark (eller spurt) · [A]: hopp for å heade · scor i det andre målet!',
   'ball.teams': 'Velg lag · pinnen venstre/høyre · alle trykker hopp for å starte',
-  'ball.left': 'Venstre lag', 'ball.right': 'Høyre lag', 'ball.helper': '+ hjelpebot',
+  'ball.helper': '+ hjelpebot',
   'ball.team.0': 'Lag Sol', 'ball.team.1': 'Lag Hav',
   'ball.goal': 'MÅL!', 'ball.scored': '{name} scoret for {team}!',
   'ball.winTitle': '{team} vinner!', 'ball.draw': 'Uavgjort!', 'ball.sub': '{a} - {b}',
@@ -361,9 +361,7 @@ export function t(key, vars) {
 
 // Button names in text: strings write [A], [B] or [C], and t() swaps in what the current players
 // actually press ("E", "R-Shift", "B", "○"...). main.js supplies the list for the joined players.
-// Also: [OK] (what picks in a menu: E / A), [BACK] (Esc / B), [MENU] (Esc / Start), [BAG] (Tab / D-pad up), [JOURNAL]
-// (F / D-pad down), [ITEMS] (1-9 / D-pad left/right), [TABS] ([ ] / LB/RB), [MAP] (M / View), [EMOTE] (G / Y) and [MODE] (R / RB): see
-// input.js buttonLabel.
+// Also: [OK] (what picks in a menu: E / A), [BACK] (Esc / B), [MENU] (Esc / Start), and [EMOTE] (G / Y): see input.js.
 const BUTTON_TOKEN = /\[(A|B|C|OK|BACK|MENU|BAG|JOURNAL|ITEMS|TABS|MAP|EMOTE|MODE)\]/g;
 let buttonSource = null;
 export function setButtonSource(fn) { buttonSource = fn; }

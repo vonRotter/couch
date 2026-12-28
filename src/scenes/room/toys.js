@@ -303,9 +303,9 @@ function pads() {
   return { g: grp(A, B), live(dt, k, t) { A.position.y = Math.abs(Math.sin(t * 6)) * 0.1 * k; B.position.y = Math.abs(Math.cos(t * 6)) * 0.1 * k; } };
 }
 
-// name: the text key of the game's name; line: what the child thinks ('room.say.<id>'); won: its events at home
+// name: the text key of the game's name; line: what the child thinks ('room.say.<id>')
 export const TOYS = [
-  { id: 'fort', make: fort, name: 'room.fort', at: [-7.9, 0, -3.5], turn: 0.32, stand: [-7.0, -1.75], r: 1.7, top: 2.7, block: [1.75, 1.2], go: { guest: 'pillowkeep' } },
+  { id: 'fort', make: fort, name: 'game.keepsolo', at: [-7.9, 0, -3.5], turn: 0.32, stand: [-7.0, -1.75], r: 1.7, top: 2.7, block: [1.75, 1.2], go: { guest: 'pillowkeep' } },
   { id: 'lighthouse', make: lighthouse, name: 'game.lighthouse', at: [-4.0, 0.72, -4.75], stand: [-4.0, -3.35], r: 1.35, top: 1.95, go: { guest: 'lighthousecaves' } },
   { id: 'ship', make: ship, name: 'game.adventure', at: [-1.3, 0.72, -4.75], stand: [-1.3, -3.35], r: 1.35, top: 1.95, go: { guest: 'puddingisland' } },
   { id: 'snowglobe', make: snowglobe, name: 'game.soulspire', at: [1.2, 1.0, -4.9], stand: [1.2, -3.6], r: 0.85, top: 1.35, go: { guest: 'soulspire' } },
@@ -315,7 +315,7 @@ export const TOYS = [
   { id: 'tv', make: television, name: 'room.arcade', at: [8.75, 0, 0.1], turn: -1.05, stand: [7.0, 1.0], r: 1.4, top: 2.45, block: [0.75, 1.05], go: { arcade: true } },
   { id: 'castle', make: castle, name: 'game.castle', at: [-4.5, 0.03, -0.35], turn: 0.1, stand: [-4.4, 0.95], r: 1.05, top: 1.35, block: [1.15, 0.5], go: { game: 'castle', opts: { mode: 'campaign' } } },
   { id: 'robots', make: robots, name: 'game.breach', at: [-3.6, 0.03, 3.2], turn: 0, stand: [-3.5, 4.75], r: 1.25, top: 1.1, block: [1.1, 0.85], go: { guest: 'beanbrigade' } },
-  { id: 'island', make: island, name: 'room.island', at: [-0.4, 0.03, 0.75], turn: 0.3, stand: [-0.4, 2.25], r: 1.25, top: 1.05, block: [1.02, 1.02], go: { island: true } },
+  { id: 'island', make: island, name: 'room.island', at: [-0.4, 0.03, 0.75], turn: 0.3, stand: [-0.4, 2.25], r: 1.25, top: 1.05, block: [1.02, 1.02], go: { guest: 'island' } },
   { id: 'rocket', make: rocket, name: 'game.starhop', at: [3.1, 0.03, 0.3], turn: 0.3, stand: [3.2, 1.35], r: 1.0, top: 1.95, block: [0.45, 0.45], go: { guest: 'starhop' } },
   { id: 'ships', make: ships, name: 'game.starlite', at: [5.4, 0.03, -0.1], turn: 0, stand: [5.3, 1.05], r: 1.0, top: 1.45, block: [0.5, 0.5], go: { guest: 'starlite' } },
   { id: 'moonbase', make: moonbase, name: 'game.foothold', at: [5.0, 0.03, 2.7], turn: 0, stand: [5.0, 4.1], r: 1.15, top: 1.0, block: [0.98, 0.95], go: { guest: 'foothold' } },
@@ -323,3 +323,6 @@ export const TOYS = [
   { id: 'cars', make: woodcars, name: 'game.tenning', at: [8.0, 0.03, 3.6], turn: -0.25, stand: [6.6, 3.85], r: 0.9, top: 0.9, block: [0.78, 0.55], go: { guest: 'tenning' } },
   { id: 'pads', make: pads, name: 'room.together', at: [-8.75, 0.86, 0.5], turn: Math.PI / 2, stand: [-7.45, 0.5], r: 1.0, top: 0.8, go: { together: true } },
 ];
+
+/** What is on the television: the classics, played in the island's Game Hall. */
+export const OLD_GAMES = ['snake', 'blocks', 'maze', 'crates', 'simon', 'lights', 'bonk', 'pong', 'rocks'];

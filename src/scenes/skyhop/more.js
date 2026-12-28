@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { COLORS, PLAYER_COLORS, toon, basic, sharedGeo } from '../../core/palette.js';
+import { PLAYER_COLORS, toon, basic, sharedGeo } from '../../core/palette.js';
 import { makeGrumble } from '../../core/critters.js';
 import { addStrings, t } from '../../core/i18n.js';
 import { struggle } from '../../core/assist.js';

@@ -11,13 +11,13 @@ addStrings({
   en: {
     'trails.title': 'Paint Trails',
     'trails.hint': 'Your paint roller never stops! Push the stick to turn. Don\'t bump into any paint stripe or the wall. Every second you keep rolling is a point, and you get 2 points when someone splats into your stripe.',
-    'trails.go': 'Keep rolling!', 'trails.splat': 'splat!',
+    'trails.go': 'Keep rolling!',
     'trails.detail': '{n} points · {s} splats',
   },
   no: {
     'trails.title': 'Malingsspor',
     'trails.hint': 'Malingsrullen din stopper aldri! Skyv spaken for å svinge. Ikke kræsj i en malingsstripe eller veggen. Hvert sekund du ruller videre gir ett poeng, og du får 2 poeng når noen kræsjer i stripa di.',
-    'trails.go': 'Rull videre!', 'trails.splat': 'splæsj!',
+    'trails.go': 'Rull videre!',
     'trails.detail': '{n} poeng · {s} kræsj',
   },
 });
