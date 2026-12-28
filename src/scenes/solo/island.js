@@ -85,8 +85,8 @@ import { IslandAtlas } from './atlas.js';
 import { PassportBook } from './passport.js';
 import { Coach } from './coach.js';
 import { syncProfile } from '../../core/passport.js';
-import { OUTSIDE } from '../../core/guestlink.js';
-import { MOVED } from '../../core/moved.js';
+import { OUTSIDE, guestDone } from '../../core/guestlink.js';
+import { MOVED, playedOn } from '../../core/moved.js';
 import { IslandLook } from './gfxlook.js';
 
 // The solo island: a little farming town that is also the menu to the solo games.
@@ -344,7 +344,7 @@ export class SoloIslandScene extends BaseScene {
       this.later(0.8, () => this.game.ui.toast(t('isl.t.got', { item: `${n} × ${t('dive.title')}` }), 1800));
       S.sea.haul = null;
     }
-    if (fromGame === 'cave') this.caveCrystal();
+    if (guestDone(this.profile?.id, MOVED.cave).includes('beaten') && playedOn(this.profile.id, MOVED.cave, dayKey(Date.now()))) this.caveCrystal();
     if (!S.intro) this.later(0.9, () => this.startIntro());
     else if (S.mail.length) this.later(1.2, () => this.mailToast());
     this.updateSound(0, true); // calm island music and ambience (soundscape.js)
@@ -1016,7 +1016,7 @@ export class SoloIslandScene extends BaseScene {
     this.markDirty();
   }
 
-  /** Back from Crystal Caves: once a day, Keeper Bram sends a crystal you found (new kinds first). */
+  /** Crystal Caves won, and played today: once a day, Keeper Bram sends a crystal you found (new kinds first). */
   caveCrystal() {
     const S = this.save, today = dayKey();
     if (!S.museum) S.museum = { got: {}, steps: 0 };

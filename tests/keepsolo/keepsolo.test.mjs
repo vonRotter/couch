@@ -23,12 +23,16 @@ const nextTo = () => K((k, hs, e) => {
   return { kind: g.kind, hp: g.hp };
 });
 
-await test('the keep door on the island (the bridge built) starts Pillow Keep Solo with the hero picker; Space picks; Pillowby', async () => {
+await test('the keep door on the island (the bridge built) opens Pillow Keep; the hero picker; Space picks; Pillowby', async () => {
   await startIsland(page, { time: D0, name: 'Hero', save: (S) => { S.unlocks.bridge = true; S.unlocks.bridgeWood = 10; } });
   await island(page, (I) => { if (I.mode === 'today') { I.hud.setPanel(null); I.mode = 'walk'; } });
   const door = await page.evaluate(async () => (await import('/src/scenes/solo/map.js')).PLACES.find((p) => p.id === 'keep').door);
   await island(page, (I, S, G, d) => { const P = I.player; P.x = d.x; P.z = d.z + 0.4; P.lx = undefined; P.fx = 0; P.fz = -1; I.groundCheck(P, I.walkState); }, door);
+  // the door opens the game at its own address (repo pillowkeep, core/moved.js); the copy still in here is started directly
+  await page.evaluate(() => { const G = window.game; G.realLaunch = G.launchGuest; G.launchGuest = (n) => { G.launched = n; }; });
   await press(page, 'KeyE');
+  assert(await page.evaluate(() => window.game.launched) === 'pillowkeep', 'the keep door');
+  await page.evaluate(() => { const G = window.game; G.launchGuest = G.realLaunch; G.startGame('keepsolo'); });
   await inKeep();
   await sim(page, 0.5);
   const r0 = await K((k) => ({ mode: k.mode, picker: !!k.picker, text: document.querySelector('.ks-pick, .ks-panel')?.innerText?.slice(0, 80) || '' }));

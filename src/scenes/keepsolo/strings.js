@@ -5,7 +5,7 @@ import { addStrings } from '../../core/i18n.js';
 // rare items two words (Norwegian one compound word), legendary items have their own names.
 
 const en = {
-  'game.keepsolo': 'Pillow Keep Solo',
+  'game.keepsolo': 'Pillow Keep',
   'ks.pick': 'Pick your hero (each one has its own save)',
   'ks.pickHint': 'Stick left/right: choose · [A]: play',
   'ks.pickSay': 'Pick your hero. Each one has its own save.',
@@ -196,7 +196,7 @@ const en = {
 };
 
 const no = {
-  'game.keepsolo': 'Puteborgen Solo',
+  'game.keepsolo': 'Puteborgen',
   'ks.pick': 'Velg helten din (hver har sin egen lagring)',
   'ks.pickHint': 'Pinnen venstre/høyre: velg · [A]: spill',
   'ks.pickSay': 'Velg helten din. Hver av dem har sin egen lagring.',

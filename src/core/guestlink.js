@@ -17,6 +17,8 @@ export const GUEST_EVENTS = {
   aquarium: ['tank', 'races', 'gulper', 'beaten', 'all'], // everybody lives in the tank, ..., the whale is home
   puddingisland: ['scene1', 'scene2', 'finished', 'beaten'], // finished: at the end; beaten: with no puzzle skipped
   beanbrigade: ['isle1', 'isle2', 'isle3', 'isle4', 'finished', 'beaten', 'hard'], // (the same: no battle skipped)
+  crystalcaves: ['cave1', 'cave2', 'beaten', 'onego', 'all'], // out with the Crystal Heart, ..., on the hardest level
+  pillowkeep: ['act1', 'act2', 'act3', 'finished', 'beaten', 'nightmare', 'hell'], // beaten: all four bosses, none let off
 };
 /** The ones with something of their own on the island (scenes/solo/worlds.js). */
 export const GUEST_GAMES = ['soulspire', 'starhop', 'starlite', 'foothold', 'beanopocene'];
@@ -45,6 +47,8 @@ export const GUEST_WON = {
   aquarium: ['beaten'],
   puddingisland: ['beaten'],
   beanbrigade: ['beaten'],
+  crystalcaves: ['beaten'],
+  pillowkeep: ['beaten'],
 };
 
 export const guestKey = (profileId, game) => `p.${profileId}.island.from.${game}`;

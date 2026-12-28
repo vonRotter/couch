@@ -69,7 +69,7 @@ await test('a pad picked up takes over at its first press; its B closes the paus
 
 await test('"Back to Couch" leads back to where the child came from, with the play time written down', async () => {
   await pause(page);
-  await Promise.all([page.waitForURL(/home\.html#solo$/, { timeout: 30000 }), pick(page, 'home')]);
+  await Promise.all([page.waitForURL(/home\.html#solo$/, { timeout: 30000 }), pick(page, 'home').catch(() => {})]); // (the page may be gone before the key is let go)
   const T = await store(page, 'p.tess-1.time.__GAME__');
   assert(T.v === 1 && Object.values(T.days)[0] > 10, JSON.stringify(T));
 });

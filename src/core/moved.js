@@ -6,15 +6,17 @@ import { guestDone } from './guestlink.js';
 // written there, in the shape it had. It is only ever added to.
 
 /** Couch's old key for a game -> its repo. */
-export const MOVED = { lighthouse: 'lighthousecaves', adventure: 'puddingisland', breach: 'beanbrigade' };
+export const MOVED = { lighthouse: 'lighthousecaves', adventure: 'puddingisland', breach: 'beanbrigade', cave: 'crystalcaves', keepsolo: 'pillowkeep' };
 const OLD_KEY = { ...Object.fromEntries(Object.entries(MOVED).map(([k, v]) => [v, k])), aquarium: 'dive' };
 
 /** The key the passport and the play log know a game by. */
 export const oldKey = (repo) => OLD_KEY[repo] || repo;
 
+const parts = (p) => [p.lighthouse, p.adventure, p.breach, p.keepSolo?.summary];
+
 /** Write what the moved games tell into the profile's progress; true if anything is new. */
 export function bridgeMoved(profileId, progress, store = globalThis.localStorage) {
-  const before = JSON.stringify([progress.lighthouse, progress.adventure, progress.breach]);
+  const before = JSON.stringify(parts(progress));
   const lh = guestDone(profileId, MOVED.lighthouse, store);
   if (lh.length) {
     const s = (progress.lighthouse ||= {});
@@ -37,5 +39,17 @@ export function bridgeMoved(profileId, progress, store = globalThis.localStorage
     if (br.includes('beaten')) { n = 15; s.done = true; }
     s.bestBattles = Math.max(s.bestBattles || 0, n);
   }
-  return JSON.stringify([progress.lighthouse, progress.adventure, progress.breach]) !== before;
+  const pk = guestDone(profileId, MOVED.keepsolo, store);
+  if (pk.length) {
+    const s = ((progress.keepSolo ||= {}).summary ||= { best: 1, act1: false, final: false, deep: 0, acts: 0, tier: 0 });
+    s.acts = Math.max(s.acts, pk.includes('beaten') ? 4 : pk.filter((e) => /^act\d$/.test(e)).length);
+    s.act1 ||= pk.includes('act1');
+    s.final ||= pk.includes('beaten');
+  }
+  return JSON.stringify(parts(progress)) !== before;
+}
+
+/** Was this game played on that day ('YYYY-MM-DD')? The games write down their own play time (p.<id>.time.<game>). */
+export function playedOn(profileId, repo, day, store = globalThis.localStorage) {
+  try { return JSON.parse(store.getItem(`p.${profileId}.time.${repo}`))?.days?.[day] > 0; } catch { return false; }
 }

@@ -393,7 +393,7 @@ export class Shell {
   step(dt) {
     const front = this.assistMenu || this.offer || (!this.switching && this.tutorialCard);
     if (front) { front.update(dt); return; }
-    if (this.input.menuPressed && !this.switching && this.current) {
+    if (this.input.menuPressed && !this.switching && this.current && (this.pause || !this.current.ownMenu)) { // (ownMenu: Esc closes the game's own panel first)
       if (this.pause) this.closePause(); else this.openPause();
       return;
     }

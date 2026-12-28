@@ -305,12 +305,12 @@ function pads() {
 
 // name: the text key of the game's name; line: what the child thinks ('room.say.<id>'); won: its events at home
 export const TOYS = [
-  { id: 'fort', make: fort, name: 'room.fort', at: [-7.9, 0, -3.5], turn: 0.32, stand: [-7.0, -1.75], r: 1.7, top: 2.7, block: [1.75, 1.2], go: { game: 'keepsolo' } },
+  { id: 'fort', make: fort, name: 'room.fort', at: [-7.9, 0, -3.5], turn: 0.32, stand: [-7.0, -1.75], r: 1.7, top: 2.7, block: [1.75, 1.2], go: { guest: 'pillowkeep' } },
   { id: 'lighthouse', make: lighthouse, name: 'game.lighthouse', at: [-4.0, 0.72, -4.75], stand: [-4.0, -3.35], r: 1.35, top: 1.95, go: { guest: 'lighthousecaves' } },
   { id: 'ship', make: ship, name: 'game.adventure', at: [-1.3, 0.72, -4.75], stand: [-1.3, -3.35], r: 1.35, top: 1.95, go: { guest: 'puddingisland' } },
   { id: 'snowglobe', make: snowglobe, name: 'game.soulspire', at: [1.2, 1.0, -4.9], stand: [1.2, -3.6], r: 0.85, top: 1.35, go: { guest: 'soulspire' } },
   { id: 'globe', make: globe, name: 'game.beanopocene', at: [2.75, 1.0, -4.9], stand: [2.75, -3.6], r: 0.85, top: 1.35, go: { guest: 'beanopocene' } },
-  { id: 'crystals', make: crystals, name: 'game.cave', at: [4.3, 1.0, -4.9], stand: [4.3, -3.6], r: 0.85, top: 1.2, go: { game: 'cave' } },
+  { id: 'crystals', make: crystals, name: 'game.cave', at: [4.3, 1.0, -4.9], stand: [4.3, -3.6], r: 0.85, top: 1.2, go: { guest: 'crystalcaves' } },
   { id: 'aquarium', make: aquarium, name: 'room.dive', at: [8.1, 0, -4.35], turn: -0.18, stand: [7.8, -2.75], r: 1.5, top: 2.45, focus: [1.35, 4.4], block: [1.5, 0.65], go: { guest: 'aquarium' } },
   { id: 'tv', make: television, name: 'room.arcade', at: [8.75, 0, 0.1], turn: -1.05, stand: [7.0, 1.0], r: 1.4, top: 2.45, block: [0.75, 1.05], go: { arcade: true } },
   { id: 'castle', make: castle, name: 'game.castle', at: [-4.5, 0.03, -0.35], turn: 0.1, stand: [-4.4, 0.95], r: 1.05, top: 1.35, block: [1.15, 0.5], go: { game: 'castle', opts: { mode: 'campaign' } } },

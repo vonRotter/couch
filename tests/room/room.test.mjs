@@ -79,23 +79,23 @@ const tests = {
       G.launchGuest = keep.guest; G.startGame = keep.start; G.goTogether = keep.tog; G.openIsland = keep.isl;
       return log;
     });
-    assert.deepEqual(res, ['game keepsolo', 'guest lighthousecaves', 'guest puddingisland', 'guest soulspire', 'guest beanopocene', 'game cave', 'guest aquarium', 'tv 9', 'game castle campaign', 'guest beanbrigade', 'island', 'guest starhop', 'guest starlite', 'guest foothold', 'guest tachyon', 'guest tenning', 'together']);
+    assert.deepEqual(res, ['guest pillowkeep', 'guest lighthousecaves', 'guest puddingisland', 'guest soulspire', 'guest beanopocene', 'guest crystalcaves', 'guest aquarium', 'tv 9', 'game castle campaign', 'guest beanbrigade', 'island', 'guest starhop', 'guest starlite', 'guest foothold', 'guest tachyon', 'guest tenning', 'together']);
   },
 
   async 'play: E by a toy starts it, and its game comes home to it'(page) {
     await home(page);
-    await R(page, (r) => { r.pos.set(...r.toy('crystals').stand); });
+    await R(page, (r) => { r.pos.set(...r.toy('castle').stand); });
     await sim(page, 0.3);
-    assert.match(await R(page, (r) => r.nameEl.textContent), /Crystal Caves/);
+    assert.match(await R(page, (r) => r.nameEl.textContent), /Knights/);
     await press(page, 'KeyE');
     assert.equal(await R(page, (r) => r.mode), 'imagine');
     assert.match(await R(page, (r) => r.sayEl.textContent), /./);
     await sim(page, 2.4);
-    await at(page, 'CaveScene');
-    await page.evaluate(() => window.game.goHub('cave'));
+    await at(page, 'CastleCampaignScene');
+    await page.evaluate(() => window.game.goHub('castle'));
     await at(page, 'RoomScene');
-    const r = await R(page, (r) => ({ near: r.near?.id, sit: r.child.sitting, saved: r.save.played.crystals }));
-    assert.deepEqual(r, { near: 'crystals', sit: true, saved: 1 });
+    const r = await R(page, (r) => ({ near: r.near?.id, sit: r.child.sitting, saved: r.save.played.castle }));
+    assert.deepEqual(r, { near: 'castle', sit: true, saved: 1 });
     await sim(page, 1.2);
     assert.equal(await R(page, (r) => r.child.sitting), false, 'and gets up');
   },
@@ -190,14 +190,14 @@ const tests = {
   },
 
   async 'the island still hears of games that moved out'(page) {
-    await home(page, { progress: { adventure: { done: true, scene: 1 } }, guests: { lighthousecaves: ['crystal1'], beanbrigade: ['isle1', 'isle3'], puddingisland: ['scene1', 'scene2'] } });
-    const p = await page.evaluate(() => { const p = window.game.roster.progress; return [p.lighthouse, p.adventure, p.breach]; });
-    assert.deepEqual(p, [{ crystals: 1 }, { done: true, scene: 1, done2: true }, { bestBattles: 4 }]);
+    await home(page, { progress: { adventure: { done: true, scene: 1 } }, guests: { lighthousecaves: ['crystal1'], beanbrigade: ['isle1', 'isle3'], puddingisland: ['scene1', 'scene2'], pillowkeep: ['act1', 'act3', 'finished'] } });
+    const p = await page.evaluate(() => { const p = window.game.roster.progress; return [p.lighthouse, p.adventure, p.breach, p.keepSolo.summary]; });
+    assert.deepEqual(p, [{ crystals: 1 }, { done: true, scene: 1, done2: true }, { bestBattles: 4 }, { best: 1, act1: true, final: false, deep: 0, acts: 2, tier: 0 }]);
     await R(page, (r) => r.use(r.toy('island')));
     await sim(page, 2.4);
     await at(page, 'SoloIslandScene');
-    const log = await page.evaluate(() => { const G = window.game, I = G.current, log = [], keep = G.launchGuest; G.launchGuest = (n) => log.push(n); for (const id of ['lighthouse', 'ship', 'garage']) { I.launching = false; I.enterPlace(I.map.places.find((x) => x.id === id)); } G.launchGuest = keep; I.launching = false; return log; });
-    assert.deepEqual(log, ['lighthousecaves', 'puddingisland', 'beanbrigade']);
+    const log = await page.evaluate(() => { const G = window.game, I = G.current, log = [], keep = G.launchGuest; G.launchGuest = (n) => log.push(n); for (const id of ['lighthouse', 'ship', 'garage', 'mine', 'keep']) { I.launching = false; I.enterPlace(I.map.places.find((x) => x.id === id)); } G.launchGuest = keep; I.launching = false; return log; });
+    assert.deepEqual(log, ['lighthousecaves', 'puddingisland', 'beanbrigade', 'crystalcaves', 'pillowkeep']);
   },
 
   async 'mouse: a click on a toy walks there and plays'(page) {
