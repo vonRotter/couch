@@ -51,6 +51,7 @@ await test('eight weeks of daily visits: collect what happens', async () => {
     // the conversation slots: stand where people are and listen
     for (const s of info.slots) {
       let started = false;
+      await island(page, (I) => { I.village.lastChat = null; }); // (only a conversation that ends in this slot counts)
       for (const [x, z] of spots) {
         await setTime(page, D0 + d * DAY + (s.from + 0.03 - 8) * 3600e3);
         await island(page, (I, S, G, [x, z]) => { I.player.x = x; I.player.z = z; I.groundCheck(I.player, I.walkState); if (I.mode !== 'walk') { I.hud.setDialog(null); I.hud.setPanel(null); I.dlg = null; I.mode = 'walk'; } }, [x, z]);
@@ -59,7 +60,7 @@ await test('eight weeks of daily visits: collect what happens', async () => {
       }
       if (!started) continue;
       await island(page, (I) => { const C = I.village.chat; I.player.x = C.a.x + 1.2; I.player.z = C.a.z + 1.2; I.groundCheck(I.player, I.walkState); });
-      for (let k = 0; k < 50 && await island(page, (I) => !!I.village.chat); k++) {
+      for (let k = 0; k < 90 && /* (a disagreement also waits a while for your answer) */ await island(page, (I) => !!I.village.chat); k++) {
         await sim(page, 1, 0.1);
         const b = await island(page, (I) => ({ busy: I.npcs.filter((n) => n.busy).length, chats: I.village.chat ? 1 : 0 }));
         maxBusy = Math.max(maxBusy, b.busy); maxChats = Math.max(maxChats, b.chats);
