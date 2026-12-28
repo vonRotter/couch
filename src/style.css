@@ -74,6 +74,8 @@ html, body {
   inset: 0;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
 }
+/* the pause menu and "Help me play" lie on top of the game's own boxes */
+.ui-center:has(> .pause, > .assist-panel, > .offer-panel) { z-index: 30; }
 
 .banner { text-align: center; animation: pop-in 0.35s cubic-bezier(.2,1.6,.4,1); }
 .banner-title { font-size: clamp(48px, 9vw, 150px); font-weight: 700; color: var(--pink); line-height: 1; }
