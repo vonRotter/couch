@@ -11,7 +11,7 @@ await dismiss(page);
 const stand = (key, dx = 0, dz = 0) => island(page, (I, S, G, [key, dx, dz]) => { const p = I.map.places.find((q) => q.id === key), P = I.player; Object.assign(P, { x: p.door.x + dx, z: p.door.z + dz, air: false, vy: 0 }); P.fy = I.map.supportAt(P.x, P.z, 9, I.walkState).y; P.y = P.fy; P.jy = 0; I.mode = 'walk'; }, [key, dx, dz]);
 
 await test('every guest game has one attraction and no other place on the island, and before it you can go in', async () => {
-  const ids = await island(page, async (I) => { const { GUEST_WON } = await import('/src/core/guestlink.js'); return { fair: I.map.places.filter((p) => p.room === 'fair').map((p) => p.id), guests: I.map.places.filter((p) => p.guest).map((p) => p.guest), won: Object.keys(GUEST_WON) }; });
+  const ids = await island(page, async (I) => { const { GUEST_GAMES } = await import('/src/core/guestlink.js'); return { fair: I.map.places.filter((p) => p.room === 'fair').map((p) => p.id), guests: I.map.places.filter((p) => p.guest).map((p) => p.guest), won: GUEST_GAMES }; });
   assert(ids.fair.join() === KEYS.join() && ids.guests.join() === KEYS.join() && ids.won.every((k) => KEYS.includes(k)), JSON.stringify(ids));
   for (const key of KEYS) {
     await stand(key); await sim(page, 0.4);
