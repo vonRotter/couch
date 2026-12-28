@@ -320,7 +320,7 @@ await test('save and resume: reload the page, back through the keep door, the sa
   const id = await page.evaluate(() => window.__testProfile.id);
   await page.reload();
   await page.waitForFunction(() => !!window.game && !!window.game.current, null, { timeout: 30000 });
-  await page.evaluate(([id, ms]) => { window.__islandTimeOffset = ms - Date.now(); window.game.audio.ensure(); import('/src/core/profiles.js').then((P) => window.game.enterSolo(P.getProfile(id), 'kb0')); }, [id, D0]);
+  await page.evaluate(([id, ms]) => { window.__islandTimeOffset = ms - Date.now(); window.game.audio.ensure(); import('/src/core/profiles.js').then((P) => window.game.enterSolo(P.getProfile(id), 'kb0', { place: 'island' })); }, [id, D0]);
   await page.waitForFunction(() => window.game.current?.constructor?.name === 'SoloIslandScene' && !window.game.switching && window.game.current.player, null, { timeout: 30000 });
   await page.evaluate(() => window.game.startGame('keepsolo'));
   await inKeep();

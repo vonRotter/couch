@@ -91,7 +91,7 @@ await test('the Zip-Zap hint names its hotbar key (not the bag key), and the day
   const u = await island(page, (I) => I.useAction(I.interactions())?.text || '');
   assert(/\(1\)/.test(u), `names key 1: ${u}`);
   // the festival's news toast came on arrival; coming back to the island the same day does not say it again
-  await page.evaluate(() => window.game.enterSolo(window.__testProfile, 'kb0'));
+  await page.evaluate(() => window.game.enterSolo(window.__testProfile, 'kb0', { place: 'island' }));
   await page.waitForFunction(() => window.game.current?.constructor?.name === 'SoloIslandScene' && !window.game.switching && window.game.current.player, null, { timeout: 30000 });
   await sim(page, 3.5);
   const tx = await island(page, (I) => I.toasts.texts);

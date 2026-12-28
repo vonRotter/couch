@@ -44,7 +44,7 @@ async function reload(page) {
     window.__islandTimeOffset = off;
     const P = await import('/src/core/profiles.js');
     window.game.audio.ensure();
-    window.game.enterSolo(P.getProfile(id), 'kb0');
+    window.game.enterSolo(P.getProfile(id), 'kb0', { place: 'island' });
   }, { id, off });
   await page.waitForFunction(() => window.game.current?.constructor?.name === 'SoloIslandScene' && !window.game.switching && window.game.current.player, null, { timeout: 30000 });
   await sim(page, 2);

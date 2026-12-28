@@ -31,7 +31,7 @@ const CSS = `
   font-size: clamp(17px, 1.9vw, 30px); line-height: 1.15; white-space: nowrap; box-shadow: 0 4px 0 rgba(30,16,10,.35); will-change: transform; }
 .rm-name small { display: block; font-size: .64em; font-weight: 600; color: #ffd68a; }
 .rm-name .won { color: #ffd23f; margin-left: 8px; }
-.rm-say { position: absolute; left: 50%; bottom: 9vh; transform: translateX(-50%); background: #fffaf0; color: #3a2418; border-radius: 26px; padding: 12px 28px; max-width: min(820px, 88vw);
+.rm-say { position: absolute; left: 50%; bottom: 9vh; transform: translateX(-50%); background: #fffaf0; color: #3a2418; border-radius: 26px; padding: 12px 28px; width: max-content; max-width: min(900px, 88vw); box-sizing: border-box;
   text-align: center; font-weight: 600; font-size: clamp(18px, 2.2vw, 34px); box-shadow: 0 6px 0 rgba(30,16,10,.3); animation: pop-in .3s; }
 .rm-dark { position: absolute; inset: 0; background: radial-gradient(circle at 50% 46%, rgba(12,8,30,0) 22%, rgba(12,8,30,.92) 78%); opacity: 0; }
 .rm-hint { position: absolute; left: 50%; bottom: 2.4vh; transform: translateX(-50%); background: rgba(58,36,24,.82); color: #fff4e0; border-radius: 999px; padding: 5px 20px; font-weight: 600; font-size: clamp(14px, 1.35vw, 22px); white-space: nowrap; }
@@ -119,13 +119,13 @@ export class RoomScene extends BaseScene {
   build() {
     const s = this.scene, now = clock();
     this.hour = now.getHours() + now.getMinutes() / 60;
-    const winter = [11, 0, 1].includes(now.getMonth());
     s.background = new THREE.Color(0x2a1c1a);
     const { g, window: W } = shell();
-    this.sky = view(W, this.hour, winter);
+    this.sky = view(W, this.hour, now.getMonth());
     const F = furniture();
     s.add(g, this.sky.mesh, F.g, F.b.mesh());
     this.solid = F.solid.map(([x, z, hw, hd]) => ({ x, z, hw, hd, a: 0 }));
+    this.solid.push({ x: 9.75, z: 0.1, hw: 0.3, hd: 1.9, a: 0 }); // behind the television
     this.mirror = mirror();
     this.mirror.position.set(...MIRROR.at); this.mirror.rotation.y = 0.75;
     this.solid.push({ x: MIRROR.at[0], z: MIRROR.at[2], hw: 0.55, hd: 0.3, a: 0.75 });
@@ -133,7 +133,7 @@ export class RoomScene extends BaseScene {
     this.cat.position.set(...CAT.at); this.cat.rotation.y = 0.9;
     this.lamps = lamps();
     s.add(this.mirror, this.cat, this.lamps.g);
-    if (winter) this.addSnow(W);
+    if (this.sky.winter) this.addSnow(W);
     this.toys = TOYS.map((d) => {
       const m = d.make(), o = { ...d, g: m.g, live: m.live, won: toyWon(d, this.prof, this.game.roster.progress) };
       m.g.position.set(...d.at); m.g.rotation.y = d.turn || 0;
@@ -147,9 +147,9 @@ export class RoomScene extends BaseScene {
 
   lights() {
     const s = this.scene, day = this.sky.day, simple = this.game.gfx?.simple;
-    this.hemi = new THREE.HemisphereLight(new THREE.Color(0xffc48a).lerp(new THREE.Color(0xfff0dc), day), 0x6a4030, 0.75 + 0.55 * day);
+    this.hemi = new THREE.HemisphereLight(new THREE.Color(0xffc48a).lerp(new THREE.Color(0xfff0dc), day), 0x6a4030, 0.72 + 0.58 * day);
     // one light throws the shadows: from up in the front left, like a ceiling lamp off to the side
-    this.sun = new THREE.DirectionalLight(new THREE.Color(0xffb874).lerp(new THREE.Color(0xffe9cc), day), 1.35 + 0.65 * day);
+    this.sun = new THREE.DirectionalLight(new THREE.Color(0xffb874).lerp(new THREE.Color(0xffe9cc), day), 0.95 + 1.05 * day);
     this.sun.position.set(-7, 13, 9);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
@@ -247,11 +247,9 @@ export class RoomScene extends BaseScene {
     const A = this.auto, dx = A.o.stand[0] - this.pos.x, dz = A.o.stand[1] - this.pos.y, d = Math.hypot(dx, dz);
     A.t += dt;
     if (d < 0.14 || A.t > 9) { this.auto = null; if (d >= 0.14) this.pos.set(...A.o.stand); this.near = A.o; this.use(A.o); return; }
-    const x = this.pos.x, z = this.pos.y;
     this.walk(dt, dx / d, dz / d);
     A.stuck = d - Math.hypot(A.o.stand[0] - this.pos.x, A.o.stand[1] - this.pos.y) < SPEED * dt * 0.35 || A.stuck > 0.4 ? A.stuck + dt : 0;
     if (A.stuck > 1.6) A.stuck = 0;
-    void x; void z;
   }
 
   under(e) {
@@ -317,7 +315,7 @@ export class RoomScene extends BaseScene {
     this.child.reach = 1;
     this.child.update(dt, 0);
     this.sparkT = (this.sparkT || 0) - dt;
-    if (this.sparkT < 0 && !calmOn()) { this.sparkT = 0.12; this.confetti.burst(_v.set(D.o.at[0] + (Math.random() - 0.5) * 1.2, D.o.at[1] + 0.3 + Math.random() * D.o.top * 0.6, D.o.at[2] + 0.3), 0, { count: 1, speed: 0.4, up: 0.9, colors: [0xffe79a, 0xffffff, 0xffc66a], life: 1.3, gravity: -0.3, size: 0.07 }); }
+    if (this.sparkT < 0 && !calmOn()) { this.sparkT = 0.12; this.confetti.burst(_v.set(D.o.at[0] + (Math.random() - 0.5) * 1.2, D.o.at[1] + 0.3 + Math.random() * D.o.top * 0.6, D.o.at[2] + 0.3), 0, { count: 1, speed: 0.4, up: 0.9, colors: [0xffe79a, 0xffffff, 0xffc66a], life: 1.3, gravity: -0.3, size: 0.028 }); }
     if (D.t >= IMAGINE && !D.gone) { D.gone = true; D.go(); }
   }
 
@@ -502,12 +500,13 @@ export class RoomScene extends BaseScene {
     this.cat.scale.set(1, 1 + Math.sin(T * (this.catPet ? 9 : 1.7)) * (this.catPet ? 0.03 : 0.035), 1);
     const F = this.lamps;
     const fl = calmOn() ? 0 : Math.sin(T * 11) * 0.12 + Math.sin(T * 7.3) * 0.1;
-    F.fire.material.emissiveIntensity = (1.4 + fl) * (1 - 0.7 * k);
+    F.fire.material.emissiveIntensity = (1.1 + fl) * (1 - 0.7 * k);
     F.shade.material.emissiveIntensity = 0.9 * (1 - 0.85 * k);
     for (const [i, b] of F.bulbs.entries()) b.material.emissiveIntensity = (1.5 + Math.sin(T * 0.9 + i * 1.7) * 0.4) * (1 - 0.8 * k);
     const B = this.base, dim = 1 - 0.86 * k;
     this.hemi.intensity = B.hemi * dim; this.sun.intensity = B.sun * dim; this.lampL.intensity = B.lamp * dim; this.fireL.intensity = B.fire * (1 + fl) * dim;
-    if (o) { this.spot.position.set(o.at[0] - 1, o.at[1] + 6, o.at[2] + 3.5); this.spot.target.position.set(o.at[0], o.at[1] + 0.4, o.at[2]); this.spot.intensity = 60 * k; }
+    if (o) { this.spot.position.set(o.at[0] - 1, o.at[1] + 6, o.at[2] + 3.5); this.spot.target.position.set(o.at[0], o.at[1] + 0.4, o.at[2]); this.spot.intensity = (o.id === 'aquarium' ? 6 : 42) * k; }
+    this.child.group.visible = !o || k < 0.7; // (the camera goes past them)
     this.dark.style.opacity = (0.85 * k).toFixed(3);
     if (this.snow) {
       const { pos, W, m } = this.snow;
@@ -527,7 +526,7 @@ export class RoomScene extends BaseScene {
     this.cam.lerp(_w, Math.min(1, dt * 4));
     _v.copy(this.cam);
     let dist = 17.2 * this.zoom, tilt = 0.56;
-    if (o) { _w.set(o.at[0], o.at[1] + o.top * 0.4, o.at[2]); _v.lerp(_w, k); dist = THREE.MathUtils.lerp(dist, 4.2, k * k); tilt = THREE.MathUtils.lerp(tilt, 0.36, k); }
+    if (o) { _w.set(o.at[0], o.at[1] + (o.focus?.[0] ?? o.top * 0.32), o.at[2]); _v.lerp(_w, k); dist = THREE.MathUtils.lerp(dist, o.focus?.[1] ?? Math.max(4.5, o.top * 2.6 + 1.3), k * k); tilt = THREE.MathUtils.lerp(tilt, 0.36, k); }
     this.camera.position.set(_v.x, _v.y + Math.sin(tilt) * dist, _v.z + Math.cos(tilt) * dist);
     this.camera.lookAt(_v);
   }

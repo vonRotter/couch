@@ -9,7 +9,7 @@ const shot = async (n) => { if (!DIR) return; await page.waitForTimeout(500); aw
 const ids = {};
 const born = async (name, save) => { await startIsland(page, { time: T, name, save }); ids[name] = await page.evaluate(() => window.__testProfile.id); await toWalk(page); };
 const home = async (name) => {
-  await page.evaluate(async (id) => { window.__old = window.game.current; const P = await import('/src/core/profiles.js'); window.game.enterSolo(P.getProfile(id), 'kb0'); }, ids[name]);
+  await page.evaluate(async (id) => { window.__old = window.game.current; const P = await import('/src/core/profiles.js'); window.game.enterSolo(P.getProfile(id), 'kb0', { place: 'island' }); }, ids[name]);
   await page.waitForFunction(() => window.game.current !== window.__old && window.game.current?.constructor?.name === 'SoloIslandScene' && !window.game.switching && window.game.current.player);
   await sim(page, 2); await toWalk(page);
 };

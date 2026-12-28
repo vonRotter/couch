@@ -81,7 +81,7 @@ await test('settings: island music and island sounds switch off (per profile, ke
   assert(!st.pref.music && !st.pref.amb && st.level === 0 && st.amb, JSON.stringify(st));
   // kept for this profile: back on the island after a game
   await island(page, (I) => I.flush());
-  await page.evaluate(() => window.game.enterSolo(window.__testProfile, 'kb0'));
+  await page.evaluate(() => window.game.enterSolo(window.__testProfile, 'kb0', { place: 'island' }));
   await page.waitForFunction(() => !window.game.switching && window.game.current?.save?.sound);
   await sim(page, 0.5);
   const again = await island(page, (I, S, G) => ({ pref: S.sound, level: G.audio.musicLevel }));

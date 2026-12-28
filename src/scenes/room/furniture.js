@@ -43,8 +43,10 @@ export function shell() {
 }
 
 /** What is seen through the window: the sky of the hour, hills, and the light of a lighthouse far away. */
-export function view(W, hour, winter) {
-  const k = THREE.MathUtils.clamp, day = k((hour - 5) / 2.5, 0, 1) * k((21.5 - hour) / 3, 0, 1), dusk = Math.max(0, 1 - Math.abs(hour - 20) / 2.2, 1 - Math.abs(hour - 6.3) / 1.6);
+export function view(W, hour, month) {
+  // the sun is up long in June and short in December (a northern year; a child's evening should be dark in winter)
+  const winter = month > 10 || month < 2, k = THREE.MathUtils.clamp, sun = -Math.cos((month / 12) * Math.PI * 2), up = 6.6 - sun * 2, down = 18.9 + sun * 2.6;
+  const day = k((hour - up) / 1.8 + 0.5, 0, 1) * k((down - hour) / 1.8 + 0.5, 0, 1), dusk = Math.max(0, 1 - Math.abs(hour - down) / 1.5, 1 - Math.abs(hour - up) / 1.5);
   const mix = (a, b, t) => `#${new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString()}`;
   const p = picture(W[1] - W[0] + 1.4, W[3] - W[2] + 1.2, (x, w, h) => {
     const g = x.createLinearGradient(0, 0, 0, h * 0.8);
@@ -57,7 +59,7 @@ export function view(W, hour, winter) {
   });
   p.material = new THREE.MeshBasicMaterial({ map: p.material.map });
   p.position.set((W[0] + W[1]) / 2, (W[2] + W[3]) / 2, ROOM.back - 1.1);
-  return { mesh: p, day, dusk };
+  return { mesh: p, day, dusk, winter };
 }
 
 export function furniture() {
@@ -88,7 +90,7 @@ export function furniture() {
   b.cyl(0.26, 0.3, 0.06, OAK_D, -9.2, 0, -1.55).cyl(0.03, 0.03, 2.35, OAK_D, -9.2, 0, -1.55);
   solid.push([-9.2, -1.55, 0.25, 0.25]);
   b.cyl(0.34, 0.26, 0.5, 0xd98a5c, 9.2, 0, -2.35).sph(0.3, 0x5a3b2c, 9.2, 0.45, -2.35, { s: [1, 0.3, 1] });
-  for (let i = 0; i < 9; i++) { const a = i * 2.4, h = 0.8 + (i % 3) * 0.3; b.cyl(0.012, 0.02, h, 0x4f8a55, 9.2 + Math.cos(a) * 0.14, 0.5, -2.35 + Math.sin(a) * 0.14, { r: [Math.sin(a) * 0.3, 0, -Math.cos(a) * 0.3], seg: 6 }).sph(0.21, i % 2 ? 0x5fa863 : 0x4f9a5a, 9.2 + Math.cos(a) * (0.14 + h * 0.36), 0.5 + h * 0.95, -2.35 + Math.sin(a) * (0.14 + h * 0.36), { s: [1, 0.35, 0.62], r: [0, -a, -0.3], seg: 12 }); }
+  for (let i = 0; i < 9; i++) { const a = i * 2.4, h = 0.25 + (i % 3) * 0.13; b.cyl(0.012, 0.02, h, 0x4f8a55, 9.2 + Math.cos(a) * 0.14, 0.5, -2.35 + Math.sin(a) * 0.14, { r: [Math.sin(a) * 0.3, 0, -Math.cos(a) * 0.3], seg: 6 }).sph(0.21, i % 2 ? 0x5fa863 : 0x4f9a5a, 9.2 + Math.cos(a) * (0.14 + h * 0.36), 0.5 + h * 0.95, -2.35 + Math.sin(a) * (0.14 + h * 0.36), { s: [1, 0.35, 0.62], r: [0, -a, -0.3], seg: 12 }); }
   solid.push([9.2, -2.35, 0.35, 0.35]);
   // rugs: a big warm round one, and a night-blue one for the space things
   const rug = (r, x, z, draw) => { const p = picture(r * 2, r * 2, draw, { px: 90, clear: true }); p.rotation.x = -Math.PI / 2; p.position.set(x, 0.015, z); p.receiveShadow = true; g.add(p); };
@@ -121,12 +123,25 @@ export function cat() {
   return g;
 }
 
+/** The fire behind the stove's glass door. */
+function flames() {
+  const p = picture(0.62, 0.52, (x, w, h) => {
+    x.fillStyle = '#3a1208'; x.fillRect(0, 0, w, h);
+    const tongue = (c, n, hh, ww) => { x.fillStyle = c; for (let i = 0; i < n; i++) { const cx = w * (i + 0.5) / n, k = hh * (0.75 + ((i * 7) % 4) * 0.1); x.beginPath(); x.moveTo(cx - w * ww, h * 0.86); x.quadraticCurveTo(cx - w * ww * 0.7, h * (0.86 - k * 0.5), cx + w * 0.02, h * (0.86 - k)); x.quadraticCurveTo(cx + w * ww * 0.9, h * (0.86 - k * 0.45), cx + w * ww, h * 0.86); x.fill(); } };
+    tongue('#e2501a', 4, 0.78, 0.15); tongue('#ff9a2e', 4, 0.52, 0.11); tongue('#ffe08a', 4, 0.28, 0.07);
+    x.fillStyle = '#5a3320'; x.fillRect(w * 0.1, h * 0.82, w * 0.8, h * 0.1);
+  }, { px: 300 });
+  p.material = new THREE.MeshStandardMaterial({ map: p.material.map, emissive: 0xffffff, emissiveMap: p.material.map, emissiveIntensity: 1.1 });
+  p.position.set(6.05, 0.72, -4.58);
+  return p;
+}
+
 /** Lamp shades, the fire in the stove, and a string of small lights over the window. */
 export function lamps() {
   const g = new THREE.Group();
   const shade = lit(new THREE.CylinderGeometry(0.3, 0.46, 0.5, 26, 1, true), 0xffd9a0, 0.9, -9.2, 2.5, -1.55);
   shade.material.side = THREE.DoubleSide;
-  const fire = lit(new THREE.PlaneGeometry(0.62, 0.52), 0xff8a3a, 1.4, 6.05, 0.72, -4.58);
+  const fire = flames();
   const bulbs = [];
   const line = [];
   for (let i = 0; i <= 14; i++) { const k = i / 14, x = -5.4 + k * 5.5, y = 4.12 - Math.abs(Math.sin(k * Math.PI * 3)) * 0.26; line.push(new THREE.Vector3(x, y, ROOM.back + 0.46)); if (i % 2) bulbs.push(lit(new THREE.SphereGeometry(0.06, 12, 8), [0xffc66a, 0xff9f7a, 0xffe79a][i % 3], 1.6, x, y - 0.06, ROOM.back + 0.46)); }

@@ -103,7 +103,7 @@ await test('the map has one marker for the fairground, the passport and Coach se
 
 await test('back from a game you stand where you went in, also in a save from when it had a place of its own', async () => {
   for (const [place, id] of [['foothold', 'foothold'], ['at-tachyon', 'tachyon']]) {
-    await page.evaluate((id) => { const I = window.game.current; I.save.last = { place: id, at: Date.now() + (window.__islandTimeOffset || 0) }; I.dirty = true; I.flush(); window.game.enterSolo(window.__testProfile, 'kb0'); }, place);
+    await page.evaluate((id) => { const I = window.game.current; I.save.last = { place: id, at: Date.now() + (window.__islandTimeOffset || 0) }; I.dirty = true; I.flush(); window.game.enterSolo(window.__testProfile, 'kb0', { place: 'island' }); }, place);
     await page.waitForFunction(() => window.game.current?.constructor?.name === 'SoloIslandScene' && !window.game.switching && window.game.current.player, null, { timeout: 30000 });
     const d = await island(page, (I, S, G, id) => { const p = I.map.places.find((q) => q.id === id); return Math.hypot(I.player.x - p.door.x, I.player.z - p.door.z); }, id);
     assert(d < 1.6, `${place}: ${d}`);

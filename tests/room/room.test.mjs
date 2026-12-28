@@ -1,0 +1,230 @@
+// The living room (src/scenes/room): walking, every toy reachable and starting its game, coming home, the menu, the
+// television, the mirror, the cat, photos of games won, mouse and gamepad, both languages.
+//   npx vite --port 5191 --strictPort &  then  ISLAND_URL=http://localhost:5191/ node tests/room/room.test.mjs
+import assert from 'assert';
+import { open, close, sim, press } from '../lively/helper.mjs';
+
+const R = (page, fn, arg) => page.evaluate(([src, arg]) => (0, eval)(`(${src})`)(window.game.current, window.game, arg), [String(fn), arg]);
+const at = (page, name) => page.waitForFunction((n) => window.game.current?.constructor?.name === n && !window.game.switching, name, { timeout: 60000 });
+
+async function home(page, { progress = {}, guests = {}, hour = 14 } = {}) {
+  await page.evaluate(async ([progress, guests, hour]) => {
+    const d = new Date(); d.setHours(hour, 0, 0, 0); window.__islandTimeOffset = d - Date.now();
+    const P = await import('/src/core/profiles.js');
+    const prof = P.createProfile({ name: 'Tess', colorIndex: 1 });
+    localStorage.setItem(P.soloSaveKey(prof.id), JSON.stringify({ stars: 0, progress }));
+    for (const [g, ev] of Object.entries(guests)) localStorage.setItem(`p.${prof.id}.island.from.${g}`, JSON.stringify({ v: 1, done: Object.fromEntries(ev.map((e) => [e, 1])) }));
+    window.game.audio.ensure();
+    window.game.enterSolo(prof, 'kb0');
+  }, [progress, guests, hour]);
+  await at(page, 'RoomScene');
+  await sim(page, 0.6);
+}
+const hold = async (page, code, s) => {
+  await page.evaluate((c) => window.dispatchEvent(new KeyboardEvent('keydown', { code: c, key: c, bubbles: true })), code);
+  await sim(page, s);
+  await page.evaluate((c) => window.dispatchEvent(new KeyboardEvent('keyup', { code: c, key: c, bubbles: true })), code);
+  await sim(page, 1 / 30);
+};
+
+const tests = {
+  async 'walk: about the room, and never through the furniture'(page) {
+    await home(page);
+    const a = await R(page, (r) => [r.pos.x, r.pos.y]);
+    await hold(page, 'KeyD', 0.7);
+    const b = await R(page, (r) => [r.pos.x, r.pos.y]);
+    assert(b[0] > a[0] + 1, `went right: ${a} ${b}`);
+    // a random walk: always inside the room, and never inside anything
+    const bad = await R(page, (r) => {
+      let s = 3, out = [];
+      const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+      let dx = 1, dz = 0;
+      for (let i = 0; i < 6000; i++) {
+        if (i % 40 === 0) { const a = rnd() * 6.28; dx = Math.cos(a); dz = Math.sin(a); }
+        r.walk(1 / 30, dx, dz);
+        if (Math.abs(r.pos.x) > 9.7 || r.pos.y < -5.2 || r.pos.y > 5.3) out.push(['room', r.pos.x, r.pos.y]);
+        for (const o of r.solid) { const c = Math.cos(o.a), n = Math.sin(o.a), x = r.pos.x - o.x, z = r.pos.y - o.z; if (Math.abs(x * c - z * n) < o.hw && Math.abs(x * n + z * c) < o.hd) out.push([o.x, o.z]); }
+      }
+      return out.slice(0, 3);
+    });
+    assert.deepEqual(bad, []);
+  },
+
+  async 'toys: from anywhere you can walk to each one by yourself, and only its own name shows'(page) {
+    await home(page);
+    const res = await R(page, (r) => {
+      const out = [], use = r.use;
+      let got = null;
+      r.use = (o) => { got = o; };
+      for (const from of [[-1.2, 4.6], [6.6, -2.4], [-6, 2.6]]) for (const o of r.things) {
+        r.pos.set(...from); r.collide(r.pos); got = null; r.goTo(o);
+        let n = 0;
+        while (!got && n++ < 330) r.autoWalk(1 / 30);
+        const d = Math.hypot(r.pos.x - o.stand[0], r.pos.y - o.stand[1]), near = r.nearest();
+        out.push({ id: o.id || o.name, ok: got === o, jumped: n > 270, d, near: near === o, free: (() => { const p = r.pos.clone(); r.collide(p); return p.distanceTo(r.pos) < 0.02; })() });
+      }
+      r.use = use;
+      return out;
+    });
+    const bad = res.filter((x) => !x.ok || x.jumped || x.d > 0.2 || !x.near || !x.free);
+    assert.deepEqual(bad, [], 'every toy is reached on foot');
+  },
+
+  async 'toys: each one starts its own game'(page) {
+    await home(page);
+    const res = await R(page, (r, G) => {
+      const log = [], keep = { guest: G.launchGuest, start: G.startGame, tog: G.goTogether, isl: G.openIsland, tr: G.transition };
+      G.launchGuest = (n) => log.push(`guest ${n}`); G.startGame = (k, o) => log.push(`game ${k}${o?.mode ? ` ${o.mode}` : ''}`); G.goTogether = () => log.push('together'); G.openIsland = () => log.push('island'); G.transition = () => log.push('dive');
+      for (const o of r.toys) { r.mode = 'walk'; r.dream = null; r.k = 0; r.sayEl?.remove(); r.use(o); if (r.mode === 'menu') { log.push(`tv ${r.list.rows().length}`); r.closeList(); continue; } for (let i = 0; i < 90; i++) r.update(1 / 30); }
+      G.launchGuest = keep.guest; G.startGame = keep.start; G.goTogether = keep.tog; G.openIsland = keep.isl; G.transition = keep.tr;
+      return log;
+    });
+    assert.deepEqual(res, ['game keepsolo', 'game lighthouse', 'game adventure', 'guest soulspire', 'guest beanopocene', 'game cave', 'dive', 'tv 9', 'game castle campaign', 'game breach', 'island', 'guest starhop', 'guest starlite', 'guest foothold', 'guest tachyon', 'guest tenning', 'together']);
+  },
+
+  async 'play: E by a toy starts it, and its game comes home to it'(page) {
+    await home(page);
+    await R(page, (r) => { r.pos.set(...r.toy('robots').stand); });
+    await sim(page, 0.3);
+    assert.match(await R(page, (r) => r.nameEl.textContent), /Bean Brigade/);
+    await press(page, 'KeyE');
+    assert.equal(await R(page, (r) => r.mode), 'imagine');
+    assert.match(await R(page, (r) => r.sayEl.textContent), /Robots/);
+    await sim(page, 2.4);
+    await at(page, 'BreachScene');
+    await page.evaluate(() => window.game.goHub('breach'));
+    await at(page, 'RoomScene');
+    const r = await R(page, (r) => ({ near: r.near?.id, sit: r.child.sitting, saved: r.save.played.robots }));
+    assert.deepEqual(r, { near: 'robots', sit: true, saved: 1 });
+    await sim(page, 1.2);
+    assert.equal(await R(page, (r) => r.child.sitting), false, 'and gets up');
+  },
+
+  async 'aquarium and island: in, and home again'(page) {
+    await home(page);
+    await R(page, (r) => r.use(r.toy('aquarium')));
+    await sim(page, 2.4);
+    await at(page, 'DiveScene');
+    await page.evaluate(() => window.game.goHub('dive'));
+    await at(page, 'RoomScene');
+    assert.equal(await R(page, (r) => r.near?.id), 'aquarium');
+    await R(page, (r) => r.use(r.toy('island')));
+    await sim(page, 2.4);
+    await at(page, 'SoloIslandScene');
+    await page.evaluate(() => window.game.goHub('cave'));
+    await at(page, 'SoloIslandScene'); // (a game started out there comes back there)
+    await page.waitForFunction(() => !!window.game.current.player && !window.game.switching);
+    await R(page, (I) => { I.openMode(I.menuItems().indexOf('room')); });
+    await sim(page, 0.4);
+    await press(page, 'KeyE');
+    await at(page, 'RoomScene');
+    assert.equal(await R(page, (r) => r.near?.id), 'island');
+  },
+
+  async 'menu: Esc opens and closes it; the games list walks there; sound, voice, and language'(page) {
+    await home(page);
+    await press(page, 'Escape');
+    assert.equal(await R(page, (r) => r.mode), 'menu');
+    assert(!(await R(page, (r, G) => !!G.pause)), 'only one menu');
+    await sim(page, 0.3);
+    await press(page, 'Escape');
+    assert.equal(await R(page, (r) => r.mode), 'walk');
+    await press(page, 'Escape'); await sim(page, 0.3);
+    await press(page, 'KeyS'); await press(page, 'KeyE');
+    assert.equal(await R(page, (r) => r.list.rows().length), 17);
+    await sim(page, 0.3);
+    await press(page, 'Escape'); await sim(page, 0.3);
+    assert.equal(await R(page, (r) => r.list?.i), 1, 'back to the menu');
+    const row = (re) => R(page, (r, G, re) => { r.list.i = r.list.rows().findIndex((x) => new RegExp(re).test(x.text)); r.renderList(); return r.list.i; }, re);
+    const muted = await R(page, (r, G) => G.audio.muted);
+    await row('Sound'); await press(page, 'KeyD');
+    assert.equal(await R(page, (r, G) => G.audio.muted), !muted);
+    await press(page, 'KeyD');
+    await row('Language'); await press(page, 'KeyD');
+    assert.match(await R(page, (r) => r.list.el.textContent), /Stua/);
+    await press(page, 'KeyD');
+    assert.match(await R(page, (r) => r.list.el.textContent), /The living room/);
+    await row('Help me play'); await press(page, 'KeyE');
+    assert(await R(page, (r, G) => !!G.assistMenu), 'Help me play is open');
+    await R(page, (r, G) => { const m = G.assistMenu; m.close ? m.close() : m.onClose(); });
+    await sim(page, 0.3);
+    await R(page, (r) => { if (r.list) r.closeList(); r.openToys(); r.list.i = r.toys.findIndex((x) => x.id === 'cars'); });
+    await sim(page, 0.3);
+    await R(page, (r) => { r.launch = (go) => { window.__went = go; }; });
+    await press(page, 'KeyE');
+    await sim(page, 9);
+    assert.deepEqual(await page.evaluate(() => window.__went), { guest: 'tenning' });
+  },
+
+  async 'television: choose one of nine; it comes home to the television'(page) {
+    await home(page);
+    await R(page, (r) => { r.pos.set(...r.toy('tv').stand); });
+    await sim(page, 0.3);
+    await press(page, 'KeyE');
+    assert.equal(await R(page, (r) => r.list.rows().length), 9);
+    await sim(page, 0.3);
+    await press(page, 'KeyS'); await press(page, 'KeyE');
+    await sim(page, 2.4);
+    await page.waitForFunction(() => window.game.current?.constructor?.name !== 'RoomScene' && !window.game.switching, null, { timeout: 60000 });
+    await page.evaluate(() => window.game.goHub());
+    await at(page, 'RoomScene');
+    assert.equal(await R(page, (r) => r.near?.id), 'tv');
+  },
+
+  async 'mirror and cat: the look is kept with the player, and the cat may be petted'(page) {
+    await home(page);
+    await R(page, (r) => r.openLook());
+    await sim(page, 0.3);
+    const before = await R(page, (r) => JSON.stringify([r.prof.look, r.prof.colorIndex]));
+    await press(page, 'KeyD'); await press(page, 'KeyS'); await press(page, 'KeyD'); await press(page, 'KeyS'); await press(page, 'KeyS'); await press(page, 'KeyA');
+    const now = await page.evaluate(async () => { const P = await import('/src/core/profiles.js'); const p = P.getProfile(window.game.solo.profile.id); return { look: p.look, color: p.colorIndex, player: window.game.roster.players[0].colorIndex }; });
+    assert(now.look && Number.isInteger(now.look.skin) && Number.isInteger(now.look.cut), 'saved');
+    assert.notEqual(JSON.stringify([now.look, now.color]), before);
+    assert.equal(now.color, 0); assert.equal(now.player, 0);
+    await sim(page, 0.3); await press(page, 'Escape');
+    assert.equal(await R(page, (r) => r.mode), 'walk');
+    await R(page, (r) => r.use(r.things.find((o) => o.name === 'room.cat')));
+    assert(await R(page, (r) => r.catPet > 0));
+    await sim(page, 1);
+    assert.equal(await R(page, (r) => r.mode), 'walk');
+  },
+
+  async 'won: a photo only for whole games won'(page) {
+    await home(page, { progress: { lighthouse: { flags: { beaten: true } }, breach: { done: true }, adventure: { done: true } }, guests: { foothold: ['campaign'], soulspire: ['first'], starlite: ['m1', 'm2'] } });
+    assert.deepEqual(await R(page, (r) => r.toys.filter((x) => x.won).map((x) => x.id)), ['lighthouse', 'robots', 'moonbase']);
+    assert.equal(await R(page, (r) => r.targets.length), 3);
+  },
+
+  async 'mouse: a click on a toy walks there and plays'(page) {
+    await home(page);
+    const xy = await R(page, (r) => { const v = r.camera.position.clone(); const o = r.toy('rocket'); v.set(o.at[0], 0.9, o.at[2]); r.camera.updateMatrixWorld(); v.project(r.camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; });
+    await page.mouse.click(...xy);
+    assert.equal(await R(page, (r) => r.auto?.o.id), 'rocket');
+    await R(page, (r) => { r.launch = (go) => { window.__went = go; }; });
+    await sim(page, 6);
+    assert.deepEqual(await page.evaluate(() => window.__went), { guest: 'starhop' });
+  },
+
+  async 'back from a guest game (#solo): straight home, as that player'(page) {
+    await home(page);
+    await R(page, (r, G) => { r.save.last = 'moonbase'; G.roster.save(); location.hash = '#solo'; });
+    await page.reload();
+    await at(page, 'RoomScene');
+    assert.deepEqual(await R(page, (r) => [r.prof.name, r.near?.id]), ['Tess', 'moonbase']);
+  },
+};
+
+const only = process.argv.slice(2).join(' ');
+const list = Object.entries(tests).filter(([n]) => n.includes(only));
+let failed = 0, next = 0;
+async function worker() { // three at a time: each opens its own browser
+  while (next < list.length) {
+    const [name, fn] = list[next++];
+    const page = await open();
+    try { await fn(page); assert.deepEqual(page.errors, [], 'console errors'); console.log('ok  ', name); } catch (e) { failed++; console.log('FAIL', name, '\n    ', String(e && e.stack || e).split('\n').slice(0, 12).join('\n     ')); }
+    await close(page);
+  }
+}
+await Promise.all([worker(), worker(), worker()]);
+console.log(`${list.length - failed}/${list.length} passed`);
+process.exit(failed ? 1 : 0);

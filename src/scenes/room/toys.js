@@ -5,7 +5,8 @@ import { Build, lit, glass, picture } from './build.js';
 //
 // make(): { g: the model, live(dt, k, t): moves a little by itself; k 0..1 is how far into the imagining we are }
 // at: [x, y, z] in the room; turn: which way it faces; stand: where the child sits, looking at the toy; r: how near
-// you must be; top: how high its name hangs; block: what you cannot walk through, [half width, half depth] (or none)
+// you must be; top: how high its name hangs; block: what you cannot walk through, [half width, half depth] (or none);
+// focus: [height, distance] for the camera when it goes in, where the usual is not good
 
 const grp = (...c) => { const g = new THREE.Group(); g.add(...c); return g; };
 const at = (o, x, y, z) => { o.position.set(x, y, z); return o; };
@@ -37,7 +38,7 @@ function ship() {
   for (const x of [-0.3, 0.02, 0.34]) b.cyl(0.045, 0.045, 0.05, 0x3a3450, x, 0.36, 0.26, { r: [Math.PI / 2, 0, 0] });
   const sail = new Build().add(new THREE.SphereGeometry(0.62, 16, 10, 0, Math.PI, 0.9, 1.35), 0xfff3d8, 0, 0, 0, { r: [0, Math.PI / 2, 0], s: [0.45, 0.62, 0.72] }).mesh();
   const boat = grp(b.mesh(), at(sail, 0.05, 1.13, 0));
-  return { g: boat, live(dt, k, t) { boat.rotation.z = Math.sin(t * 1.6) * 0.09 * k; boat.position.y = Math.abs(Math.sin(t * 0.8)) * 0.1 * k; sail.scale.x = 1 + Math.sin(t * 2.3) * 0.08 * k; } };
+  return { g: grp(boat), live(dt, k, t) { boat.rotation.z = Math.sin(t * 1.6) * 0.09 * k; boat.position.y = Math.abs(Math.sin(t * 0.8)) * 0.1 * k; sail.scale.x = 1 + Math.sin(t * 2.3) * 0.08 * k; } };
 }
 
 /** A snow globe with a dark spire in it: Soulspire. */
@@ -105,10 +106,11 @@ function fort() {
   // the blanket roof, sagging between the cushions, with a checked pattern
   const n = 18, m = 12, blanket = new THREE.PlaneGeometry(3.7, 2.35, n, m).toNonIndexed();
   const p = blanket.attributes.position, col = new Float32Array(p.count * 3), A = new THREE.Color(0xf4e3c4), B = new THREE.Color(0xe08a5c), C = new THREE.Color(0xc4573f);
-  for (let i = 0; i < p.count; i += 3) {
-    const cx = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3, cy = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3;
+  for (let i = 0; i < p.count; i += 6) { // (two triangles are one square of the pattern)
+    let cx = 0, cy = 0;
+    for (let j = 0; j < 6; j++) { cx += p.getX(i + j) / 6; cy += p.getY(i + j) / 6; }
     const c = (Math.floor((cx + 5) / 0.41) % 2) + (Math.floor((cy + 5) / 0.39) % 2) === 0 ? A : (Math.floor((cx + 5) / 0.41) % 2) && (Math.floor((cy + 5) / 0.39) % 2) ? C : B;
-    for (let j = 0; j < 3; j++) col.set([c.r, c.g, c.b], (i + j) * 3);
+    for (let j = 0; j < 6; j++) col.set([c.r, c.g, c.b], (i + j) * 3);
   }
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), z = -p.getY(i), e = Math.max(0, Math.abs(x) - 1.6), f = Math.max(0, z - 0.72), bk = Math.max(0, -z - 0.85);
@@ -120,11 +122,11 @@ function fort() {
   const roof = new THREE.Mesh(blanket, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }));
   roof.castShadow = roof.receiveShadow = true;
   b.box(2.4, 0.08, 1.7, 0x8a6fb0, 0, 0, 0, { round: 0.04 });
-  b.cyl(0.03, 0.03, 0.9, 0x9a6440, 0, 1.62, -0.1);
-  const flag = new Build().box(0.5, 0.3, 0.03, 0xe9b44c, 0.26, 0, 0, { round: 0.012 }).mesh(), light = lit(new THREE.SphereGeometry(0.12, 16, 12), 0xffc66a, 1.6, -0.35, 0.22, 0.1);
+  b.cyl(0.03, 0.03, 0.9, 0x9a6440, 0, 1.62, -0.1).cyl(0.11, 0.12, 0.05, 0x4a4560, -0.35, 0.12, 0.1).cyl(0.03, 0.11, 0.08, 0x4a4560, -0.35, 0.32, 0.1);
+  const flag = new Build().box(0.5, 0.3, 0.03, 0xe9b44c, 0.26, 0, 0, { round: 0.012 }).mesh(), light = lit(new THREE.CylinderGeometry(0.075, 0.09, 0.16, 12), 0xffb24a, 1.2, -0.35, 0.245, 0.1);
   const lamp = new THREE.PointLight(0xffb45a, 3, 4, 1.6);
   lamp.position.set(-0.3, 0.7, 0.2);
-  return { g: grp(b.mesh(), roof, at(flag, 0, 2.18, -0.1), light, lamp), live(dt, k, t) { flag.rotation.y = Math.sin(t * 1.7) * (0.1 + 0.3 * k); lamp.intensity = 3 + 7 * k + Math.sin(t * 7) * 0.2; light.material.emissiveIntensity = 1.6 + 2 * k; } };
+  return { g: grp(b.mesh(), roof, at(flag, 0, 2.18, -0.1), light, lamp), live(dt, k, t) { flag.rotation.y = Math.sin(t * 1.7) * (0.1 + 0.3 * k); lamp.intensity = 3 + 7 * k + Math.sin(t * 7) * 0.2; light.material.emissiveIntensity = 1.2 + 2 * k; } };
 }
 
 /** A castle of blocks and two knights: Knights & Builders. */
@@ -188,11 +190,11 @@ function island() {
 /** A rocket ready for take-off: Starhop. */
 function rocket() {
   const b = new Build();
-  b.turn([[0.0, 0.0], [0.2, 0.0], [0.29, 0.25], [0.31, 0.55], [0.24, 0.95], [0.1, 1.22], [0, 1.3]], 0xf4f1ea, 0, 0.26, 0).turn([[0.245, 0], [0.105, 0.27], [0, 0.36]], 0xe8524f, 0, 1.2, 0);
-  b.tor(0.3, 0.03, 0xe8524f, 0, 0.62, 0, { r: [Math.PI / 2, 0, 0] }).tor(0.13, 0.032, 0xd9a441, 0, 0.98, 0.235, { r: [-0.16, 0, 0] });
+  b.turn([[0.0, 0.0], [0.2, 0.0], [0.29, 0.25], [0.31, 0.55], [0.245, 0.93], [0, 0.93]], 0xf4f1ea, 0, 0.26, 0).turn([[0.25, 0], [0.19, 0.16], [0.09, 0.31], [0, 0.38]], 0xe8524f, 0, 1.17, 0);
+  b.tor(0.3, 0.03, 0xe8524f, 0, 0.62, 0, { r: [Math.PI / 2, 0, 0] }).tor(0.13, 0.032, 0xd9a441, 0, 0.9, 0.275, { r: [-0.18, 0, 0] });
   for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.52; b.box(0.36, 0.42, 0.06, 0xe8524f, Math.cos(a) * 0.33, 0.06, Math.sin(a) * 0.33, { r: [0, -a, 0.35], round: 0.03 }); }
   b.cyl(0.13, 0.19, 0.12, 0x5b5670, 0, 0.16, 0);
-  const win = lit(new THREE.SphereGeometry(0.115, 18, 12), 0x8fd8ff, 0.6, 0, 0.98, 0.2), flame = lit(new THREE.ConeGeometry(0.14, 0.5, 14).rotateX(Math.PI), 0xffa23a, 2.6, 0, -0.08, 0);
+  const win = lit(new THREE.SphereGeometry(0.115, 18, 12), 0x8fd8ff, 0.6, 0, 0.9, 0.255), flame = lit(new THREE.ConeGeometry(0.14, 0.5, 14).rotateX(Math.PI), 0xffa23a, 2.6, 0, -0.08, 0);
   win.scale.z = 0.5;
   const g = grp(b.mesh(), win, flame), out = grp(g);
   return { g: out, live(dt, k, t) { g.position.y = Math.max(0, k - 0.35) ** 2 * 1.6; flame.visible = k > 0.25; flame.scale.set(1, 0.7 + Math.sin(t * 30) * 0.2 + k * 0.5, 1); g.rotation.z = Math.sin(t * 22) * 0.012 * k; win.material.emissiveIntensity = 0.6 + k; } };
@@ -224,7 +226,7 @@ function ships() {
 function track() {
   const b = new Build(), rx = 1.05, rz = 0.62, n = 40, P = (a, k = 1) => [Math.cos(a) * rx * k, Math.sin(a) * rz * k];
   for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2, [x, z] = P(a), dir = Math.atan2(-Math.cos(a) * rz, -Math.sin(a) * rx), len = Math.hypot(Math.sin(a) * rx, Math.cos(a) * rz) * (Math.PI * 2 / n) * 1.25;
+    const a = (i / n) * Math.PI * 2, [x, z] = P(a), dir = Math.atan2(Math.cos(a) * rz, -Math.sin(a) * rx), len = Math.hypot(Math.sin(a) * rx, Math.cos(a) * rz) * (Math.PI * 2 / n) * 1.25;
     b.box(len, 0.05, 0.3, 0x3f3c55, x, 0, z, { r: [0, -dir, 0], round: 0 });
     for (const k of [0.87, 1.13]) { const [ex, ez] = [x + Math.cos(a) * 0.16 * Math.sign(k - 1), z + Math.sin(a) * 0.16 * Math.sign(k - 1)]; b.box(len * 0.98, 0.1, 0.035, i % 2 ? 0xe8524f : 0xf4f1ea, ex, 0, ez, { r: [0, -dir, 0], round: 0 }); }
   }
@@ -251,7 +253,7 @@ function aquarium() {
   b.box(W - 0.1, 0.14, D - 0.1, 0xf0dca4, 0, 0.9, 0).ico(0.24, 0x8f8aa3, -0.7, 1.08, -0.1).ico(0.17, 0xa39eb6, -0.44, 1.04, 0.1).tor(0.2, 0.08, 0xb87a48, 0.55, 1.05, -0.08, { arc: Math.PI, seg: 14 });
   for (const [x, z, c] of [[0.95, 0, 0xf58ab8], [1.1, -0.15, 0xffb35a]]) for (let i = 0; i < 4; i++) b.cyl(0.03, 0.045, 0.22, c, x + Math.cos(i * 1.6) * 0.07, 1.0, z + Math.sin(i * 1.6) * 0.07, { r: [Math.sin(i * 1.6) * 0.5, 0, -Math.cos(i * 1.6) * 0.5], seg: 8 });
   const weeds = [-1.1, -0.95, 0.2, 0.32].map((x, i) => at(new Build().cyl(0.0, 0.045, 0.55 + (i % 2) * 0.2, i % 2 ? 0x4fa36a : 0x6fc07a, 0, 0, 0, { seg: 6 }).mesh(), x, 1.0, (i % 2) * 0.2 - 0.15));
-  const water = new THREE.Mesh(new THREE.BoxGeometry(W - 0.06, H - 0.12, D - 0.06), new THREE.MeshStandardMaterial({ color: 0x5cc4ea, emissive: 0x2f9fd0, emissiveIntensity: 0.55, transparent: true, opacity: 0.34, depthWrite: false }));
+  const water = new THREE.Mesh(new THREE.BoxGeometry(W - 0.06, H - 0.12, D - 0.06), new THREE.MeshStandardMaterial({ color: 0x3fa6d4, emissive: 0x1f86bd, emissiveIntensity: 0.4, transparent: true, opacity: 0.34, depthWrite: false }));
   water.position.set(0, 0.92 + H / 2, 0); water.renderOrder = 1;
   const back = lit(new THREE.PlaneGeometry(W - 0.08, H - 0.1), 0x3f9fcf, 0.5, 0, 0.92 + H / 2, -D / 2 + 0.05);
   const F = [[0xff8c42, 0.45, 0.9, 0.1], [0xffd23f, 0.32, 0.55, 0.2], [0xf58ab8, 0.38, 0.3, -0.1], [0xff8c42, 0.28, 0.72, -0.2], [0x7d8cf0, 0.5, 0.45, 0.0]].map(([c, v, y, z], i) => {
@@ -263,7 +265,7 @@ function aquarium() {
   return { g: grp(b.mesh(), back, ...weeds, ...F.map((f) => f.m), water, lamp), live(dt, k, t) {
     for (const f of F) { f.x += f.d * f.v * dt * (0.7 + k); if (Math.abs(f.x) > 1.12) { f.x = Math.sign(f.x) * 1.12; f.d *= -1; } f.m.position.set(f.x, f.y + Math.sin(t * 0.9 + f.v * 20) * 0.05, f.z); const want = f.d > 0 ? 0 : Math.PI; f.m.rotation.y += (want - f.m.rotation.y) * Math.min(1, dt * 5); }
     weeds.forEach((w, i) => { w.rotation.z = Math.sin(t * 1.1 + i) * 0.13; });
-    lamp.intensity = 6 + Math.sin(t * 1.7) * 0.5 + 10 * k; water.material.emissiveIntensity = 0.55 + 0.5 * k;
+    lamp.intensity = 6 + Math.sin(t * 1.7) * 0.5 + 2 * k; water.material.emissiveIntensity = 0.4 + 0.3 * k;
   } };
 }
 
@@ -303,13 +305,13 @@ function pads() {
 
 // name: the text key of the game's name; line: what the child thinks ('room.say.<id>'); won: its events at home
 export const TOYS = [
-  { id: 'fort', make: fort, name: 'game.keepsolo', at: [-7.9, 0, -3.5], turn: 0.32, stand: [-7.0, -1.75], r: 1.7, top: 2.7, block: [1.75, 1.2], go: { game: 'keepsolo' } },
+  { id: 'fort', make: fort, name: 'room.fort', at: [-7.9, 0, -3.5], turn: 0.32, stand: [-7.0, -1.75], r: 1.7, top: 2.7, block: [1.75, 1.2], go: { game: 'keepsolo' } },
   { id: 'lighthouse', make: lighthouse, name: 'game.lighthouse', at: [-4.0, 0.72, -4.75], stand: [-4.0, -3.35], r: 1.35, top: 1.95, go: { game: 'lighthouse' } },
   { id: 'ship', make: ship, name: 'game.adventure', at: [-1.3, 0.72, -4.75], stand: [-1.3, -3.35], r: 1.35, top: 1.95, go: { game: 'adventure' } },
   { id: 'snowglobe', make: snowglobe, name: 'game.soulspire', at: [1.2, 1.0, -4.9], stand: [1.2, -3.6], r: 0.85, top: 1.35, go: { guest: 'soulspire' } },
   { id: 'globe', make: globe, name: 'game.beanopocene', at: [2.75, 1.0, -4.9], stand: [2.75, -3.6], r: 0.85, top: 1.35, go: { guest: 'beanopocene' } },
   { id: 'crystals', make: crystals, name: 'game.cave', at: [4.3, 1.0, -4.9], stand: [4.3, -3.6], r: 0.85, top: 1.2, go: { game: 'cave' } },
-  { id: 'aquarium', make: aquarium, name: 'room.dive', at: [8.1, 0, -4.35], turn: -0.18, stand: [7.8, -2.75], r: 1.5, top: 2.45, block: [1.5, 0.65], go: { dive: true } },
+  { id: 'aquarium', make: aquarium, name: 'room.dive', at: [8.1, 0, -4.35], turn: -0.18, stand: [7.8, -2.75], r: 1.5, top: 2.45, focus: [1.35, 4.4], block: [1.5, 0.65], go: { dive: true } },
   { id: 'tv', make: television, name: 'room.arcade', at: [8.75, 0, 0.1], turn: -1.05, stand: [7.0, 1.0], r: 1.4, top: 2.45, block: [0.75, 1.05], go: { arcade: true } },
   { id: 'castle', make: castle, name: 'game.castle', at: [-4.5, 0.03, -0.35], turn: 0.1, stand: [-4.4, 0.95], r: 1.05, top: 1.35, block: [1.15, 0.5], go: { game: 'castle', opts: { mode: 'campaign' } } },
   { id: 'robots', make: robots, name: 'game.breach', at: [-3.6, 0.03, 3.2], turn: 0, stand: [-3.5, 4.75], r: 1.25, top: 1.1, block: [1.1, 0.85], go: { game: 'breach' } },
@@ -318,6 +320,6 @@ export const TOYS = [
   { id: 'ships', make: ships, name: 'game.starlite', at: [5.4, 0.03, -0.1], turn: 0, stand: [5.3, 1.05], r: 1.0, top: 1.45, block: [0.5, 0.5], go: { guest: 'starlite' } },
   { id: 'moonbase', make: moonbase, name: 'game.foothold', at: [5.0, 0.03, 2.7], turn: 0, stand: [5.0, 4.1], r: 1.15, top: 1.0, block: [0.98, 0.95], go: { guest: 'foothold' } },
   { id: 'track', make: track, name: 'game.tachyon', at: [1.9, 0.03, 3.4], turn: 0, stand: [1.9, 4.7], r: 1.15, top: 0.95, block: [1.2, 0.78], go: { guest: 'tachyon' } },
-  { id: 'cars', make: woodcars, name: 'game.tenning', at: [8.0, 0.03, 3.6], turn: -0.25, stand: [7.8, 4.75], r: 1.1, top: 0.9, block: [0.78, 0.55], go: { guest: 'tenning' } },
+  { id: 'cars', make: woodcars, name: 'game.tenning', at: [8.0, 0.03, 3.6], turn: -0.25, stand: [6.6, 3.85], r: 0.9, top: 0.9, block: [0.78, 0.55], go: { guest: 'tenning' } },
   { id: 'pads', make: pads, name: 'room.together', at: [-8.75, 0.86, 0.5], turn: Math.PI / 2, stand: [-7.45, 0.5], r: 1.0, top: 0.8, go: { together: true } },
 ];

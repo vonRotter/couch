@@ -419,6 +419,7 @@ class Game {
    * with the shared saves. Players who keep a profile (prof) stay that profile there.
    */
   leaveSolo(mode = 'island', prof = null) {
+    this.homePlace = this.solo?.place; // (goHome: back to where they set out from)
     this.solo = null;
     this.roster.useSave();
     for (const p of this.roster.players) {
@@ -432,11 +433,14 @@ class Game {
     else this.transition(() => new HubScene(this, { fromGame: mode === 'ferry' ? 'ferry' : null }));
   }
 
-  /** The shared island's ferry home: player 1's own island, or the player picker if player 1 is a guest. */
+  /**
+   * The shared island's ferry home: player 1's living room (or own island, if they left from there), or the
+   * player picker if player 1 is a guest.
+   */
   goHome() {
     const first = this.roster.first();
     const prof = first?.profileId ? getProfile(first.profileId) : null;
-    if (prof) this.enterSolo(prof, first.deviceId, { fromGame: 'ferry' });
+    if (prof) this.enterSolo(prof, first.deviceId, { fromGame: 'ferry', place: this.homePlace === 'island' ? 'island' : 'room' });
     else this.openStart();
   }
 

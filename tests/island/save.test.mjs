@@ -37,7 +37,7 @@ await test('the save round trip: play a bit, the island saves itself, reload the
   await page.evaluate(([id, ms]) => {
     window.__islandTimeOffset = ms - Date.now();
     window.game.audio.ensure();
-    import('/src/core/profiles.js').then((P) => window.game.enterSolo(P.getProfile(id), 'kb0'));
+    import('/src/core/profiles.js').then((P) => window.game.enterSolo(P.getProfile(id), 'kb0', { place: 'island' }));
   }, [id, D0 + 60e3]);
   await page.waitForFunction(() => window.game.current?.constructor?.name === 'SoloIslandScene' && !window.game.switching && window.game.current.player, null, { timeout: 30000 });
   await sim(page, 1.5);
@@ -73,7 +73,7 @@ await test('a save with no island at all (a profile that only played games) gets
     const P = await import('/src/core/profiles.js');
     const prof = P.createProfile({ name: 'Gamer', colorIndex: 2 });
     localStorage.setItem(P.soloSaveKey(prof.id), JSON.stringify({ stars: 3, progress: { duckhunt: { best: 12 } } }));
-    window.game.enterSolo(prof, 'kb0');
+    window.game.enterSolo(prof, 'kb0', { place: 'island' });
   });
   await page.waitForFunction(() => window.game.current?.constructor?.name === 'SoloIslandScene' && !window.game.switching && window.game.current.player && window.game.current.save?.coins === 30, null, { timeout: 30000 });
   await sim(page, 1.5);

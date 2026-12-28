@@ -64,7 +64,7 @@ export async function startIsland(page, { time, name = 'Tess', intro = true, sav
     localStorage.setItem(key, JSON.stringify({ stars: 0, progress }));
     window.__testProfile = prof;
     window.game.audio.ensure();
-    window.game.enterSolo(prof, 'kb0');
+    window.game.enterSolo(prof, 'kb0', { place: 'island' });
   }, { name, intro, save: save ? String(save) : null, raw });
   await page.waitForFunction(() => window.game.current?.constructor?.name === 'SoloIslandScene' && !window.game.switching && window.game.current.player, null, { timeout: 30000 });
   if (settle) await sim(page, settle);

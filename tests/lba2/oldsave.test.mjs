@@ -60,7 +60,7 @@ await test('what this round saves survives a page reload', async () => {
   await page.reload();
   await page.waitForFunction(() => !!window.game && !!window.game.current, null, { timeout: 30000 });
   await setTime(page, D0 + 29 * DAY);
-  await page.evaluate(async (id) => { const P = await import('/src/core/profiles.js'); const prof = P.getProfile(id); window.game.audio.ensure(); window.game.enterSolo(prof || { id, name: 'Half', colorIndex: 1 }, 'kb0'); }, id);
+  await page.evaluate(async (id) => { const P = await import('/src/core/profiles.js'); const prof = P.getProfile(id); window.game.audio.ensure(); window.game.enterSolo(prof || { id, name: 'Half', colorIndex: 1 }, 'kb0', { place: 'island' }); }, id);
   await page.waitForFunction(() => window.game.current?.constructor?.name === 'SoloIslandScene' && !window.game.switching && window.game.current.player, null, { timeout: 30000 });
   await sim(page, 2);
   const r = await island(page, (I, S) => ({ mode: I.odd.modes.mode, words: S.odd.folk.words, badge: I.odd.modes.badge()?.word }));
