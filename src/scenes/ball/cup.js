@@ -3,11 +3,15 @@ import { COLORS, toon, sharedGeo } from '../../core/palette.js';
 import { addStrings, t } from '../../core/i18n.js';
 import { makeStar } from '../../core/world.js';
 import { markA11y } from '../../core/outline.js';
+import { shakeScale } from '../../core/assist.js';
+import { TEAM_CSS, TEAM_SYMBOLS } from '../../core/teams.js';
 
 // What Mega Ball and Ice Hockey share. When nobody plays on one of the teams, that team is grumbles, and the game is
 // a cup of three matches against better and better sides (the Sleepyheads, the Speedsters, the Thunder Grumbles). Both
 // sides have a keeper and players who run, shoot and defend. On the pitch: stars that make your next shot a super
 // shot, and a surprise every half minute (bouncy mushrooms, moon jumps, wind, or a rain of stars).
+//
+// The camera, the clock, and the score are here too (followBall, matchClock).
 //
 // The scene has: field { kind, hx, hz, goalX, goalW, r, pr }, get theBall(), ents, score, resetPlay().
 
@@ -30,6 +34,7 @@ export const SKILLS = { ball: [0, 0.34, 0.62], hockey: [0.15, 0.5, 0.85] };
 const MATE_SKILL = 0.6;
 const EVENTS = { ball: ['mushrooms', 'moon', 'wind', 'stars'], hockey: ['mushrooms', 'wind', 'stars'] };
 const EVENT_EVERY = 28, EVENT_TIME = 14, STAR_EVERY = 13;
+const OVERTIME = 60;
 const clamp = THREE.MathUtils.clamp;
 
 function makeBumper() {
@@ -50,6 +55,46 @@ function makeBumper() {
 }
 
 export const Cup = {
+  /** The camera drifts a little toward the ball, and shakes after a goal. */
+  followBall(ball, dt) {
+    const target = this.camBase.clone();
+    target.x += ball.x * 0.12;
+    this.camera.position.lerp(target, Math.min(1, dt * 2));
+    if (this.shake > 0) {
+      this.shake -= dt;
+      this.camera.position.x += (Math.random() - 0.5) * this.shake * shakeScale();
+      this.camera.position.y += (Math.random() - 0.5) * this.shake * shakeScale();
+    }
+    this.camera.lookAt(this.camera.position.x - this.camBase.x, 0, 1);
+  },
+
+  /** The match clock (overtime when it is a draw), the score at the top, and everyone's goals. */
+  matchClock(dt) {
+    if (this.state === 'play' && this.frozen <= 0) {
+      this.timeLeft -= dt;
+      if (this.timeLeft <= 0) {
+        if (!this.overtime && this.score[0] === this.score[1]) {
+          this.overtime = true;
+          this.timeLeft = OVERTIME;
+          this.game.ui.banner(t('ball.overtime'), '', 1800);
+        } else {
+          this.timeLeft = 0;
+          this.end();
+          return;
+        }
+      }
+    }
+    if (this.state !== 'intro' && this.state !== 'results') {
+      const secs = Math.max(0, Math.ceil(this.timeLeft));
+      const clock = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+      this.game.ui.setTop(`${this.cupPill()}<div class="pill ball-score"><span style="color:${TEAM_CSS[0]}">${TEAM_SYMBOLS[0]} ${this.teamName(0)}</span><span class="big-num">${this.score[0]} - ${this.score[1]}</span><span style="color:${TEAM_CSS[1]}">${TEAM_SYMBOLS[1]} ${this.teamName(1)}</span></div><div class="pill"><b>${clock}</b>${this.overtime ? ' +' : ''}</div>`);
+    }
+    this.game.ui.bar(this.players, (p) => {
+      const e = this.ents.find((x) => x.p === p);
+      return e ? `<span style="color:${TEAM_CSS[e.team]}">${TEAM_SYMBOLS[e.team]}</span> ${e.goals}` : '';
+    });
+  },
+
   // ---------- teams ----------
 
   /** After the teams are picked: fill them with keepers and players. make(team, role, slot, skill) builds a grumble. */

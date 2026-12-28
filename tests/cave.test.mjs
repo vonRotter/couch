@@ -16,7 +16,7 @@ await until(() => window.game.current.state === 'play');
 
 await test('the way up: 60 shafts and every pair of pieces can be climbed without touching a danger', async () => {
   const r = await page.evaluate(async () => {
-    const M = await import('/src/scenes/cavemore.js');
+    const M = await import('/src/scenes/cave/gen.js');
     const bad = [];
     for (let s = 0; s < 60; s++) if (!M.escapeLevel(s * 13 + 1)) bad.push(`seed ${s}`);
     for (let i = 0; i < M.CLIMBS.length; i++) for (let j = 0; j < M.CLIMBS.length; j++) if (i !== j && !M.escapeLevel(1, 2, [i, j])) bad.push(`${i} over ${j}`);
@@ -27,7 +27,7 @@ await test('the way up: 60 shafts and every pair of pieces can be climbed withou
 
 await test('every cave has a key and a locked chest, reachable, apart, and never by the entrance', async () => {
   const r = await page.evaluate(async () => {
-    const C = await import('/src/scenes/cave.js');
+    const C = await import('/src/scenes/cave/gen.js');
     const out = [];
     for (let d = 0; d < 3; d++) for (let s = 0; s < 10; s++) {
       const lv = C.generateCave(s * 17 + 5, d, 1);

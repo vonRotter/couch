@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { struggle, overcame, markSkipped, invulnBlink, shakeScale } from '../core/assist.js';
-import { MiniGame } from '../core/minigame.js';
+import { HeroScene, BUBBLE_TIME, MAX_HITS, HIT_RESET, CHARGE_FULL, DRAW_FULL, BEAN_SCALE, PHYS, PHYS_SLOW, CLASSES, GLYPH } from './castle/heroes.js';
 import { Character } from '../core/character.js';
 import { COLORS, toon, basic, sharedGeo, symHtml, symbolOf } from '../core/palette.js';
 import { addLights, skyTexture, makeCloud, makeTree, makeBush, makeStar, seeded } from '../core/world.js';
@@ -26,27 +26,17 @@ import './castle.js'; // Versus strings (castle.cls.*, castle.piece.*, ...) shar
 // on a map of any width with a camera that follows the group.
 
 const BW = 0.78, BH = 1.35;
-const BEAN_SCALE = 1.15;
-const MAX_HITS = 3;
-const HIT_RESET = 5;
-const BUBBLE_TIME = 3;
-const CHARGE_FULL = 0.75;
-const DRAW_FULL = 0.7;
 const WOOD_START = 30, WOOD_MAX = 40;
 const ARROWS_START = 10, ARROWS_MAX = 14;
 const VIEW_W = 40;
 const STRAY_TIME = 2.5;
 const BONUS_TIME = 30;
-const PHYS = { speed: 6.2, accel: 60, airAccel: 40, jump: 14.5, jump2: 0, doubleJump: false, gravity: 38, fallMul: 1.6, coyote: 0.1, buffer: 0.14, maxFall: -20 };
-const PHYS_SLOW = { ...PHYS, speed: 3.4 };
 const PIECES = [
   { key: 'block', tile: WOOD, cost: 1 },
   { key: 'ladder', tile: LADDER, cost: 1 },
   { key: 'door', tile: DOOR, cost: 2 },
   { key: 'pad', tile: PAD, cost: 2 },
 ];
-const CLASSES = ['builder', 'knight', 'archer'];
-const GLYPH = { builder: '⚒', knight: '⚔', archer: '➶', hero: '⚔⚒' };
 const NO_INPUT = { x: 0, y: 0, a: false, b: false, c: false, aPressed: false, bPressed: false, cPressed: false, stepX: 0, stepY: 0 };
 const clamp = THREE.MathUtils.clamp;
 const clock = (s) => {
@@ -136,7 +126,7 @@ class ClassPicker {
   }
 }
 
-export class CastleCampaignScene extends MiniGame {
+export class CastleCampaignScene extends HeroScene {
   constructor(game, opts = {}) {
     super(game, { ...opts, key: opts.key || 'castle' });
     this.tapHoldButtons = ['b', 'c']; // hold to toggle ("Help me play", input.js): tapped and held (sword and big slash, draw the bow, build and dig, shield): a double tap holds
@@ -732,97 +722,11 @@ export class CastleCampaignScene extends MiniGame {
     }
   }
 
-  updateKnight(e, inp, bHeld, bPress, dt) {
-    if (bPress && inp.y > 0.5 && this.horn >= 1) { this.blowHorn(e); return; }
-    e.shield = !!inp.c && e.swingT <= 0;
-    if (e.shield) { e.charging = false; e.charge = 0; return; }
-    if (bPress) { e.charging = true; e.charge = 0; }
-    if (e.charging && bHeld) {
-      const was = e.charge;
-      e.charge += dt;
-      if (was < CHARGE_FULL && e.charge >= CHARGE_FULL) {
-        this.game.audio.play('star');
-        this.puffs.burst(new THREE.Vector3(e.body.x, e.body.y + 1.6, 0.6), COLORS.gold, { count: 6, size: 0.3, life: 0.4 });
-      }
-    }
-    if (e.charging && !bHeld) {
-      e.charging = false;
-      this.swing(e, e.charge >= CHARGE_FULL);
-      e.charge = 0;
-    }
-  }
-
-  /**
-   * Playing alone: the Knight-Builder fights and builds without a trip to a tent. [B]: the sword (hold for a big
-   * slash, smashes grumble doors); [C]: build where you aim (hold to keep building, or on a block to dig; it
-   * bonks a grumble right in front); stick down + [B]: the next piece. A tent still turns you into the archer.
-   */
-  updateKnightBuilder(e, inp, dt) {
-    const down = inp.y < -0.5;
-    const sword = { ...inp, c: false, cPressed: false };
-    if (down && !e.charging) { sword.b = false; sword.bPressed = false; }
-    this.updateKnight(e, sword, !!sword.b, !!sword.bPressed, dt);
-    this.updateBuilder(e, { ...inp, cPressed: down && !!inp.bPressed && !e.charging }, !!inp.c, !!inp.cPressed, dt);
-  }
-
   // ---------- archers ----------
 
-  makeArrow(color, rope = false) {
-    const g = new THREE.Group();
-    const shaft = mesh(sharedGeo('kbShaft', () => new THREE.CylinderGeometry(0.035, 0.035, 0.85, 6)), toon(rope ? 0xf7e1a6 : COLORS.icing));
-    shaft.rotation.z = Math.PI / 2;
-    const cup = mesh(sharedGeo('kbCup', () => new THREE.SphereGeometry(0.12, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2)), toon(rope ? 0xff8c42 : color), 0.45, 0, 0);
-    cup.rotation.z = -Math.PI / 2;
-    const fl = mesh(sharedGeo('kbFletch', () => new THREE.ConeGeometry(0.12, 0.24, 3)), toon(color), -0.4, 0, 0);
-    fl.rotation.z = Math.PI / 2;
-    g.add(shaft, cup, fl);
-    this.scene.add(g);
-    return g;
-  }
-
-  aimOf(e, inp) {
-    const m = Math.hypot(inp.x, inp.y);
-    if (m < 0.3) return { x: e.facing, y: 0 };
-    return { x: inp.x / m, y: inp.y / m };
-  }
-
-  shoot(e, power) {
-    if (e.arrows <= 0) {
-      this.floater(t('castle.noArrows'), new THREE.Vector3(e.body.x, e.body.y + 2, 0.5), e.css, 0.9);
-      this.game.audio.play('bump');
-      return;
-    }
-    e.arrows--;
-    const speed = 13 + 13 * clamp(power / DRAW_FULL, 0, 1);
-    const sx = e.body.x + e.aimX * 0.5, sy = e.body.y + 0.8 + e.aimY * 0.5;
-    this.arrows.push({ owner: e, team: 0, mesh: this.makeArrow(e.p.color), state: 'fly', rope: false, t: 0, x: sx, y: sy, vx: e.aimX * speed, vy: e.aimY * speed + 1 });
-    e.ch.squash(0.85);
-    this.game.audio.play('dash');
-  }
-
-  shootRope(e) {
-    e.ropeCd = 1.2;
-    const sx = e.body.x + e.aimX * 0.5, sy = e.body.y + 0.8 + e.aimY * 0.5;
-    let ax = e.aimX, ay = e.aimY;
-    if (Math.abs(ay) < 0.3) { ax = e.facing * 0.5; ay = 0.87; }
-    const a = { owner: e, team: 0, mesh: this.makeArrow(e.p.color, true), state: 'fly', rope: true, t: 0, x: sx, y: sy, vx: ax * 24, vy: ay * 24 };
-    this.arrows.push(a);
-    e.ropeArrow = a;
-    this.game.audio.play('whoosh');
-  }
-
-  updateArcher(e, inp, bHeld, bPress, dt) {
-    const aim = this.aimOf(e, inp);
-    e.aimX = aim.x; e.aimY = aim.y;
-    if (Math.abs(aim.x) > 0.2) e.facing = Math.sign(aim.x);
-    if (inp.cPressed && e.ropeCd <= 0 && !e.zip) this.shootRope(e);
-    if (bPress) { e.drawing = true; e.draw = 0; }
-    if (e.drawing && bHeld) e.draw = Math.min(DRAW_FULL, e.draw + dt);
-    if (e.drawing && !bHeld) {
-      e.drawing = false;
-      this.shoot(e, e.draw);
-      e.draw = 0;
-    }
+  updateKnight(e, inp, bHeld, bPress, dt) {
+    if (bPress && inp.y > 0.5 && this.horn >= 1) this.blowHorn(e);
+    else super.updateKnight(e, inp, bHeld, bPress, dt);
   }
 
   updateArrows(dt) {
@@ -915,27 +819,6 @@ export class CastleCampaignScene extends MiniGame {
         }
       }
     }
-  }
-
-  startZip(e, a) {
-    e.zip = { arrow: a, x: a.x, y: a.y, t: 0 };
-    e.climbing = false;
-  }
-
-  updateZip(e, inp, dt) {
-    const z = e.zip, b = e.body;
-    z.t += dt;
-    const dx = z.x - b.x, dy = z.y - (b.y + 0.9);
-    const d = Math.hypot(dx, dy);
-    if (d < 0.9 || z.t > 1.6 || z.arrow.state !== 'stuck' || inp.aPressed) {
-      b.vy = inp.aPressed ? PHYS.jump : Math.max(b.vy, dy > -0.5 ? 9 : 2);
-      b.vx *= 0.5;
-      e.zip = null;
-      z.arrow.state = 'gone';
-      return;
-    }
-    b.vx = (dx / d) * 15;
-    b.vy = (dy / d) * 15;
   }
 
   // ---------- hits and bubbles ----------
@@ -1338,24 +1221,6 @@ export class CastleCampaignScene extends MiniGame {
   }
 
   // ---------- HUD ----------
-
-  floater(text, pos, css, life) {
-    const el = this.game.ui.label('label player-tag');
-    el.textContent = text;
-    el.style.color = css;
-    this.floaters.push({ el, pos, life, max: life });
-  }
-
-  updateFloaters(dt) {
-    for (const f of this.floaters) {
-      f.life -= dt;
-      f.pos.y += dt * 1.2;
-      this.game.ui.place(f.el, f.pos, this.camera);
-      f.el.style.opacity = String(clamp((f.life / f.max) * 2, 0, 1));
-      if (f.life <= 0) f.el.remove();
-    }
-    this.floaters = this.floaters.filter((f) => f.life > 0);
-  }
 
   countText(e) {
     if (e.cls === 'builder' || e.cls === 'hero') return `${GLYPH[e.cls]} ${e.wood}`;

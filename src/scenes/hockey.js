@@ -6,9 +6,8 @@ import { makeGrumble } from '../core/critters.js';
 import { COLORS, PLAYER_COLORS, toon, sharedGeo } from '../core/palette.js';
 import { addLights, skyTexture, makeTree, makeCloud, seeded } from '../core/world.js';
 import { t } from '../core/i18n.js';
-import { TeamPicker, TEAM_COLORS, TEAM_CSS, helpersNeeded, TEAM_SYMBOLS } from '../core/teams.js';
+import { TeamPicker, TEAM_COLORS, TEAM_CSS, helpersNeeded } from '../core/teams.js';
 import { voteLength } from '../core/vote.js';
-import { shakeScale } from '../core/assist.js';
 import { Cup } from './ball/cup.js';
 
 // Ice Hockey: slidey skating, a puck that sticks to your stick, two teams.
@@ -23,7 +22,6 @@ const MAX_SPEED = 8.5;
 const ACCEL = 22;
 const DASH = 15;
 const MATCH_TIME = 150;
-const OVERTIME = 60;
 
 const clamp = THREE.MathUtils.clamp;
 
@@ -744,42 +742,12 @@ export class HockeyScene extends MiniGame {
     this.updatePuck(dt);
     for (const f of this.fans) f.position.y = 1.3 + Math.abs(Math.sin(this.time * (this.frozen > 0 ? 12 : 3) + f.userData.phase)) * (this.frozen > 0 ? 0.6 : 0.15);
 
-    const target = this.camBase.clone();
-    target.x += this.puck.x * 0.12;
-    this.camera.position.lerp(target, Math.min(1, dt * 2));
-    if (this.shake > 0) {
-      this.shake -= dt;
-      this.camera.position.x += (Math.random() - 0.5) * this.shake * shakeScale();
-      this.camera.position.y += (Math.random() - 0.5) * this.shake * shakeScale();
-    }
-    this.camera.lookAt(this.camera.position.x - this.camBase.x, 0, 1);
+    this.followBall(this.puck, dt);
 
     if (this.updateResults(dt)) return;
     this.updateExtras(dt);
     if (this.frozen > 0) this.frozen -= dt;
-    if (this.state === 'play' && this.frozen <= 0) {
-      this.timeLeft -= dt;
-      if (this.timeLeft <= 0) {
-        if (!this.overtime && this.score[0] === this.score[1]) {
-          this.overtime = true;
-          this.timeLeft = OVERTIME;
-          this.game.ui.banner(t('ball.overtime'), '', 1800);
-        } else {
-          this.timeLeft = 0;
-          this.end();
-          return;
-        }
-      }
-    }
-    if (this.state !== 'intro' && this.state !== 'results') {
-      const secs = Math.max(0, Math.ceil(this.timeLeft));
-      const clock = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
-      this.game.ui.setTop(`${this.cupPill()}<div class="pill ball-score"><span style="color:${TEAM_CSS[0]}">${TEAM_SYMBOLS[0]} ${this.teamName(0)}</span><span class="big-num">${this.score[0]} - ${this.score[1]}</span><span style="color:${TEAM_CSS[1]}">${TEAM_SYMBOLS[1]} ${this.teamName(1)}</span></div><div class="pill"><b>${clock}</b>${this.overtime ? ' +' : ''}</div>`);
-    }
-    this.game.ui.bar(this.players, (p) => {
-      const e = this.ents.find((x) => x.p === p);
-      return e ? `<span style="color:${TEAM_CSS[e.team]}">${TEAM_SYMBOLS[e.team]}</span> ${e.goals}` : '';
-    });
+    this.matchClock(dt);
   }
 }
 

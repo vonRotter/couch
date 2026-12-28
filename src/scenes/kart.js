@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { MiniGame } from '../core/minigame.js';
+import { splitCells } from '../core/splitscreen.js';
 import { t } from '../core/i18n.js';
 import { Character } from '../core/character.js';
 import { COLORS, PLAYER_COLORS, toon, sharedGeo } from '../core/palette.js';
@@ -537,24 +538,9 @@ export class KartScene extends MiniGame {
     order.forEach((k, i) => { k.place = i; });
   }
 
-  layout() {
-    const W = window.innerWidth, H = window.innerHeight;
-    const n = this.players.length;
-    const cols = n <= 2 ? 1 : n <= 4 ? 2 : 3;
-    const rows = n === 1 ? 1 : 2;
-    const cells = [];
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const x = Math.round((c * W) / cols), y = Math.round((r * H) / rows);
-        cells.push({ x, y, w: Math.round(((c + 1) * W) / cols) - x, h: Math.round(((r + 1) * H) / rows) - y });
-      }
-    }
-    return cells;
-  }
-
   render(renderer) {
     const H = window.innerHeight;
-    const cells = this.layout();
+    const cells = splitCells(this.players.length);
     renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.needsUpdate = true;
     renderer.setScissorTest(true);
@@ -572,7 +558,7 @@ export class KartScene extends MiniGame {
   }
 
   updateHud() {
-    const cells = this.layout();
+    const cells = splitCells(this.players.length);
     this.karts.forEach((k, i) => {
       if (!k.hud) return;
       const c = cells[i];

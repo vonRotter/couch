@@ -434,11 +434,11 @@ sticky honey and rolling snowballs; a long fall only makes you dizzy. Stragglers
 in a bubble, and sparkles show the way after a while. The first time, the buttons come
 one at a time above each bean (jump, rope, climb, bomb, hearts; skippable). The entrance is a safe start: no
 snowball rolls at it, no stalactite hangs over it and bats roost out of swooping reach. Dangers: spikes, hot goo (icy water in the frost cave), crumbly floors, falling stalactites (they shake first), swooping bats, patrolling grumbles, pea plants and rolling boulders. Each player has 3 hearts; jumping on a bat or grumble makes it dizzy instead. At zero hearts you become a ghost who floats along with the others until the next depth, where you come back with 3 hearts. 
-What is at stake is the team's **lamp** (`src/scenes/cavelamp.js`): three lights, shown at the top. When everyone is a ghost one goes out, the depth
+What is at stake is the team's **lamp** (`src/scenes/cave/lamp.js`): three lights, shown at the top. When everyone is a ghost one goes out, the depth
 restarts with a new layout, and half of the gems each of you carried are gone. Five and a half minutes in one cave also costs a light (with a
 warning a minute before): the fairies carry you to the door. No lights left, and the run is lost, with no stars; the card says where, and
 what took the last heart and how to meet it. A lost run can go on from where it ended (the camp before that cave with 30 borrowed gems, or the
-Crystal Heart) with a full lamp: getting out that way gives one star, the whole trip in one go three. Between the caves lies **Digby's camp** (`src/scenes/cavemore.js`): the mole sells three of seven pieces of
+Crystal Heart) with a full lamp: getting out that way gives one star, the whole trip in one go three. Between the caves lies **Digby's camp** (`src/scenes/cave/more.js`): the mole sells three of seven pieces of
 gear (frog boots, an umbrella to float with, climbing gloves for clinging to walls, a magnet, a hard hat, a fourth heart,
 bigger bombs), bundles of ropes and bombs, and a new light for the lamp (a light or gear: you can rarely pay for both), paid with the gems you carried out yourself; gear lasts for the run. Every cave
 hides a key and, well away from it, a locked chest with a piece of gear in it. Under the third cave lies the Crystal Heart:

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { t, addStrings } from '../core/i18n.js';
-import { COLORS, toon, basic, sharedGeo } from '../core/palette.js';
-import { struggle, overcame } from '../core/assist.js';
+import { t, addStrings } from '../../core/i18n.js';
+import { COLORS, toon, basic, sharedGeo } from '../../core/palette.js';
+import { struggle, overcame } from '../../core/assist.js';
 
 // Crystal Caves, what is at stake: the team's lamp has three lights. When everybody is out of hearts, one goes out (and
 // half of the gems you carry are gone); when you take so long that the fairies must carry you to the door, one goes out

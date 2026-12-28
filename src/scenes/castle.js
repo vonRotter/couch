@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { MiniGame } from '../core/minigame.js';
+import { HeroScene, BUBBLE_TIME, MAX_HITS, HIT_RESET, CHARGE_FULL, DRAW_FULL, BEAN_SCALE, PHYS, PHYS_SLOW, CLASSES, GLYPH } from './castle/heroes.js';
+import { mesh } from './castle/props.js';
 import { Character } from '../core/character.js';
 import { makeGrumble } from '../core/critters.js';
 import { COLORS, toon, basic, sharedGeo, symHtml, symbolOf } from '../core/palette.js';
@@ -114,21 +115,13 @@ function tFor(game, p, key, vars) {
 
 const MID = [27, 28]; // columns of the build-phase wall
 const BUILD_TIME = 45;
-const BUBBLE_TIME = 3;
 const FLAG_RETURN = 10;
-const MAX_HITS = 3;
-const HIT_RESET = 5; // hits are forgotten after this long without a new one
-const CHARGE_FULL = 0.75;
-const DRAW_FULL = 0.7;
 const BW = 0.78, BH = 1.35; // body size: two tiles of headroom needed
-const BEAN_SCALE = 1.15;
 const WOOD_START = 20, WOOD_MAX = 30;
 const ARROWS_START = 8, ARROWS_MAX = 12;
 const FLAG_COL = 4;
 const SPAWN_COLS = [2, 3, 5, 6, 7];
 
-const PHYS = { speed: 6.2, accel: 60, airAccel: 40, jump: 14.5, jump2: 0, doubleJump: false, gravity: 38, fallMul: 1.6, coyote: 0.1, buffer: 0.14, maxFall: -20 };
-const PHYS_SLOW = { ...PHYS, speed: 3.4 };
 const PHYS_CARRY = { ...PHYS, speed: 5.5 };
 const PHYS_BOT = { ...PHYS, speed: 4.4 };
 
@@ -146,19 +139,11 @@ const PIECES = [
   { key: 'ladder', tile: LADDER, cost: 1 },
   { key: 'pad', tile: PAD, cost: 2 },
 ];
-const CLASSES = ['builder', 'knight', 'archer'];
 const BLADE = [0xffe47a, 0x8fd8ff]; // foam sword colors per team
-const GLYPH = { builder: '⚒', knight: '⚔', archer: '➶', hero: '⚔⚒' };
 
 const clamp = THREE.MathUtils.clamp;
 const HINT_CSS = 'font-size:.8em;margin-top:2px;padding:0 7px;border-radius:9px;background:rgba(255,255,255,.88);color:#2b2340;white-space:nowrap';
 const NO_INPUT = { x: 0, y: 0, a: false, b: false, c: false, aPressed: false, bPressed: false, cPressed: false };
-
-function mesh(geo, mat, x = 0, y = 0, z = 0) {
-  const m = new THREE.Mesh(geo, mat);
-  m.position.set(x, y, z);
-  return m;
-}
 
 function box(w, h, d, x = 0, y = 0, z = 0) {
   const g = new THREE.BoxGeometry(w, h, d);
@@ -226,7 +211,7 @@ class ClassPicker {
   }
 }
 
-export class CastleScene extends MiniGame {
+export class CastleScene extends HeroScene {
   constructor(game, opts) {
     super(game, opts);
     this.tapHoldButtons = ['b', 'c']; // hold to toggle ("Help me play", input.js): tapped and held (sword and big slash, draw the bow, build and take down, shield): a double tap holds
@@ -1019,98 +1004,7 @@ export class CastleScene extends MiniGame {
     this.puffs.burst(new THREE.Vector3(fx, fy, 0.6), big ? COLORS.gold : 0xffffff, { count: big ? 10 : 4, size: big ? 0.4 : 0.25, life: 0.3, speed: 3 });
   }
 
-  updateKnight(e, inp, bHeld, bPress, dt) {
-    e.shield = !!inp.c && e.swingT <= 0;
-    if (e.shield) { e.charging = false; e.charge = 0; return; }
-    if (bPress) { e.charging = true; e.charge = 0; }
-    if (e.charging && bHeld) {
-      const was = e.charge;
-      e.charge += dt;
-      if (was < CHARGE_FULL && e.charge >= CHARGE_FULL) {
-        this.game.audio.play('star');
-        this.puffs.burst(new THREE.Vector3(e.body.x, e.body.y + 1.6, 0.6), COLORS.gold, { count: 6, size: 0.3, life: 0.4 });
-      }
-    }
-    if (e.charging && !bHeld) {
-      e.charging = false;
-      this.swing(e, e.charge >= CHARGE_FULL);
-      e.charge = 0;
-    }
-  }
-
-  /**
-   * Playing alone: the Knight-Builder fights and builds without changing class. [B]: the knight's sword (hold
-   * for a big slash); [C]: the builder's build where you aim (hold [C] to keep building, or on a block to take
-   * it down); stick down + [B]: the next piece. (No shield: [C] is the hammer.)
-   */
-  updateKnightBuilder(e, inp, dt) {
-    const down = inp.y < -0.5;
-    const sword = { ...inp, c: false, cPressed: false };
-    if (down && !e.charging) { sword.b = false; sword.bPressed = false; }
-    this.updateKnight(e, sword, !!sword.b, !!sword.bPressed, dt);
-    this.updateBuilder(e, { ...inp, cPressed: down && !!inp.bPressed && !e.charging }, !!inp.c, !!inp.cPressed, dt);
-  }
-
   // ---------- archers ----------
-
-  makeArrow(color, rope = false) {
-    const g = new THREE.Group();
-    const shaft = mesh(sharedGeo('kbShaft', () => new THREE.CylinderGeometry(0.035, 0.035, 0.85, 6)), toon(rope ? 0xf7e1a6 : COLORS.icing));
-    shaft.rotation.z = Math.PI / 2;
-    const cup = mesh(sharedGeo('kbCup', () => new THREE.SphereGeometry(0.12, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2)), toon(rope ? 0xff8c42 : color), 0.45, 0, 0);
-    cup.rotation.z = -Math.PI / 2;
-    const fl = mesh(sharedGeo('kbFletch', () => new THREE.ConeGeometry(0.12, 0.24, 3)), toon(color), -0.4, 0, 0);
-    fl.rotation.z = Math.PI / 2;
-    g.add(shaft, cup, fl);
-    this.scene.add(g);
-    return g;
-  }
-
-  aimOf(e, inp) {
-    const m = Math.hypot(inp.x, inp.y);
-    if (m < 0.3) return { x: e.facing, y: 0 };
-    return { x: inp.x / m, y: inp.y / m };
-  }
-
-  shoot(e, power) {
-    if (e.arrows <= 0) {
-      this.floater(t('castle.noArrows'), new THREE.Vector3(e.body.x, e.body.y + 2, 0.5), e.css, 0.9);
-      this.game.audio.play('bump');
-      return;
-    }
-    e.arrows--;
-    const speed = 13 + 13 * clamp(power / DRAW_FULL, 0, 1);
-    const sx = e.body.x + e.aimX * 0.5, sy = e.body.y + 0.8 + e.aimY * 0.5;
-    this.arrows.push({ owner: e, team: e.team, mesh: this.makeArrow(e.p ? e.p.color : TEAM_COLORS[e.team]), state: 'fly', rope: false, t: 0, x: sx, y: sy, vx: e.aimX * speed, vy: e.aimY * speed + 1 });
-    e.ch.squash(0.85);
-    this.game.audio.play('dash');
-  }
-
-  shootRope(e) {
-    e.ropeCd = 1.2;
-    const sx = e.body.x + e.aimX * 0.5, sy = e.body.y + 0.8 + e.aimY * 0.5;
-    // Straight up if you are not aiming: the rope is for climbing.
-    let ax = e.aimX, ay = e.aimY;
-    if (Math.abs(ay) < 0.3) { ax = e.facing * 0.5; ay = 0.87; }
-    const a = { owner: e, team: e.team, mesh: this.makeArrow(e.p ? e.p.color : TEAM_COLORS[e.team], true), state: 'fly', rope: true, t: 0, x: sx, y: sy, vx: ax * 24, vy: ay * 24 };
-    this.arrows.push(a);
-    e.ropeArrow = a;
-    this.game.audio.play('whoosh');
-  }
-
-  updateArcher(e, inp, bHeld, bPress, dt) {
-    const aim = this.aimOf(e, inp);
-    e.aimX = aim.x; e.aimY = aim.y;
-    if (Math.abs(aim.x) > 0.2) e.facing = Math.sign(aim.x);
-    if (inp.cPressed && e.ropeCd <= 0 && !e.zip) this.shootRope(e);
-    if (bPress) { e.drawing = true; e.draw = 0; }
-    if (e.drawing && bHeld) e.draw = Math.min(DRAW_FULL, e.draw + dt);
-    if (e.drawing && !bHeld) {
-      e.drawing = false;
-      this.shoot(e, e.draw);
-      e.draw = 0;
-    }
-  }
 
   updateArrows(dt) {
     for (const a of this.arrows) {
@@ -1190,28 +1084,6 @@ export class CastleScene extends MiniGame {
         }
       }
     }
-  }
-
-  startZip(e, a) {
-    e.zip = { arrow: a, x: a.x, y: a.y, t: 0 };
-    e.climbing = false;
-  }
-
-  updateZip(e, inp, dt) {
-    const z = e.zip, b = e.body;
-    z.t += dt;
-    const dx = z.x - b.x, dy = z.y - (b.y + 0.9);
-    const d = Math.hypot(dx, dy);
-    if (d < 0.9 || z.t > 1.6 || z.arrow.state !== 'stuck' || inp.aPressed) {
-      // Let go with a little hop so you can land on the ledge.
-      b.vy = inp.aPressed ? PHYS.jump : Math.max(b.vy, dy > -0.5 ? 9 : 2);
-      b.vx *= 0.5;
-      e.zip = null;
-      z.arrow.state = 'gone';
-      return;
-    }
-    b.vx = (dx / d) * 15;
-    b.vy = (dy / d) * 15;
   }
 
   // ---------- hits and bonks ----------
@@ -1685,24 +1557,6 @@ export class CastleScene extends MiniGame {
 
   /** A string with one player's own keys in it. */
   keysFor(p, key) { return tFor(this.game, p, key); }
-
-  floater(text, pos, css, life) {
-    const el = this.game.ui.label('label player-tag');
-    el.textContent = text;
-    el.style.color = css;
-    this.floaters.push({ el, pos, life, max: life });
-  }
-
-  updateFloaters(dt) {
-    for (const f of this.floaters) {
-      f.life -= dt;
-      f.pos.y += dt * 1.2;
-      this.game.ui.place(f.el, f.pos, this.camera);
-      f.el.style.opacity = String(clamp((f.life / f.max) * 2, 0, 1));
-      if (f.life <= 0) f.el.remove();
-    }
-    this.floaters = this.floaters.filter((f) => f.life > 0);
-  }
 
   countText(e) {
     const act = e.act || e.cls;

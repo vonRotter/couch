@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { MiniGame } from '../core/minigame.js';
+import { splitCells } from '../core/splitscreen.js';
 import { t } from '../core/i18n.js';
 import { Character } from '../core/character.js';
 import { COLORS, PLAYER_COLORS, toon, basic, sharedGeo } from '../core/palette.js';
@@ -368,24 +369,9 @@ export class SpaceScene extends MiniGame {
 
   // ---------- split screen ----------
 
-  layout() {
-    const W = window.innerWidth, H = window.innerHeight;
-    const n = this.players.length;
-    const cols = n <= 2 ? 1 : n <= 4 ? 2 : 3;
-    const rows = n === 1 ? 1 : 2;
-    const cells = [];
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const x = Math.round((c * W) / cols), y = Math.round((r * H) / rows);
-        cells.push({ x, y, w: Math.round(((c + 1) * W) / cols) - x, h: Math.round(((r + 1) * H) / rows) - y });
-      }
-    }
-    return cells;
-  }
-
   render(renderer) {
     const H = window.innerHeight;
-    const cells = this.layout();
+    const cells = splitCells(this.players.length);
     renderer.setScissorTest(true);
     cells.forEach((cell, i) => {
       const s = i < this.players.length ? this.ships[i] : null; // (the players come first)
@@ -401,7 +387,7 @@ export class SpaceScene extends MiniGame {
   }
 
   updateHud() {
-    const cells = this.layout();
+    const cells = splitCells(this.players.length);
     this.ships.forEach((s, i) => {
       if (!s.hud) return;
       const c = cells[i];

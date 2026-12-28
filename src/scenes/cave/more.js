@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { t, addStrings } from '../core/i18n.js';
-import { COLORS, toon, basic, sharedGeo, faceted } from '../core/palette.js';
-import { seeded } from '../core/world.js';
-import { LIGHTS, OIL_PRICE, makeOil } from './cavelamp.js';
-import { simpleGraphics } from '../core/gfx.js';
-import { TL, caveQuery, caveSearch, makeHeart } from './cave.js';
+import { t, addStrings } from '../../core/i18n.js';
+import { COLORS, toon, basic, sharedGeo, faceted } from '../../core/palette.js';
+import { LIGHTS, OIL_PRICE, makeOil } from './lamp.js';
+import { simpleGraphics } from '../../core/gfx.js';
+import { TL, GEAR, GEAR_IDS } from './gen.js';
+import { makeHeart } from './look.js';
 
 // Crystal Caves, what lies around the three caves:
 // - GEAR: things that change how you move, for the rest of the run (bought in camp or found in a locked chest);
@@ -65,139 +65,10 @@ addStrings({
   },
 });
 
-export const GEAR = {
-  boots: { price: 36, color: 0x5fd068 },
-  brolly: { price: 28, color: 0xff5d73 },
-  gloves: { price: 42, color: 0xffa94d },
-  magnet: { price: 24, color: 0xe5484d },
-  hat: { price: 32, color: 0xffd23f },
-  heart: { price: 45, color: 0xff7eb6 },
-  bigbomb: { price: 26, color: 0x9b5de5 },
-};
-export const GEAR_IDS = Object.keys(GEAR);
 export const BUNDLE_PRICE = 12;
 const CHEST_GEMS = 25;
 
 // ---------- hand-made levels: the camp, and the pieces of the way up ----------
-
-const CHAR = { '#': 'DIRT', R: 'ROCK', H: 'LADDER', V: 'VINE', '=': 'PLAT', m: 'MUSH', x: 'CRUMB', '^': 'SPIKE', h: 'HONEY' };
-
-/** Rows of text (without the rock frame) as a level like generateCave()'s: no treasure, no critters. */
-function levelFrom(rows, depth) {
-  const W = rows[0].length + 2, H = rows.length + 2;
-  const grid = new Uint8Array(W * H).fill(TL.ROCK);
-  const gems = [];
-  rows.forEach((row, y) => [...row].forEach((ch, x) => {
-    grid[(y + 1) * W + x + 1] = TL[CHAR[ch] || 'EMPTY'];
-    if (ch === '*' || ch === '$') gems.push({ c: x + 1, r: y + 1, kind: ch === '*' ? 'gem' : 'gold' });
-  }));
-  return { W, H, grid, depth, gems, crates: [], snowballs: [], hearts: [], stalactites: [], bats: [], grumbles: [], plants: [], puppy: null, need: [], safe: true, special: true };
-}
-
-const CAMP = [
-  '########################',
-  '####................####',
-  '##....................##',
-  '#......................#',
-  '#......................#',
-  '........................',
-  '........................',
-  '........................',
-  '########################',
-  '########################',
-  '########################',
-  '########################',
-];
-
-/** The camp before cave `depth`: what Digby sells is drawn from the seed. */
-export function campLevel(seed, depth) {
-  const lv = levelFrom(CAMP, depth);
-  const rand = seeded((seed * 31 + depth * 977 + 5) >>> 0);
-  const pool = GEAR_IDS.slice();
-  lv.stock = [];
-  for (let k = 0; k < 3; k++) lv.stock.push(pool.splice(Math.floor(rand() * pool.length), 1)[0]);
-  lv.stock.push('bundle', 'oil');
-  lv.entrance = { c: 3, r: 8 };
-  lv.exit = { c: 22, r: 8 };
-  return lv;
-}
-
-// Pieces of the way up, 16 wide and 8 high. Each has footing on its bottom row and again near its top, so any piece
-// fits on any other; the finished shaft is checked with the movement model all the same (see escapeLevel).
-export const CLIMBS = [
-  ['................', '................', '..====....====..', '...*........*...', '.....======.....', '................', '................', '##====.##.====##'],
-  ['....V......V....', '....V......V....', '....V......V....', '....V..##..V....', '....V..##..V....', '....V......V....', '.......**.......', '..====....====..'],
-  ['................', '................', '..====.##.====..', '.......##.......', '.....*....*.....', '................', '.....m....m.....', '#.====.##.====.#'],
-  ['................', '.xxxx......xxxx.', '................', '.......$$.......', '....xxxxxxxx....', '................', '................', '..===......===..'],
-  ['...H........H...', '...H........H...', '...H..####..H...', '...H...**...H...', '...H........H...', '...H........H...', '...H........H...', '##=H==....==H=##'],
-  ['................', '..======........', '....*...........', '................', '......========..', '................', '......^.........', '..====####====..'],
-  ['................', '###==......==###', '................', '...##......##...', '.......**.......', '.....======.....', '................', '#.====....====.#'],
-  ['................', '....==....==....', '.....*....*.....', '..===..==..===..', '................', '.....======.....', '................', '.=====.##.=====.'],
-  ['................', '...xx.####.xx...', '................', '................', '...====..====...', '......^..^......', '......####......', '.xx==......==xx.'],
-];
-const TOP = ['................', '................', '................', '................', '................', '....========....'];
-const BASE = ['................', '.====......====.', '................', '................', '.....======.....', '................', '................', '################'];
-
-/** The shaft out of the caves, from the Crystal Heart's hall to the door at the top. Checked: it can be climbed. */
-export function escapeLevel(seed, pieces = 7, only = null, any = false) {
-  const rand = seeded((seed * 131 + 77) >>> 0);
-  for (let attempt = 0; attempt < 60; attempt++) {
-    const rows = [...TOP];
-    let last = -1;
-    for (let k = 0; k < pieces; k++) {
-      let i = only ? only[k % only.length] : Math.floor(rand() * CLIMBS.length);
-      if (!only && i === last) i = (i + 1) % CLIMBS.length;
-      last = i;
-      rows.push(...(rand() < 0.5 || only ? CLIMBS[i] : CLIMBS[i].map((r) => [...r].reverse().join(''))));
-    }
-    rows.push(...BASE);
-    const lv = levelFrom(rows, 2);
-    lv.entrance = { c: 3, r: lv.H - 3 };
-    lv.exit = { c: 8, r: TOP.length - 1 };
-    lv.heart = { c: 9, r: lv.H - 3 };
-    if (any || climbable(lv)) { lv.attempts = attempt + 1; return lv; }
-  }
-  return null;
-}
-
-/** Up the shaft without touching a danger, with the crumbly floors in place. */
-export function climbable(lv) {
-  const q = caveQuery(lv, null, { safe: true });
-  const s = caveSearch(q, lv.entrance.r * lv.W + lv.entrance.c);
-  return !!s.seen[lv.exit.r * lv.W + lv.exit.c];
-}
-
-/** A key and a locked chest on floor you can reach, far from each other (after everything else, with its own dice). */
-export function hideTreasure(lv, seed) {
-  const { W, H } = lv;
-  const rand = seeded((seed * 57 + lv.depth * 13 + 3) >>> 0);
-  const q = caveQuery(lv, null, { safe: true });
-  const s = caveSearch(q, lv.entrance.r * W + lv.entrance.c);
-  const taken = new Set();
-  const busy = (c, r) => taken.add(r * W + c);
-  for (const list of [lv.gems, lv.crates, lv.snowballs, lv.hearts]) for (const o of list) busy(o.c, o.r);
-  if (lv.puppy) busy(lv.puppy.c, lv.puppy.r);
-  const spots = [];
-  for (let i = 0; i < W * H; i++) {
-    if (!s.seen[i] || taken.has(i)) continue;
-    const c = i % W, r = Math.floor(i / W);
-    if (q.at(c, r) !== TL.EMPTY || ![TL.DIRT, TL.ROCK, TL.GOLD].includes(q.at(c, r + 1)) || !q.pass(c, r - 1)) continue;
-    if (Math.abs(c - lv.entrance.c) + Math.abs(r - lv.entrance.r) < 9 || Math.abs(c - lv.exit.c) + Math.abs(r - lv.exit.r) < 5) continue;
-    spots.push({ c, r });
-  }
-  lv.key = lv.chest = null;
-  if (spots.length < 2) return lv;
-  let best = null;
-  for (let k = 0; k < 24; k++) {
-    const a = spots[Math.floor(rand() * spots.length)], b = spots[Math.floor(rand() * spots.length)];
-    const d = Math.abs(a.c - b.c) + Math.abs(a.r - b.r) + rand() * 8;
-    if (!best || d > best.d) best = { a, b, d };
-  }
-  if (Math.abs(best.a.c - best.b.c) + Math.abs(best.a.r - best.b.r) < 8) return lv;
-  lv.key = best.a;
-  lv.chest = best.b;
-  return lv;
-}
 
 // ---------- models ----------
 
