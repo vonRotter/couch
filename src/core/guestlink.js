@@ -12,8 +12,14 @@ export const GUEST_EVENTS = {
   starlite: ['m1', 'm2', 'm3', 'm4', 'm5'], // story missions won
   foothold: ['held1', 'held2', 'held3', 'campaign'], // missions held, the campaign won with the habitat standing
   beanopocene: ['win', 'winCare', 'wonder'], // any victory, the caring one, your first wonder
+  // games that moved out of Couch (core/moved.js)
+  lighthousecaves: ['crystal1', 'crystal2', 'beaten', 'all'],
+  aquarium: ['tank', 'races', 'gulper', 'beaten', 'all'], // everybody lives in the tank, ..., the whale is home
+  puddingisland: ['scene1', 'scene2', 'finished', 'beaten'], // finished: at the end; beaten: with no puzzle skipped
+  beanbrigade: ['isle1', 'isle2', 'isle3', 'isle4', 'finished', 'beaten', 'hard'], // (the same: no battle skipped)
 };
-export const GUEST_GAMES = Object.keys(GUEST_EVENTS);
+/** The ones with something of their own on the island (scenes/solo/worlds.js). */
+export const GUEST_GAMES = ['soulspire', 'starhop', 'starlite', 'foothold', 'beanopocene'];
 
 /**
  * Guest games by other makers, on sites of their own. They open inside visit.html (a bar with the way home over the
@@ -35,6 +41,10 @@ export const GUEST_WON = {
   starlite: ['m1', 'm2', 'm3', 'm4', 'm5'], // the whole story
   foothold: ['campaign'], // the campaign, with the habitat standing
   beanopocene: ['win'], // a victory (a game has no other end)
+  lighthousecaves: ['beaten'],
+  aquarium: ['beaten'],
+  puddingisland: ['beaten'],
+  beanbrigade: ['beaten'],
 };
 
 export const guestKey = (profileId, game) => `p.${profileId}.island.from.${game}`;

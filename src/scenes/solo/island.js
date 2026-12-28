@@ -86,6 +86,7 @@ import { PassportBook } from './passport.js';
 import { Coach } from './coach.js';
 import { syncProfile } from '../../core/passport.js';
 import { OUTSIDE } from '../../core/guestlink.js';
+import { MOVED } from '../../core/moved.js';
 import { IslandLook } from './gfxlook.js';
 
 // The solo island: a little farming town that is also the menu to the solo games.
@@ -1290,6 +1291,7 @@ export class SoloIslandScene extends BaseScene {
     this.flush();
     if (pl.guest) this.game.launchGuest(pl.guest);
     else if (launch) this.game.startGame(launch.key, launch.opts || {});
+    else if (MOVED[pl.key]) this.game.launchGuest(MOVED[pl.key]);
     else this.game.startGame(pl.key, pl.opts || {});
   }
 

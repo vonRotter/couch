@@ -61,6 +61,7 @@ import { AssistMenu, OfferCard, schemeKeys } from './core/assistmenu.js';
 import { refreshOutlines } from './core/outline.js';
 import { Gfx } from './core/gfx.js';
 import * as passport from './core/passport.js';
+import { bridgeMoved, oldKey } from './core/moved.js';
 import { tickPlayTime, flushPlayTime, logAssist } from './core/passport.js';
 import { OUTSIDE } from './core/guestlink.js';
 import { ParentPage, HOLD_SECONDS } from './core/parentpage.js';
@@ -375,6 +376,7 @@ class Game {
     activateProfile(profile);
     this.roster.useSave(soloSaveKey(profile.id));
     this.solo = { profile, place };
+    if (bridgeMoved(profile.id, this.roster.progress)) this.roster.save();
     if (keep) this.applyProfile(keep, profile);
     setVoice(profile.voice);
     setBabble(profile.babble === true);
@@ -485,7 +487,7 @@ class Game {
     const prof = this.solo?.profile;
     if (!prof) return;
     this.roster.save();
-    passport.report(this, 'launch', { key: name }, { quiet: true }); // a guest game: the launch is all we see (the passport)
+    passport.report(this, 'launch', { key: oldKey(name) }, { quiet: true }); // a guest game: the launch is all we see (the passport)
     flushPlayTime();
     if (OUTSIDE[name]) { // another maker's game, on its own site: it opens in a page of ours, and is told nothing about the child
       this.audio.play('whoosh');

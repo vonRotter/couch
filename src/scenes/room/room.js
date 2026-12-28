@@ -9,7 +9,6 @@ import { updateProfile, getProfile } from '../../core/profiles.js';
 import { GUEST_WON, guestDone } from '../../core/guestlink.js';
 import { hatName } from '../../core/roster.js';
 import { ARCADE } from '../arcade/defs.js';
-import { DiveScene } from '../solo/dive.js';
 import './strings.js';
 import { ROOM, shell, view, furniture, mirror, cat, lamps } from './furniture.js';
 import { Child, lookOf, SKIN, HAIR, CUTS } from './child.js';
@@ -57,16 +56,12 @@ function style() {
 const clock = () => new Date(Date.now() + (Number(window.__islandTimeOffset) || 0));
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 
-/** Has the whole game been won? (guest games: what they told; our own: their saves) */
-export function toyWon(toy, prof, p = {}) {
-  const g = toy.go;
-  if (g.guest) { const need = GUEST_WON[g.guest]; if (!need || !prof) return false; const done = guestDone(prof.id, g.guest); return need.every((e) => done.includes(e)); }
-  switch (toy.id) {
-    case 'lighthouse': return !!p.lighthouse?.flags?.beaten;
-    case 'ship': return !!p.adventure?.done3;
-    case 'robots': return !!p.breach?.done;
-    default: return false;
-  }
+/** Has the whole game been won? (what it told, core/guestlink.js) */
+export function toyWon(toy, prof) {
+  const need = GUEST_WON[toy.go.guest];
+  if (!need || !prof) return false;
+  const done = guestDone(prof.id, toy.go.guest);
+  return need.every((e) => done.includes(e));
 }
 
 export class RoomScene extends BaseScene {
@@ -135,7 +130,7 @@ export class RoomScene extends BaseScene {
     s.add(this.mirror, this.cat, this.lamps.g);
     if (this.sky.winter) this.addSnow(W);
     this.toys = TOYS.map((d) => {
-      const m = d.make(), o = { ...d, g: m.g, live: m.live, won: toyWon(d, this.prof, this.game.roster.progress) };
+      const m = d.make(), o = { ...d, g: m.g, live: m.live, won: toyWon(d, this.prof) };
       m.g.position.set(...d.at); m.g.rotation.y = d.turn || 0;
       s.add(m.g);
       if (d.block) this.solid.push({ x: d.at[0], z: d.at[2], hw: d.block[0], hd: d.block[1], a: d.turn || 0 });
@@ -324,7 +319,6 @@ export class RoomScene extends BaseScene {
     if (go.guest) G.launchGuest(go.guest);
     else if (go.together) G.goTogether();
     else if (go.island) G.openIsland();
-    else if (go.dive) G.transition(() => new DiveScene(G));
     else G.startGame(go.game, go.opts || {});
   }
 

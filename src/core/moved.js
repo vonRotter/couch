@@ -1,0 +1,41 @@
+import { guestDone } from './guestlink.js';
+
+// Games that were built into Couch and now live in repos of their own, on the same site: they open like any guest game
+// (main.js launchGuest) and tell what was done there (guestlink.js). The island was made while they were part of Couch
+// and still looks for that in the profile's own save (Bram's crystals, the mail, the passport), so what they tell is
+// written there, in the shape it had. It is only ever added to.
+
+/** Couch's old key for a game -> its repo. */
+export const MOVED = { lighthouse: 'lighthousecaves', adventure: 'puddingisland', breach: 'beanbrigade' };
+const OLD_KEY = { ...Object.fromEntries(Object.entries(MOVED).map(([k, v]) => [v, k])), aquarium: 'dive' };
+
+/** The key the passport and the play log know a game by. */
+export const oldKey = (repo) => OLD_KEY[repo] || repo;
+
+/** Write what the moved games tell into the profile's progress; true if anything is new. */
+export function bridgeMoved(profileId, progress, store = globalThis.localStorage) {
+  const before = JSON.stringify([progress.lighthouse, progress.adventure, progress.breach]);
+  const lh = guestDone(profileId, MOVED.lighthouse, store);
+  if (lh.length) {
+    const s = (progress.lighthouse ||= {});
+    const n = lh.includes('beaten') ? 3 : lh.includes('crystal2') ? 2 : 1;
+    s.crystals = Math.max(s.crystals || 0, n);
+    if (n === 3) s.flags = { ...s.flags, beaten: true, finale: true };
+  }
+  const adv = guestDone(profileId, MOVED.adventure, store);
+  if (adv.length) {
+    const s = (progress.adventure ||= {});
+    s.done = true;
+    if (adv.includes('scene2') || adv.includes('finished')) s.done2 = true;
+    if (adv.includes('finished')) s.done3 = true;
+  }
+  const br = guestDone(profileId, MOVED.breach, store);
+  if (br.length) {
+    const s = (progress.breach ||= {});
+    let n = 0; // battles in a row that are known to be won (4, 3, 3, and 4 on the islands before the hive)
+    for (const [i, size] of [4, 3, 3, 4].entries()) { if (!br.includes(`isle${i + 1}`)) break; n += size; }
+    if (br.includes('beaten')) { n = 15; s.done = true; }
+    s.bestBattles = Math.max(s.bestBattles || 0, n);
+  }
+  return JSON.stringify([progress.lighthouse, progress.adventure, progress.breach]) !== before;
+}
