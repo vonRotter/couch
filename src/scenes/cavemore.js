@@ -514,6 +514,7 @@ export const CaveMore = {
       const price = id === 'oil' ? OIL_PRICE : GEAR[id]?.price ?? BUNDLE_PRICE;
       const tag = this.game.ui.label('label cave-tag');
       tag.innerHTML = `${this.gearLabel(id)}<small>${price} \u25C6</small>`;
+      tag.style.display = 'none'; // (until updateCamp puts it over its table)
       return { id, x, y: floor, price, model, tag, t: k };
     });
     this.stallTip = this.game.ui.label('pill cave-tip');

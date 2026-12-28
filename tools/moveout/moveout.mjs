@@ -47,6 +47,7 @@ const WORDS = [
 ];
 for (const f of ['core/assist.js', 'core/assistmenu.js', 'core/tutorial.js']) { const old = patch[f] || ((s) => s); patch[f] = (s, m) => WORDS.reduce((a, [x, y]) => a.replace(x, y), old(s, m)); }
 const load = (rel) => {
+  if (C.own?.[rel]) return C.own[rel]; // (written for the new repo)
   let s = TPL[rel] ? fs.readFileSync(path.join(T, TPL[rel]), 'utf8') : fs.readFileSync(path.join(S, 'src', rel), 'utf8');
   if (patch[rel]) s = patch[rel](s, must);
   return s;
