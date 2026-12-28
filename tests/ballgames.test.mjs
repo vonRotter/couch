@@ -59,7 +59,8 @@ for (const key of ['football', 'hockey']) {
       if (k.cupLate) { k.ents.push(k.cupLate()); k.cupLate = null; } // the final's full team
       for (const e of k.ents) if (e.bot) e.skill = e.team ? 0.9 : 0;
       k.resetPlay();
-      window.run(240, () => { k.timeLeft = 999; return k.score[1] >= 4; });
+      // (four goals take 107 s in the middle game and more than 240 s in one game of 25: 120 games)
+      window.run(480, () => { k.timeLeft = 999; return k.score[1] >= 4; });
       return { score: k.score };
     });
     assert(r.score[1] >= 4 && r.score[1] > r.score[0], JSON.stringify(r));
