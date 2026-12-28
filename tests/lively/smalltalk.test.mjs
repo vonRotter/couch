@@ -84,7 +84,7 @@ await test('a disagreement: two villagers stop and wait, you say what you think,
   assert(await island(page, (I, S) => !I.village.chat && !Object.keys(S.talk.said).length && S.village.heard.length === 1 && !I.smalltalk.debate()), 'let go');
   // standing there without a word: they wait a while, then let it go
   await island(page, (I, S) => { S.village.heard = []; }); await start(); await sim(page, 34);
-  assert(await island(page, (I, S) => !I.village.chat && /another day/.test(S.village.heard[0]?.texts.at(-1))), 'let go by themselves');
+  assert(await island(page, (I, S) => !I.village.chat && /make both/.test(S.village.heard[0]?.texts.at(-1))), 'let go by themselves');
 });
 
 await test('every line of it in English and Norwegian fits what it needs (no raw keys, no empty holes)', async () => {

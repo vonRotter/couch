@@ -579,7 +579,7 @@ export class Village {
     if (C.phase === 'ask') {
       if (host.mode === 'walk' && (C.t > 16 || !this.near(C))) {
         if (!this.near(C)) { this.endChat(false); return; } // (heard, and not back for four weeks, like any other)
-        C.lines.push({ who: C.a.id, key: 'sm.never' }); C.phase = 'talk'; C.t = 99; C.i = C.lines.length - 2; C.asked = true;
+        C.lines.push({ who: C.a.id, key: `sm.d.${C.tp.debate}.x` }); C.phase = 'talk'; C.t = 99; C.i = C.lines.length - 2; C.asked = true;
       }
       const P2 = host.player;
       for (const n of [C.a, C.b]) n.model.face(P2.x - n.x, P2.z - n.z);

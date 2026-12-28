@@ -91,6 +91,28 @@ const DEBATE_NO = {
   nap: ['Det er lov å sove midt på dagen.', 'Og kaste bort all den sola?', ['Sov', 'Vær ute', 'Sov ute'], [['Takk. Det feirer jeg med en lur.', 'Jeg skal nynne. Høyt.'], ['Dere to kan være ute FOR meg.', 'Kom! Det er mye ute igjen i dag!'], ['I hengekøya...', '...i sola. Vi burde spørre deg oftere.']]],
 };
 
+/** How they end it when nobody says anything (each its own way). */
+const LET_EN = {
+  waffle: 'I am going home to make both. For science.',
+  bump: 'I will leave the ladder out tonight. Then we will know.',
+  rain: 'Look, a cloud. It could go either way.',
+  lose: 'Same time tomorrow? I will bring the cards. And a hat.',
+  brave: 'I will think about it tonight. In the dark. On purpose.',
+  bigfish: 'First we have to catch one.',
+  secret: 'Forget I asked. No, wait. Do not tell anybody I asked.',
+  nap: 'I had an answer to that, but I fell asleep.',
+};
+const LET_NO = {
+  waffle: 'Jeg går hjem og lager begge deler. For vitenskapen.',
+  bump: 'Jeg lar stigen stå ute i natt. Så får vi vite det.',
+  rain: 'Se, en sky. Den kan gå begge veier.',
+  lose: 'Samme tid i morgen? Jeg tar med kortene. Og en hatt.',
+  brave: 'Jeg skal tenke på det i natt. I mørket. Med vilje.',
+  bigfish: 'Først må vi få en.',
+  secret: 'Glem at jeg spurte. Nei, vent. Ikke si til noen at jeg spurte.',
+  nap: 'Jeg hadde et svar på det, men jeg sovnet.',
+};
+
 export const ASK_KEYS = Object.keys(ASK_EN), DEBATES = Object.keys(DEBATE_EN);
 
 function flat(ask, news, take, debate) {
@@ -104,15 +126,15 @@ function flat(ask, news, take, debate) {
 
 addStrings({
   en: {
-    ...flat(ASK_EN, NEWS_EN, TAKE_EN, DEBATE_EN),
+    ...flat(ASK_EN, NEWS_EN, TAKE_EN, DEBATE_EN), ...Object.fromEntries(Object.entries(LET_EN).map(([k, v]) => [`sm.d.${k}.x`, v])),
     'sm.ask.1': 'And you? Anything new with you?', 'sm.ask.2': 'You look like somebody with something to tell.', 'sm.ask.3': 'Tell me something. I have talked enough.', 'sm.nothing': 'Nothing today',
-    'sm.join': '[B] say what you think', 'sm.say': 'What do you say, {name}?', 'sm.never': 'Well. We will take it another day.',
+    'sm.join': '[B] say what you think', 'sm.say': 'What do you say, {name}?',
     'sm.b.fire': 'campfire', 'sm.b.stage': 'stage', 'sm.b.tree': 'treehouse', 'sm.b.bridge': 'bridge',
   },
   no: {
-    ...flat(ASK_NO, NEWS_NO, TAKE_NO, DEBATE_NO),
+    ...flat(ASK_NO, NEWS_NO, TAKE_NO, DEBATE_NO), ...Object.fromEntries(Object.entries(LET_NO).map(([k, v]) => [`sm.d.${k}.x`, v])),
     'sm.ask.1': 'Og du? Noe nytt hos deg?', 'sm.ask.2': 'Du ser ut som en som har noe å fortelle.', 'sm.ask.3': 'Fortell meg noe. Jeg har snakket nok.', 'sm.nothing': 'Ingenting i dag',
-    'sm.join': '[B] si hva du mener', 'sm.say': 'Hva sier du, {name}?', 'sm.never': 'Nåja. Vi får ta det en annen dag.',
+    'sm.join': '[B] si hva du mener', 'sm.say': 'Hva sier du, {name}?',
     'sm.b.fire': 'et bål', 'sm.b.stage': 'en scene', 'sm.b.tree': 'en trehytte', 'sm.b.bridge': 'ei bru',
   },
 });
