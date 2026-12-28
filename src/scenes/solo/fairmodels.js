@@ -146,8 +146,8 @@ function tachyon() {
     const f = new THREE.Mesh(sharedGeo('fr-fire', () => new THREE.ConeGeometry(0.12, 0.5, 10).rotateX(-Math.PI / 2).translate(0, 0, -0.25)), own(0xffc060)); f.position.z = -0.38; q.add(f); fire.push(f);
     one(q); q.position.x = 1.42; bar.add(q); spin.add(arm); ships.push(q); arms.push(bar);
   }
-  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + Math.PI / 6; post(g, Math.sin(a) * 1.95, Math.cos(a) * 1.95, 0.62, 0.05); } // (the low fence round it, open in front)
-  for (let i = 1; i < 6; i++) { const a = (i / 6) * Math.PI * 2; if (i !== 0) g.add(turn(mesh(box(1.95, 0.05, 0.05), WOOD, Math.sin(a) * 1.69, 0.5, Math.cos(a) * 1.69, false), 0, a, 0)); }
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + Math.PI / 6; post(g, Math.sin(a) * 1.95, Math.cos(a) * 1.95, 0.62, 0.05); } // (the low fence round it)
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; g.add(turn(mesh(box(1.95, 0.05, 0.05), WOOD, Math.sin(a) * 1.69, 0.5, Math.cos(a) * 1.69, false), 0, a, 0)); }
   return out(g, live, { sign: board(g, live, 'game.tachyon', 1.7, -1.0, 1.05, 2.0), spin, ships, fire, arms, obs: [{ x: 0, z: 0, r: 1.85 }, { x: -1.0, z: 1.95, hw: 0.75, hd: 0.12 }] });
 }
 

@@ -87,7 +87,7 @@ export class IslandGames {
     this.stand.position.set(KITE.x, heightAt(KITE.x, KITE.z), KITE.z);
     this.stand.rotation.y = -0.3;
     this.group.add(this.stand);
-    map.circObs(KITE.x, KITE.z, 0.45);
+    map.longObs(KITE.x, KITE.z, -0.3, 0.35, 0.06); // (as wide as it looks: two posts and a bar)
     map.addKeepOut(PILE.x, PILE.z, 1.6, 'skipping stones');
     map.addKeepOut(KITE.x, KITE.z + 0.6, 1.6, 'kite stand');
     // Mumble's hiding bushes at the meadow

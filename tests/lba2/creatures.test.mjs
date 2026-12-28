@@ -58,7 +58,7 @@ await test('Old Morel by the fairground on his day (9-18): the Today board says 
   await sim(page, 1.5);
   const st = await island(page, (I, S) => ({ kind: I.odd.creatures.kind, sur: I.surprise.kind, shown: I.odd.creatures.morel.shown, items: S.todayBoard.items.map((i) => i.k), cart: I.surprise.cart.visible }));
   assert(st.kind === 'mushroom' && st.shown && !st.cart && st.items.some((k) => k.startsWith('cr.td.shroom')), JSON.stringify(st));
-  await standAt(page, 16.0, 20.0, [0, -1]);
+  await standAt(page, 12.6, 18.6, [0, -1]);
   await shot(page, 'lba2-creature-morel');
   await island(page, (I) => I.interactions().b.fn());
   await talkThrough(page, 0); // the star fruit seed (60)
