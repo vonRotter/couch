@@ -23,7 +23,7 @@ export const GRADES = 3;
 const PR = 0.42, SPEED = 6.2;
 
 const winsKey = (key, level) => `${key}${level ?? 0}`;
-/** Wins of a master test at a level: on a child's own island from the save (progress.school.wins), else this session's. */
+/** Wins of a master test at a level: for one child from the save (progress.school.wins), else this session's. */
 export function winsOf(game, players, key) {
   if (game.solo) return schoolSave(game.roster).wins?.[winsKey(key, players[0]?.eduLevel)] || 0;
   return Math.min(...players.map((p) => p.eduWins?.[winsKey(key, p.eduLevel)] || 0));

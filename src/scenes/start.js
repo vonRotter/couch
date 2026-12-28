@@ -8,13 +8,13 @@ import { t, addStrings } from '../core/i18n.js';
 import { ProfilePicker, listProfiles } from '../core/profiles.js';
 
 // The start screen: "Who is playing?" over a little island with everyone's beans. Any keyboard or gamepad
-// steers the picker. The last player is chosen already: [A] goes straight to that player's own island
+// steers the picker. The last player is chosen already: [A] goes home to that child's living room
 // (Game.enterSolo); "New player" makes a profile, and "Play together" opens the shared island for a group
 // (Game.openTogether), where everyone joins as a profile or a guest.
 
 addStrings({
-  en: { 'start.sub': 'Learn to play games, on your own island or together' },
-  no: { 'start.sub': 'Lær å spille spill, på din egen øy eller sammen' },
+  en: { 'start.sub': 'What do you want to play?' },
+  no: { 'start.sub': 'Hva har du lyst til å spille?' },
 });
 
 export class StartScene extends BaseScene {

@@ -1,4 +1,4 @@
-// The rooms of Portal Pals. Pure data, so the solver in the tests (tests/games/portal-solver.mjs) can read it: it
+// The rooms of Portal Pals. Pure data, so the solver in the tests (tests/portal-solver.mjs) can read it: it
 // proves that every room can be done by one player, and finds the fewest portals (`par`).
 //
 // #  wall        W  white wall (portals stick here)   .  floor     (space) gap

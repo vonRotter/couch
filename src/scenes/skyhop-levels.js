@@ -10,7 +10,7 @@
 //
 // Ground is normally rows 12-13 (top at y = 2). A tile in row r has its top at y = 14 - r.
 // A single jump climbs ~3 tiles, a double jump ~5, a wall jump ~2.5 more (skyhop/moves.js).
-// tests/games/skyhop.test.mjs searches every level for a way to the flag with the real movement rules.
+// tests/skyhop.test.mjs searches every level for a way to the flag with the real movement rules.
 
 const GOAL = [
   '....................',

@@ -130,7 +130,7 @@ class Game {
 
     this.assist = assist; // "Help me play" settings (core/assist.js), also for tests
     this.voiceLog = voiceLog; // what was said last (tests)
-    this.stringKeys = stringKeys; // every text key per language (tests/strings.mjs)
+    this.stringKeys = stringKeys; // every text key per language (tests/strings.test.mjs)
     this.current = null;
     this.switching = false;
     // Story campaign: the stage being played ({ id, opts, stats }), or null in free play.
@@ -264,7 +264,7 @@ class Game {
   }
 
   /**
-   * The "Help me play" page. On a profile's own island: that profile's settings. Elsewhere: the device default
+   * The "Help me play" page. For one child: that profile's settings. Elsewhere: the device default
    * (guests and the shared island) and every profile playing. onClose: where to go back to.
    */
   openAssist(onClose = null) {
@@ -421,7 +421,7 @@ class Game {
 
   /**
    * A co-op game on the shared island was finished (MiniGame.finish): every player who joined as a profile
-   * gets coins and maybe a badge on their own island (core/coop.js). Games on a profile's island do not count.
+   * gets coins and maybe a badge on their own island (core/coop.js). Games one child plays alone do not count.
    */
   coopFinished(scene) {
     if (this.solo || !scene.key) return;

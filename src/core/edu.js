@@ -70,7 +70,7 @@ export function speak(text) {
 }
 
 /**
- * The school house on a profile's own island (solo island) keeps each learning game's level and progress
+ * The school house on the island opens the learning games for one child, and Couch keeps each learning game's level and progress
  * in the profile's save: progress.school = { levels: { id: 0..2 }, plays: { id: n }, best: { id: n } }, and wins, the master
  * tests passed per game and level (learn/finale.js: { klokka0: 1..3 }; not there in older saves).
  * id is the school's game id (spelling, math, klokka, penger, rimord, learnmix, quiz). On the shared island

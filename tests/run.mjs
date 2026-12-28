@@ -18,7 +18,7 @@ const run = (f) => new Promise((done) => {
   p.stderr.on('data', (d) => { out += d; });
   p.on('exit', (code) => { console.log(`\n${f}\n${out.trimEnd()}`); if (code !== 0) failed.push(f); done(); });
 });
-await Promise.all([0, 1, 2].map(async () => { while (queue.length) await run(queue.shift()); }));
+await Promise.all(Array.from({ length: Number(process.env.AT_ONCE) || 3 }, (_, i) => i).map(async () => { while (queue.length) await run(queue.shift()); }));
 await server.close();
 console.log(failed.length ? `\n${failed.length} of ${files.length} files failed: ${failed.join(', ')}` : `\nall ${files.length} files passed`);
 process.exit(failed.length ? 1 : 0);

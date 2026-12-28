@@ -1,7 +1,7 @@
 // The genre passport: video-game genres (a stamp each) and play skills (bronze / silver / gold), per profile.
 //
 // The aim (the owner's): the game teaches children to play video games. Every game belongs to one GENRE and trains two or
-// three SKILLS (the table GAMES below; written out in GENRES.md).
+// three SKILLS (the table GAMES below).
 //   - a STAMP for a genre the first time one of its games is played properly (a level cleared, a match or a round
 //     finished; a game with a page of its own: opening it);
 //   - BRONZE in every skill of a game played properly;
@@ -52,8 +52,8 @@ export const GENRES = [
   { id: 'party', icon: '🎉' },
   { id: 'life', icon: '🌱' },
   { id: 'learning', icon: '📚' },
-  { id: 'arcade', icon: '🕹️' }, // the classic arcade games in the Game Hall
-  { id: 'stealth', icon: '🤫' }, // the odd-adventure round: Sneaky mode on the solo island
+  { id: 'arcade', icon: '🕹️' }, // the classics in the island's Game Hall
+  { id: 'stealth', icon: '🤫' }, // (from the island)
 ];
 
 /** Every game -> { genre, skills, name? }. name: a text key for what is not a game with a name ('game.<key>') of its own. */

@@ -7,7 +7,7 @@
 //
 // Per player (follow the player who plays): forgiving timing, aim help, hold to toggle, button remapping,
 // tutorials and tips (core/tutorial.js: on/off and which tutorials were done or skipped).
-// For the whole screen (one shared screen): game speed, text size, outlines, reduce flashing and shake. On a profile's own island that is
+// For the whole screen (one shared screen): game speed, text size, outlines, reduce flashing and shake. For one child that is
 // the profile's choice; on the shared island the most help anyone playing asked for (slowest speed, biggest
 // text, outlines if anyone wants them), starting from the device default.
 //
@@ -104,7 +104,7 @@ export function saveSettings(id, s) {
 
 
 /**
- * The screen-wide settings for what is on screen now: the solo profile's on its own island, else the device
+ * The screen-wide settings for what is on screen now: the solo profile's when one child plays, else the device
  * default joined with every joined profile (the most help anyone asked for).
  */
 export function screenSettings(game) {

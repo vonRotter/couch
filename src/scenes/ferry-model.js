@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { COLORS, toon, sharedGeo } from '../core/palette.js';
 
-// The Party Pier ferry: a chunky little party boat that carries you between your own island and the
+// The Party Pier ferry: a chunky little party boat that carries you between home and the
 // shared island where everyone plays together. Bow toward +x, about 5 m long and 2.4 m wide; the
 // waterline is at y = 0. userData.flags (a pennant line) and userData.funnel can be animated.
 

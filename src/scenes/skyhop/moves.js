@@ -1,7 +1,7 @@
 import { platformerControl } from '../../core/physics2d.js';
 
 // How a bean moves in Sky Hop: the shared platformer controller plus three moves of this game's own.
-// No three.js here, so tests/games/skyhop.test.mjs can search the levels with exactly the same rules.
+// No three.js here, so tests/skyhop.test.mjs can search the levels with exactly the same rules.
 //   wall jump     push against a wall in the air (you slide slowly) and press [A]; the same wall works again only
 //                 after the ground or the wall across, so one wall is never a ladder, but two are
 //   ground pound  press down in the air: a short hang, then straight down. Breaks blocks, stuns what stands near

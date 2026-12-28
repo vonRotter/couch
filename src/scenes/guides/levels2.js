@@ -1,7 +1,7 @@
 // Grumble Guides, levels 6 to 12. The same letters as in guides.js, plus:
 //   J  mushroom (throws a grumble nine cells up)   a b  pipe (in at a, out at b)
 //   K  bell, G  gate (every gate opens when a grumble touches the bell)
-// tests/games/guides.test.mjs holds a worked solution for every level and plays it.
+// tests/guides.test.mjs holds a worked solution for every level and plays it.
 export const MORE_LEVELS = [
   { // the wall is too high to jump off and too hard to dig: somebody has to climb over and ring the bell
     theme: 'sunset', total: 14, goal: 10, time: 220, interval: 1.7, dir: 1, jobs: { stopper: 1, umbrella: 2, climber: 2 },

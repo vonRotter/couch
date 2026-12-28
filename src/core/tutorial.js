@@ -9,7 +9,7 @@
 //   - the first card (TutorialCard, a main.js modal like the help offers) asks "Show me how" or
 //     "I know how to play" the first time a tutorial would start; every player votes, and the steps go only to
 //     those who want them (with nobody answering for 30 s it shows the tutorial);
-//   - the pause menu has "Skip the tutorial" while one runs (the solo island's menu: "Skip the farming steps");
+//   - the pause menu has "Skip the tutorial" while one runs;
 //   - "Help me play" has "Tutorials and tips": off skips them all, turning it on again brings every one back.
 // Remembered per profile like the other assists (profile.assist.tutorials / tutSeen / tutSkipped, core/assist.js);
 // guests and the shared island use the device default. A tutorial done or skipped is not shown again.
@@ -52,7 +52,7 @@ addStrings({
 
 // ---------- whose settings ----------
 
-/** The settings ids for these players: on a profile's own island that profile; else each player's profile, '' for guests. */
+/** The settings ids for these players: for one child that profile; else each player's profile, '' for guests. */
 function idsFor(game, players) {
   if (game?.solo?.profile) return [game.solo.profile.id];
   const ids = new Set((players || []).filter(Boolean).map((p) => p.profileId || ''));

@@ -1,7 +1,7 @@
 # Plan: Couch as a cosy hub, games in their own repos
 
-Status, 28 December 2026: the living room is built (on the development branch, not published). Lighthouse Caves and The
-Aquarium stand on their own, ready for their first publishing. Nothing has been removed from Couch.
+Status, 28 December 2026: the living room is built, and everything in steps 1 to 4 and 6 below has moved, apart from Knights &
+Builders. Party (the shared island and its games) is still in this repo.
 
 Decided by the owner: the games move to their own repos. Couch becomes a cosy hub to reach them from: **a living room, where
 a child plays with toys, and the games are what the child imagines.** They share one profile. They do not need to look
@@ -25,22 +25,22 @@ child imagines. A menu and the mouse do the same without walking.
 - **The television** has the nine arcade classics.
 - **The window** shows the time of day and the season. **The mirror** is where the child chooses how to look.
 - **Photos on the wall**, one for each game that is won. Only a won game gives something.
-- **The island** is a toy as well, with its farm, village, and fishing. It stays inside Couch until it moves.
+- **The island** is a toy as well, with its farm, village, and fishing.
 
-Code: `src/scenes/room/` (`toys.js` has the list of toys and what each one starts). Tests: `tests/room/`.
+Code: `src/scenes/room/` (`toys.js` has the list of toys and what each one starts). Tests: `tests/room.test.mjs`.
 
 ## 3. Where everything goes
 
-Lines of code are today's, without tests and shared basics.
+Lines of code are from before the move, without tests and shared basics.
 
 | New repo | What goes in | Lines | How hard |
 | --- | --- | ---: | --- |
 | Lighthouse Caves | the adventure game | 10,100 | Easy |
 | Pudding Island | the point-and-click game | 8,900 | Easy |
 | Bean Brigade | the tactics game | 5,100 | Easy |
-| Pillow Keep | solo *and* co-op: they share monsters, rooms, and loot | 12,700 | Medium |
+| Pillow Keep | the solo game, with the parts of the co-op keep it uses; the co-op keep stays with the party games | 12,700 | Medium |
 | Knights & Builders | Versus and the Golden Bean campaign | 7,200 | Medium |
-| Crystal Caves | the co-op cave run | 3,600 | Easy |
+| Crystal Caves | the cave run for one; the co-op run stays with the party games | 3,600 | Easy |
 | Party | the shared island, all the party games, the co-op story, and the learning games | about 49,000 | Medium |
 | The Aquarium | the dive, as a game of its own | 6,000 | Medium: needed a start, a shop, and an ending |
 | The Island | farm, village, fishing, café, building | about 35,000 | Hard: last |
@@ -49,15 +49,16 @@ Lines of code are today's, without tests and shared basics.
   is part of the fun. Nineteen small repos would break that and be a lot of upkeep.
 - **Sky Hop, Grumble Guides, and Laser Ducks** (2,100 to 2,400 lines each) are small. They go to Party first, and get
   repos of their own if they grow.
-- **The arcade classics** (4,600 lines) stay in Couch.
+- **The arcade classics** (4,600 lines) went with the island: its Game Hall and puzzle locks are built on them. The living
+  room's television opens them there.
 - **Already in repos of their own:** Soulspire, Starhop, Foothold, Starlite, Beanopocene, and Tachyon. Only the link back
   changes. Tenning is linked as today.
 
 **Overlap to decide later:** Pillow Keep Solo and Soulspire are both action role-playing games. Both can stay in the room,
 but only one should be developed further.
 
-**Repos so far** (made by the owner): `lighthousecaves`, `aquarium`, `puddingisland`, `beanbrigade`, `crystalcaves`, and
-`pillowkeep`. **Not made yet:** Knights & Builders, Party, and The Island.
+**Moved:** Lighthouse Caves, The Aquarium, Pudding Island, Bean Brigade, Crystal Caves, Pillow Keep, and The Island (with
+the Game Hall's arcade classics). **Still here:** Knights & Builders and Party.
 
 ## 4. The shared profile
 
@@ -95,9 +96,9 @@ and `p.<profile>.time.<game>` (`{ v: 1, days: { 'YYYY-MM-DD': seconds } }`, play
 | 2 | The new hub, next to today's island | Can be tried with the seven guest games and Lighthouse Caves before anything is replaced |
 | 3 | Pudding Island, Bean Brigade, Crystal Caves | The other easy ones |
 | 4 | Pillow Keep, Knights & Builders | Also played co-op from the shared island, so that link must move too |
-| 5 | Party | Its rewards are written straight into Couch's save today, and must use the contract instead |
+| 5 | Party | Its rewards use the contract now (a mailbox), so it can move or stay. Not decided |
 | 6 | The Island | Most tangled. The hub must already stand without it |
-| 7 | Clean up Couch | What is left is the hub, the profiles, and the arcade |
+| 7 | Clean up Couch | Done for what has moved |
 
 The live Couch keeps working after every step. No new features are added to a game while it is being moved.
 
