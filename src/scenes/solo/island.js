@@ -104,7 +104,7 @@ const ROOMS = [
 ];
 // the menu ([MENU]: Esc or Start, Q too): keep playing, the other ways to play, and the settings a gamepad has no key for
 // 'island' is "Play together" (the shared island, like the Party Pier ferry); the story is a place there now
-const MENU = ['resume', 'deco', 'island', 'solo', 'assist', 'voice', 'chars', 'sound', 'music', 'amb', 'lang', 'help']; // assist: Help me play // (sound: M is the map here)
+const MENU = ['resume', 'deco', 'room', 'island', 'solo', 'assist', 'voice', 'chars', 'sound', 'music', 'amb', 'lang', 'help']; // assist: Help me play // (sound: M is the map here)
 // panels where Esc closes (it arrives as their [C]); anywhere else that is not walking it pauses (freezePause)
 const ESC_BACK = new Set(['bag', 'zzbench', 'shop', 'letter', 'cook', 'bench', 'shelf', 'deco', 'museum', 'album', 'board', 'journal', 'crabs', 'today', 'mystery', 'school', 'pier', 'photo', 'scope', 'post']);
 const BRIDGE_WOOD = 10;
@@ -2195,6 +2195,7 @@ export class SoloIslandScene extends BaseScene {
     this.modeEl = null;
     this.game.audio.play('join');
     this.flush();
+    if (k === 'room') { this.launching = true; this.game.openRoom(); return; } // home to the living room (scenes/room)
     if (k === 'island') { this.launching = true; this.game.goTogether(); return; } // play together (as the ferry)
     if (k === 'solo') {
       setPadLayout('default'); // the profile picker is a shared menu: A picks, B goes back, X voice

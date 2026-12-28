@@ -13,6 +13,7 @@ import { t, tFor, setLang, getLang, setButtonSource, stringKeys } from './core/i
 import { esc } from './core/ui.js';
 import { HubScene } from './scenes/hub.js';
 import { SoloIslandScene } from './scenes/solo/island.js';
+import { RoomScene } from './scenes/room/room.js';
 import './scenes/solo/devtime.js'; // playtest time machine, hidden unless ?dev (F9)
 import { BubbleScene } from './scenes/bubble.js';
 import { PlatformerScene } from './scenes/platformer.js';
@@ -49,7 +50,7 @@ import { KeepSoloScene } from './scenes/keepsolo.js';
 import { StoryScene, STORY_GAMES } from './scenes/story.js';
 import { ArcadeScene } from './scenes/arcade/scene.js';
 import { ARCADE_KEYS } from './scenes/arcade/defs.js';
-import { activateProfile, updateProfile, soloSaveKey, getProfile } from './core/profiles.js';
+import { activateProfile, activeProfileId, updateProfile, soloSaveKey, getProfile } from './core/profiles.js';
 import { StartScene } from './scenes/start.js';
 import { coopReward, nameList } from './core/coop.js';
 import { winCrate } from './core/place.js';
@@ -158,7 +159,10 @@ class Game {
 
     window.addEventListener('resize', () => this.resize());
     // The game starts with the player picker (the last player chosen), then that player's own island.
+    // Back from a guest game (#solo): straight home as that player, not through the picker again.
+    const back = hash === '#solo' ? getProfile(activeProfileId()) : null;
     this.setScene(() => (hash === '#together' ? new HubScene(this, {}) : new StartScene(this)));
+    if (back) this.enterSolo(back, 'kb0');
     this.loop();
   }
 
@@ -310,15 +314,25 @@ class Game {
     this.ui.wipe(() => this.setScene(make)).then(() => { this.switching = false; });
   }
 
-  /** Back from a game: to the player's own island (solo) or to the shared island (the story is a place there). */
+  /**
+   * Back from a game: to where the player started it, the living room or their own island (solo), or to the shared
+   * island (the story is a place there).
+   */
   goHub(fromGame = null) {
     if (this.campaign) { this.backToStory(); return; }
-    const make = this.solo
-      ? () => new SoloIslandScene(this, { fromGame })
-      : () => new HubScene(this, { fromGame });
+    const make = this.solo ? this.soloHome(fromGame) : () => new HubScene(this, { fromGame });
     if (!this.current) this.setScene(make);
     else this.transition(make);
   }
+
+  /** Where a player on their own is at home now: the living room (scenes/room), or the island when they went out there. */
+  soloHome(fromGame = null) {
+    return this.solo.place === 'island' ? () => new SoloIslandScene(this, { fromGame }) : () => new RoomScene(this, { fromGame });
+  }
+
+  /** From the living room out to the player's own island, and home again. */
+  openIsland() { this.solo.place = 'island'; this.transition(() => new SoloIslandScene(this)); }
+  openRoom() { this.solo.place = 'room'; this.transition(() => new RoomScene(this)); }
 
   // ---------- story campaign ----------
 
@@ -348,10 +362,11 @@ class Game {
   // ---------- solo island, the start screen and playing together ----------
 
   /**
-   * Play on a profile's own island: one player (the device that chose it, joined if needed), the profile's
-   * own saves. opts.fromGame: where to appear ('ferry': at the Party Pier, back from the shared island).
+   * Play as a profile: one player (the device that chose it, joined if needed), the profile's own saves, at home in the
+   * living room. opts.fromGame: where to appear ('ferry': back from the shared island, 'start': chosen just now);
+   * opts.place 'island': straight to the profile's own island.
    */
-  enterSolo(profile, deviceId, { fromGame = null } = {}) {
+  enterSolo(profile, deviceId, { fromGame = null, place = 'room' } = {}) {
     let keep = this.roster.players.find((p) => p.deviceId === deviceId) || null;
     if (!keep && !deviceId) keep = this.roster.players.find((p) => p.profileId === profile.id) || this.roster.players[0] || null;
     for (const p of [...this.roster.players]) if (p !== keep) this.roster.leave(p);
@@ -359,12 +374,12 @@ class Game {
     if (!keep && dev) keep = this.roster.join(dev);
     activateProfile(profile);
     this.roster.useSave(soloSaveKey(profile.id));
-    this.solo = { profile };
+    this.solo = { profile, place };
     if (keep) this.applyProfile(keep, profile);
     setVoice(profile.voice);
     setBabble(profile.babble === true);
     if (profile.voice) say(t('solo.welcome', { name: profile.name }), 'narrator');
-    this.transition(() => new SoloIslandScene(this, { fromGame }));
+    this.transition(this.soloHome(fromGame));
   }
 
   /**
