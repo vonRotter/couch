@@ -200,6 +200,27 @@ const tests = {
     assert.deepEqual(log, ['lighthousecaves', 'puddingisland', 'beanbrigade', 'crystalcaves', 'pillowkeep']);
   },
 
+  async 'the time in moved games counts on the parents\' page, and the cave\'s crystal comes only when it is won'(page) {
+    await home(page);
+    const r = await page.evaluate(async () => {
+      const G = window.game, id = G.solo.profile.id, d = new Date();
+      const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      localStorage.setItem(`p.${id}.time.crystalcaves`, JSON.stringify({ v: 1, days: { [day]: 25 * 60, '2020-01-01': 9999 } }));
+      localStorage.setItem(`p.${id}.time.aquarium`, '{ broken');
+      G.openParentPage();
+      const bar = [...document.querySelectorAll('.pg-bars div')].pop(), out = [bar.querySelector('b').textContent, bar.title];
+      G.parentPage.close();
+      return out;
+    });
+    assert(+r[0] >= 25 && +r[0] <= 27 && /Crystal Caves 25 min/.test(r[1]), JSON.stringify(r));
+    const crystal = async () => { await page.evaluate(() => window.game.openIsland()); await page.waitForFunction(() => window.game.current?.constructor?.name === 'SoloIslandScene' && !window.game.switching && window.game.current.player); return page.evaluate(() => window.game.current.save.mail.filter((m) => m.id === 'cave').length); };
+    assert.equal(await crystal(), 0);
+    await page.evaluate(() => localStorage.setItem(`p.${window.game.solo.profile.id}.island.from.crystalcaves`, JSON.stringify({ v: 1, done: { cave1: 1, beaten: 2 } })));
+    await page.evaluate(() => window.game.goHub());
+    await sim(page, 1);
+    assert.equal(await crystal(), 1);
+  },
+
   async 'mouse: a click on a toy walks there and plays'(page) {
     await home(page);
     const xy = await R(page, (r) => { const v = r.camera.position.clone(); const o = r.toy('rocket'); v.set(o.at[0], 0.9, o.at[2]); r.camera.updateMatrixWorld(); v.project(r.camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; });

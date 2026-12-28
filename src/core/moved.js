@@ -49,7 +49,21 @@ export function bridgeMoved(profileId, progress, store = globalThis.localStorage
   return JSON.stringify(parts(progress)) !== before;
 }
 
-/** Was this game played on that day ('YYYY-MM-DD')? The games write down their own play time (p.<id>.time.<game>). */
-export function playedOn(profileId, repo, day, store = globalThis.localStorage) {
-  try { return JSON.parse(store.getItem(`p.${profileId}.time.${repo}`))?.days?.[day] > 0; } catch { return false; }
+/** The seconds a moved game wrote down for a day ('YYYY-MM-DD'): p.<id>.time.<game> = { v: 1, days: { day: seconds } }. */
+export function secondsOn(profileId, repo, day, store = globalThis.localStorage) {
+  try { return Math.max(0, +JSON.parse(store.getItem(`p.${profileId}.time.${repo}`))?.days?.[day] || 0); } catch { return 0; }
+}
+
+/** The passport's last days (lastDays: [{ date, s, g: { game: seconds } }]) with the time in the moved games added. */
+export function withMovedTime(profileId, days, store = globalThis.localStorage) {
+  return days.map((d) => {
+    const key = d.day; // (the same local calendar day as theirs)
+    const g = { ...d.g };
+    let s = d.s;
+    for (const repo of Object.keys(OLD_KEY)) {
+      const n = secondsOn(profileId, repo, key, store);
+      if (n) { s += n; g[OLD_KEY[repo]] = (g[OLD_KEY[repo]] || 0) + n; }
+    }
+    return { ...d, s, g };
+  });
 }

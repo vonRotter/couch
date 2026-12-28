@@ -3,6 +3,7 @@ import { esc } from './ui.js';
 import { PLAYER_COLORS } from './palette.js';
 import { listProfiles, soloSaveKey } from './profiles.js';
 import { profileSettings } from './assist.js';
+import { withMovedTime } from './moved.js';
 import { menuDevices } from './assistmenu.js';
 import {
   GENRES, SKILLS, TRIALS, GAMES, MEDALS, LEVEL_NAMES, loadPassport, skillLevel, lastDays, flushPlayTime, gameName,
@@ -128,7 +129,7 @@ export class ParentPage {
     const P = loadPassport(prof.id);
     const css = (PLAYER_COLORS[prof.colorIndex] || PLAYER_COLORS[0]).css;
     // time per day
-    const days = lastDays(P, 14);
+    const days = withMovedTime(prof.id, lastDays(P, 14));
     const max = Math.max(600, ...days.map((d) => d.s));
     const bars = days.map((d) => {
       const top = Object.entries(d.g).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, s]) => `${k === 'island' || k === 'hub' ? k : gameName(k)} ${fmtTime(s)}`).join(', ');
