@@ -484,10 +484,10 @@ export class RoomScene extends BaseScene {
     this.live(dt);
   }
 
-  /** Before the mirror: facing us, and turning about slowly while something with a back to it is chosen. */
+  /** Before the mirror: facing us, and turning a little from side to side while hair or clothes are chosen (the mirror shows the back). */
   pose() {
     const turn = this.list?.rows()[this.list.i]?.turn || 0, T = this.time;
-    this.child.want = 0.16 + Math.sin(T * 0.9) * (0.12 + turn * 1.3);
+    this.child.want = 0.16 + Math.sin(T * 0.9) * (0.12 + turn * 0.4);
   }
 
   idle(dt) { this.child.update(dt, 0); this.live(dt); }
@@ -506,6 +506,11 @@ export class RoomScene extends BaseScene {
     const B = this.base, dim = 1 - 0.86 * k;
     this.hemi.intensity = B.hemi * dim; this.sun.intensity = B.sun * dim; this.lampL.intensity = B.lamp * dim; this.fireL.intensity = B.fire * (1 + fl) * dim;
     if (o) { this.spot.position.set(o.at[0] - 1, o.at[1] + 6, o.at[2] + 3.5); this.spot.target.position.set(o.at[0], o.at[1] + 0.4, o.at[2]); this.spot.intensity = (o.id === 'aquarium' ? 6 : 42) * k; }
+    else if (this.close) { // a clear light by the mirror, so that colours look like themselves in the evening too
+      const [x, z] = MIRROR.stand;
+      this.spot.position.set(x + 1.3, 2.9, z + 4.2); this.spot.target.position.set(x, 0.95, z); this.spot.intensity = (11 - 9 * this.sky.day) * this.close;
+    } else this.spot.intensity = 0;
+    this.spot.color.set(o ? 0xffe2b0 : 0xffffff);
     this.child.group.visible = !o || k < 0.7; // (the camera goes past them)
     this.dark.style.opacity = (0.85 * k).toFixed(3);
     if (this.snow) {

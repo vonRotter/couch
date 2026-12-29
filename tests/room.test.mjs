@@ -173,6 +173,13 @@ const tests = {
       const at = eyes.clone().project(r.camera), up = r.child.group.position.clone().project(r.camera), box = r.list.el.getBoundingClientRect();
       return { facing: to.dot(look), x: (at.x + 1) / 2 * innerWidth, tall: (at.y - up.y) / 2 * innerHeight, panel: box.left, top: box.top, bottom: box.bottom, glass: r.mirror.userData.live };
     });
+    const least = await R(page, (r) => { // also while turning about, whatever is being chosen
+      let least = 1;
+      for (let i = 0; i < r.list.rows().length; i++) { r.list.i = i; for (let n = 0; n < 240; n++) { r.time += 1 / 30; r.pose(); least = Math.min(least, Math.cos(r.child.want - Math.atan2(r.camera.position.x - r.pos.x, r.camera.position.z - r.pos.y))); } }
+      r.list.i = 0;
+      return least;
+    });
+    assert(least > 0.75, `the face is always seen: ${least}`);
     assert(see.facing > 0.9, `looks at us: ${see.facing}`);
     assert(see.x > 100 && see.x < see.panel - 80 && see.tall > 250, `close, and clear of the list: ${JSON.stringify(see)}`);
     assert(see.top >= 0 && see.bottom <= 720, 'the whole list is on the screen');
