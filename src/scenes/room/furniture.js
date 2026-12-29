@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Reflector } from 'three/addons/objects/Reflector.js';
 import { Build, lit, picture } from './build.js';
 
 // The living room: x from left (-10) to right (10), z from the back wall (-5.5) to the open front (5.5).
@@ -38,7 +39,17 @@ export function shell() {
   b.box(ww, 0.08, 0.12, 0xfffaf0, cx, W[2] + wh * 0.62, R.back, { round: 0.02 });
   b.cyl(0.035, 0.035, ww + 1.5, OAK_D, cx, W[3] + 0.35 - (ww + 1.5) / 2, R.back + 0.24, { r: [0, 0, Math.PI / 2] });
   for (const s of [-1, 1]) for (let i = 0; i < 5; i++) b.cyl(0.11, 0.14, wh + 0.75, i % 2 ? 0xc4573f : 0xd06a50, cx + s * (ww / 2 + 0.55 - i * 0.17), W[2] - 0.35, R.back + 0.22 + (i % 2) * 0.05, { seg: 12 });
-  g.add(floor, b.mesh());
+  // the wall we look in through, with the door: only the mirror sees it
+  const front = picture(R.x * 2, R.h, (x, w, h) => {
+    const m = w / (R.x * 2), box = (c, x0, y0, bw, bh) => { x.fillStyle = c; x.fillRect(x0 * m, h - (y0 + bh) * m, bw * m, bh * m); };
+    box('#e9c9a0', 0, 0, R.x * 2, R.h); box('#f3e4cc', 0, 0, R.x * 2, 0.24); box('#f3e4cc', 0, R.h - 0.16, R.x * 2, 0.16);
+    box('#fffaf0', 4.4, 0, 2.3, 3.75); box('#5f9aa0', 4.55, 0, 2, 3.6);
+    for (const y of [0.35, 1.95]) for (const k of [4.8, 5.65]) box('#4f868c', k, y, 0.65, 1.3);
+    box('#e9b44c', 6.28, 1.62, 0.12, 0.12);
+  }, { px: 50 });
+  Object.assign(front.material, { emissive: new THREE.Color(0xffffff), emissiveMap: front.material.map, emissiveIntensity: 0.3 }); // (the light falls on its other side)
+  front.rotation.y = Math.PI; front.position.set(0, R.h / 2, R.front + 1.35);
+  g.add(floor, front, b.mesh());
   return { g, window: W };
 }
 
@@ -99,8 +110,8 @@ export function furniture() {
   return { g, b, solid };
 }
 
-/** The mirror: a silvery oval in a wooden frame. */
-export function mirror() {
+/** The mirror: an oval in a wooden frame. simple: a silvery one that shows nothing. */
+export function mirror(simple = false) {
   const b = new Build();
   b.box(1.0, 0.1, 0.6, OAK_D, 0, 0, 0).add(new THREE.TorusGeometry(0.5, 0.06, 12, 36), OAK, 0, 1.12, 0, { s: [1, 1.75, 1], r: [-0.08, 0, 0] });
   for (const s of [-1, 1]) b.box(0.08, 1.25, 0.08, OAK_D, s * 0.6, 0, -0.02);
@@ -108,6 +119,15 @@ export function mirror() {
   face.scale.y = 1.75; face.rotation.x = -0.08; face.position.set(0, 1.12, 0.02);
   const g = new THREE.Group();
   g.add(b.mesh(), face);
+  if (!simple) { // a real one: it shows the room, and follows along (live) while somebody is close to it
+    face.position.z = 0.005;
+    const r = new Reflector(new THREE.CircleGeometry(0.49, 40), { textureWidth: 512, textureHeight: 896, color: 0x8a8f94 }), draw = r.onBeforeRender;
+    r.scale.y = 1.75; r.rotation.x = -0.08; r.position.set(0, 1.12, 0.02);
+    let drawn = false;
+    r.onBeforeRender = (...a) => { if (g.userData.live || !drawn) { drawn = true; draw.apply(r, a); } };
+    g.userData.glass = r;
+    g.add(r);
+  }
   return g;
 }
 

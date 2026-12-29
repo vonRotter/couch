@@ -211,7 +211,7 @@ function moonbase() {
   return { g: grp(b.mesh(), ...T, lampM, dome), live(dt, k, t) { T.forEach((x, i) => { x.rotation.y = i * 2 + Math.sin(t * (0.5 + 2 * k) + i * 2) * 1.1; }); lampM.material.emissiveIntensity = 1.4 + 2 * k; } };
 }
 
-/** Three little spaceships on a stand: Starlite. */
+/** Three little spaceships on a stand: Tachyon. */
 function ships() {
   const b = new Build();
   b.cyl(0.5, 0.54, 0.1, 0x3a3560, 0, 0, 0);
@@ -222,18 +222,55 @@ function ships() {
   return { g: grp(b.mesh(), ...M), live(dt, k, t) { M.forEach((m, i) => { m.rotation.z = Math.sin(t * 1.8 + i * 1.3) * (0.05 + 0.35 * k); m.position.y = S[i][1] + Math.sin(t * 2.2 + i) * (0.01 + 0.06 * k); }); } };
 }
 
-/** An oval race track for a fast blue car: Tachyon. */
-function track() {
-  const b = new Build(), rx = 1.05, rz = 0.62, n = 40, P = (a, k = 1) => [Math.cos(a) * rx * k, Math.sin(a) * rz * k];
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2, [x, z] = P(a), dir = Math.atan2(Math.cos(a) * rz, -Math.sin(a) * rx), len = Math.hypot(Math.sin(a) * rx, Math.cos(a) * rz) * (Math.PI * 2 / n) * 1.25;
-    b.box(len, 0.05, 0.3, 0x3f3c55, x, 0, z, { r: [0, -dir, 0], round: 0 });
-    for (const k of [0.87, 1.13]) { const [ex, ez] = [x + Math.cos(a) * 0.16 * Math.sign(k - 1), z + Math.sin(a) * 0.16 * Math.sign(k - 1)]; b.box(len * 0.98, 0.1, 0.035, i % 2 ? 0xe8524f : 0xf4f1ea, ex, 0, ez, { r: [0, -dir, 0], round: 0 }); }
+/** A picture on the floor that has lost its colours, and what it takes to paint them back: Starlite. */
+function paints() {
+  const W = 2.0, H = 1.25, b = new Build(), pots = [[-0.62, -0.86, 0xff3da5], [0.02, -0.9, 0x2fa8f0], [0.64, -0.84, 0xffc21f]];
+  b.box(W + 0.1, 0.018, H + 0.1, 0xfffaf0, 0, 0, 0, { round: 0 });
+  for (const [x, z, c] of pots) {
+    b.cyl(0.2, 0.18, 0.3, 0xd9dce6, x, 0, z).tor(0.2, 0.018, 0xb4b9c9, x, 0.3, z, { r: [Math.PI / 2, 0, 0] }).cyl(0.186, 0.186, 0.02, c, x, 0.288, z).cyl(0.203, 0.197, 0.13, c, x, 0.09, z);
+    b.sph(0.045, c, x + 0.12, 0.27, z + 0.165, { s: [1, 1.7, 0.5] }).sph(0.035, c, x + 0.05, 0.26, z + 0.195, { s: [1, 2.2, 0.5] }); // (it ran over)
   }
-  b.box(0.05, 0.5, 0.05, 0xf4f1ea, -0.2, 0, 0.38).box(0.05, 0.5, 0.05, 0xf4f1ea, -0.2, 0, 0.86).box(0.06, 0.14, 0.56, 0x3ab6d8, -0.2, 0.44, 0.62);
-  const car = new Build().box(0.32, 0.07, 0.15, 0x3ab6d8, 0, 0.06, 0, { round: 0.03 }).box(0.14, 0.06, 0.11, 0x24304f, -0.02, 0.12, 0, { round: 0.025 }).box(0.04, 0.05, 0.19, 0xf4f1ea, -0.15, 0.12, 0, { round: 0.01 }).mesh();
-  let a = 1.2;
-  return { g: grp(b.mesh(), car), live(dt, k) { a += dt * 5.5 * k; const [x, z] = P(a); car.position.set(x, 0, z); car.rotation.y = -Math.atan2(Math.cos(a) * rz, -Math.sin(a) * rx); } };
+  for (const [x, z, r, c] of [[-1.16, 0.3, 0.1, 0x2fa8f0], [-1.24, 0.12, 0.05, 0x2fa8f0], [1.18, -0.3, 0.12, 0xff3da5], [1.3, -0.12, 0.05, 0xff3da5], [0.4, 0.74, 0.07, 0xffc21f]]) b.sph(r, c, x, 0.004, z, { s: [1, 0.12, 0.85] });
+  // the same picture twice: grey, and as it should be; the colours are let through where it is painted
+  const scene = (x, w, h, C) => {
+    const hill = (y, a, f, c) => { x.fillStyle = c; x.beginPath(); x.moveTo(0, h); for (let i = 0; i <= w; i += 6) x.lineTo(i, h * y + Math.sin(i / f) * a); x.lineTo(w, h); x.fill(); };
+    x.fillStyle = C[0]; x.fillRect(0, 0, w, h);
+    x.fillStyle = C[1]; x.beginPath(); x.arc(w * 0.8, h * 0.22, h * 0.12, 0, 7); x.fill();
+    for (let i = 0; i < 4; i++) { x.strokeStyle = C[2 + i]; x.lineWidth = h * 0.035; x.beginPath(); x.arc(w * 0.42, h * 0.72, h * (0.56 - i * 0.034), Math.PI, 0); x.stroke(); }
+    hill(0.62, h * 0.04, w * 0.09, C[6]); hill(0.78, h * 0.035, w * 0.13, C[7]);
+    x.fillStyle = C[8]; x.fillRect(w * 0.13, h * 0.52, w * 0.13, h * 0.2); x.fillStyle = C[2]; x.beginPath(); x.moveTo(w * 0.1, h * 0.53); x.lineTo(w * 0.195, h * 0.36); x.lineTo(w * 0.29, h * 0.53); x.fill();
+    x.fillStyle = C[9]; x.fillRect(w * 0.175, h * 0.6, w * 0.04, h * 0.12);
+    for (let i = 0; i < 9; i++) { x.fillStyle = C[1 + (i % 5)]; x.beginPath(); x.arc(w * (0.36 + i * 0.066), h * (0.86 + (i % 3) * 0.035), h * 0.028, 0, 7); x.fill(); }
+  };
+  const page = (C) => { const c = document.createElement('canvas'); c.width = 512; c.height = 320; scene(c.getContext('2d'), 512, 320, C); return c; };
+  const grey = page(['#d9d8de', '#eceaee', '#a9a7b1', '#b9b7c0', '#c6c4cc', '#d0ced6', '#bab8c2', '#a5a3ae', '#e4e2e8', '#8e8c98']), full = page(['#9fdcf7', '#ffd23f', '#ff4f7b', '#ff9f3a', '#ffe066', '#7ad36a', '#8fd672', '#4fb85c', '#fff3df', '#8a5fc4']);
+  const blots = [[0.2, 0.55, 0.17, 0], [0.33, 0.3, 0.1, 0.05], [0.8, 0.24, 0.12, 0.25], [0.55, 0.85, 0.12, 0.4], [0.62, 0.45, 0.14, 0.5], [0.1, 0.1, 0.1, 0.6], [0.93, 0.7, 0.1, 0.65], [0.45, 0.6, 0.12, 0.72]];
+  let last = -1;
+  const pic = picture(W, H, () => {}, { px: 256 }), cv = pic.material.map.image, x = cv.getContext('2d');
+  const draw = (k) => {
+    if (Math.abs(k - last) < 0.01) return;
+    last = k;
+    x.drawImage(grey, 0, 0, cv.width, cv.height);
+    x.save(); x.beginPath();
+    for (const [u, v, r, from] of blots) {
+      const q = r + Math.max(0, k - from) * 0.75;
+      if (from > k && from > 0.1) continue;
+      for (let i = 0; i <= 40; i++) { const a = (i / 40) * Math.PI * 2, R = q * cv.width * (0.86 + 0.16 * Math.sin(a * 7 + u * 20) + 0.08 * Math.sin(a * 11 + v * 9)); x[i ? 'lineTo' : 'moveTo'](u * cv.width + Math.cos(a) * R, v * cv.height + Math.sin(a) * R); }
+      x.closePath();
+    }
+    x.clip(); x.drawImage(full, 0, 0, cv.width, cv.height); x.restore();
+    pic.material.map.needsUpdate = true;
+  };
+  draw(0);
+  pic.rotation.x = -Math.PI / 2; pic.position.y = 0.022; pic.receiveShadow = true;
+  // the brush (its tip at 0), at rest on the picture, and painting by itself when we play
+  const brush = new Build().cyl(0.03, 0.045, 0.85, 0xc98a4f, 0, 0.3, 0).sph(0.045, 0xc98a4f, 0, 1.15, 0).cyl(0.062, 0.07, 0.14, 0xb8bccb, 0, 0.18, 0).turn([[0, 0], [0.035, 0.03], [0.075, 0.1], [0.068, 0.2]], 0xff3da5, 0, 0, 0).mesh();
+  const all = at(grp(b.mesh(), pic, at(brush, -0.1, 0.09, 0.2)), 0, 0, 0.2); // (the pots stand behind it)
+  return { g: grp(all), live(dt, k, t) {
+    draw(k);
+    brush.position.set(-0.1 + Math.sin(t * 3.1) * 0.62 * k, 0.09 - 0.05 * k, 0.2 + Math.sin(t * 5.3) * 0.36 * k);
+    brush.rotation.set(0.35 * k, 0, -1.5 + 0.95 * k + Math.sin(t * 3.1) * 0.15 * k);
+  } };
 }
 
 /** Small wooden cars on a board, a gift from a friend's house: Tenning. */
@@ -317,9 +354,9 @@ export const TOYS = [
   { id: 'robots', make: robots, name: 'game.breach', at: [-3.6, 0.03, 3.2], turn: 0, stand: [-3.5, 4.75], r: 1.25, top: 1.1, block: [1.1, 0.85], go: { guest: 'beanbrigade' } },
   { id: 'island', make: island, name: 'room.island', at: [-0.4, 0.03, 0.75], turn: 0.3, stand: [-0.4, 2.25], r: 1.25, top: 1.05, block: [1.02, 1.02], go: { guest: 'island' } },
   { id: 'rocket', make: rocket, name: 'game.starhop', at: [3.1, 0.03, 0.3], turn: 0.3, stand: [3.2, 1.35], r: 1.0, top: 1.95, block: [0.45, 0.45], go: { guest: 'starhop' } },
-  { id: 'ships', make: ships, name: 'game.starlite', at: [5.4, 0.03, -0.1], turn: 0, stand: [5.3, 1.05], r: 1.0, top: 1.45, block: [0.5, 0.5], go: { guest: 'starlite' } },
+  { id: 'ships', make: ships, name: 'game.tachyon', at: [5.4, 0.03, -0.1], turn: 0, stand: [5.3, 1.05], r: 1.0, top: 1.45, block: [0.5, 0.5], go: { guest: 'tachyon' } },
   { id: 'moonbase', make: moonbase, name: 'game.foothold', at: [5.0, 0.03, 2.7], turn: 0, stand: [5.0, 4.1], r: 1.15, top: 1.0, block: [0.98, 0.95], go: { guest: 'foothold' } },
-  { id: 'track', make: track, name: 'game.tachyon', at: [1.9, 0.03, 3.4], turn: 0, stand: [1.9, 4.7], r: 1.15, top: 0.95, block: [1.2, 0.78], go: { guest: 'tachyon' } },
+  { id: 'paints', make: paints, name: 'game.starlite', at: [1.75, 0.03, 3.35], turn: 0, stand: [1.75, 4.75], r: 1.15, top: 0.95, block: [1.05, 0.9], go: { guest: 'starlite' } },
   { id: 'cars', make: woodcars, name: 'game.tenning', at: [8.0, 0.03, 3.6], turn: -0.25, stand: [6.6, 3.85], r: 0.9, top: 0.9, block: [0.78, 0.55], go: { guest: 'tenning' } },
   { id: 'pads', make: pads, name: 'room.together', at: [-8.75, 0.86, 0.5], turn: Math.PI / 2, stand: [-7.45, 0.5], r: 1.0, top: 0.8, go: { together: true } },
 ];

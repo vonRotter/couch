@@ -14,6 +14,7 @@ export const HATS = [
   { stars: 15 },
   { stars: 25 },
   { stars: 40 },
+  ...Array.from({ length: 8 }, () => ({ stars: 0 })), // 7-14: for everyone, from the start
 ];
 
 const STORE_KEY = 'couch-party.v1';

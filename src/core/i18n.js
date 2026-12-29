@@ -15,6 +15,7 @@ const en = {
 
   'color.0': 'Coral', 'color.1': 'Sunny', 'color.2': 'Mint', 'color.3': 'Sky', 'color.4': 'Grape', 'color.5': 'Tangerine',
   'hat.0': 'No hat', 'hat.1': 'Party hat', 'hat.2': 'Flower', 'hat.3': 'Bunny ears', 'hat.4': 'Propeller', 'hat.5': 'Top hat', 'hat.6': 'Crown',
+  'hat.7': 'Woolly hat', 'hat.8': 'Cap', 'hat.9': 'Bow', 'hat.10': 'Cat ears', 'hat.11': 'Pirate hat', 'hat.12': 'Wizard hat', 'hat.13': 'Headphones', 'hat.14': 'Flower crown',
   'device.kb0': 'WASD', 'device.kb1': 'Arrows', 'device.kb2': 'IJKL', 'device.kb3': 'Numpad', 'device.gp': 'Pad {n}',
   'hint.kb0': 'WASD move · Space jump · E use · Q extra', 'hint.kb1': 'Arrows move · Enter jump · R-Shift use · R-Ctrl extra', 'hint.kb2': 'IJKL move · U jump · O use · P extra', 'hint.kb3': 'Num 8456 move · Num 0 jump · Num . use · Num Enter extra',
   'key.space': 'Space', 'key.rshift': 'R-Shift', 'key.rctrl': 'R-Ctrl', 'key.numdec': 'Num .',
@@ -179,6 +180,7 @@ const no = {
 
   'color.0': 'Korall', 'color.1': 'Solgul', 'color.2': 'Mynte', 'color.3': 'Himmel', 'color.4': 'Drue', 'color.5': 'Mandarin',
   'hat.0': 'Ingen hatt', 'hat.1': 'Festhatt', 'hat.2': 'Blomst', 'hat.3': 'Kaninører', 'hat.4': 'Propell', 'hat.5': 'Flosshatt', 'hat.6': 'Krone',
+  'hat.7': 'Strikkelue', 'hat.8': 'Caps', 'hat.9': 'Sløyfe', 'hat.10': 'Katteører', 'hat.11': 'Pirathatt', 'hat.12': 'Trollmannshatt', 'hat.13': 'Hodetelefoner', 'hat.14': 'Blomsterkrans',
   'device.kb0': 'WASD', 'device.kb1': 'Piler', 'device.kb2': 'IJKL', 'device.kb3': 'Talltastatur', 'device.gp': 'Kontroll {n}',
   'hint.kb0': 'WASD gå · Mellomrom hopp · E bruk · Q ekstra', 'hint.kb1': 'Piler gå · Enter hopp · H-Shift bruk · H-Ctrl ekstra', 'hint.kb2': 'IJKL gå · U hopp · O bruk · P ekstra', 'hint.kb3': 'Num 8456 gå · Num 0 hopp · Num , bruk · Num Enter ekstra',
   'key.space': 'Mellomrom', 'key.rshift': 'H-Shift', 'key.rctrl': 'H-Ctrl', 'key.numdec': 'Num ,',

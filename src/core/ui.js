@@ -90,7 +90,8 @@ export class UI {
     return el;
   }
 
-  place(el, pos, camera) {
+  /** inside: never past the left or right edge of the screen. */
+  place(el, pos, camera, inside = false) {
     _v.copy(pos).project(camera);
     if (_v.z > 1 || Math.abs(_v.x) > 1.3 || Math.abs(_v.y) > 1.3) {
       el.style.display = 'none';
@@ -99,7 +100,8 @@ export class UI {
     el.style.display = '';
     // big text ("Help me play") zooms .label elements, and zoom scales their translate too: undo that here
     const z = this.textScale > 1 && el.classList.contains('label') ? this.textScale : 1;
-    const x = (((_v.x + 1) / 2) * window.innerWidth) / z;
+    let x = (((_v.x + 1) / 2) * window.innerWidth) / z;
+    if (inside) { const half = el.offsetWidth / 2 + 10; x = Math.min(window.innerWidth - half, Math.max(half, x)); }
     const y = (((1 - _v.y) / 2) * window.innerHeight) / z;
     el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
   }

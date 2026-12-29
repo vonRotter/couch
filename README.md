@@ -28,9 +28,9 @@ English and Norwegian (bokmål), with optional read-aloud. Built with three.js.
 | Tin robots | [Bean Brigade](https://vonrotter.github.io/beanbrigade/) |
 | Little island | [The Island](https://vonrotter.github.io/island/) |
 | Rocket | [Starhop](https://vonrotter.github.io/starhop/) |
-| Spaceships | [Starlite](https://vonrotter.github.io/starlite/) |
+| Spaceships | [Tachyon](https://vonrotter.github.io/tachyon/) |
 | Moon base | [Foothold](https://vonrotter.github.io/foothold/) |
-| Racing track | [Tachyon](https://vonrotter.github.io/tachyon/) |
+| Paint pots and a grey picture | [Starlite](https://vonrotter.github.io/starlite/) |
 | Wooden cars | Tenning, by another maker, linked with permission |
 | Remotes | playing together (here) |
 

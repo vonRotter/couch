@@ -1408,14 +1408,15 @@ export class HubScene extends BaseScene {
         if (Math.hypot(e.x - s.x, e.z - s.z) < 0.95 && Math.abs(e.y + 0.6 - s.y) < 1.1) {
           s.active = false;
           s.mesh.visible = false;
-          const before = roster.unlockedHats().length;
+          const before = roster.unlockedHats();
           roster.progress.islandStars = [...(roster.progress.islandStars || []), s.index];
           roster.addStars(1);
           this.game.audio.play('star');
           this.confetti.burst(s.mesh.position, 0, { count: 26, speed: 6, colors: PLAYER_COLORS.map((c) => c.hex).concat(COLORS.gold) });
           e.ch.squash(1.3);
-          if (roster.unlockedHats().length > before) {
-            this.game.ui.toast(t('hub.newHat', { hat: hatName(roster.unlockedHats().at(-1)) }), 2600);
+          const hat = roster.unlockedHats().filter((i) => !before.includes(i)).at(-1);
+          if (hat) {
+            this.game.ui.toast(t('hub.newHat', { hat: hatName(hat) }), 2600);
             this.game.audio.play('fanfare');
           }
           break;

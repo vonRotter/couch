@@ -85,6 +85,94 @@ export function makeHat(index) {
       }
       break;
     }
+    case 7: { // woolly hat
+      const wool = mesh(sharedGeo('woolDome', () => new THREE.SphereGeometry(0.46, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2)), toon(0xe8524f), 0, -0.2, 0);
+      wool.scale.y = 0.95;
+      const rim = mesh(sharedGeo('woolRim', () => new THREE.TorusGeometry(0.43, 0.06, 10, 28)), toon(COLORS.white), 0, -0.18, 0);
+      rim.rotation.x = Math.PI / 2;
+      g.add(wool, rim, mesh(sphere(0.1), toon(COLORS.white), 0, 0.28, 0));
+      break;
+    }
+    case 8: { // cap
+      const dome = mesh(sharedGeo('woolDome', () => new THREE.SphereGeometry(0.46, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2)), toon(0x3f8f5f), 0, -0.2, 0);
+      dome.scale.y = 0.84;
+      const peak = mesh(sharedGeo('capPeak', () => new THREE.CylinderGeometry(0.33, 0.33, 0.035, 24)), toon(0x2f6f49), 0, -0.17, 0.35);
+      peak.rotation.x = 0.12;
+      const badge = mesh(sphere(0.09), toon(COLORS.candyYellow), 0, 0.0, 0.405);
+      badge.scale.z = 0.3;
+      badge.rotation.x = -0.45;
+      g.add(dome, peak, badge, mesh(sphere(0.04, 10, 8), toon(0x2f6f49), 0, 0.19, 0));
+      break;
+    }
+    case 9: { // bow
+      for (const s of [-1, 1]) {
+        const loop = mesh(sharedGeo('bowLoop', () => new THREE.ConeGeometry(0.15, 0.26, 16)), toon(COLORS.candyPink), s * 0.13, 0, 0);
+        loop.rotation.z = s * Math.PI / 2;
+        loop.scale.z = 0.5;
+        g.add(loop);
+      }
+      g.add(mesh(sphere(0.07), toon(0xff5d73), 0, 0, 0.01));
+      g.position.set(0.12, 0.05, 0.14);
+      g.rotation.set(-0.25, 0.2, -0.22);
+      break;
+    }
+    case 10: { // cat ears
+      for (const s of [-1, 1]) {
+        const ear = mesh(sharedGeo('catEar', () => new THREE.ConeGeometry(0.16, 0.34, 4)), toon(COLORS.ink), s * 0.24, 0.07, 0);
+        const inner = mesh(sharedGeo('catEarIn', () => new THREE.ConeGeometry(0.1, 0.23, 4)), toon(COLORS.candyPink), s * 0.24, 0.055, 0.065);
+        for (const m of [ear, inner]) { m.rotation.z = -s * 0.35; m.scale.z = 0.6; }
+        g.add(ear, inner);
+      }
+      break;
+    }
+    case 11: { // pirate hat
+      const side = sharedGeo('pirateSide', () => {
+        const s = new THREE.Shape();
+        s.moveTo(-0.52, -0.1); s.quadraticCurveTo(-0.3, 0.02, -0.24, 0.2); s.quadraticCurveTo(0, 0.46, 0.24, 0.2); s.quadraticCurveTo(0.3, 0.02, 0.52, -0.1); s.quadraticCurveTo(0, -0.2, -0.52, -0.1);
+        return new THREE.ExtrudeGeometry(s, { depth: 0.05, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 2, curveSegments: 14 });
+      });
+      const front = mesh(side, toon(COLORS.ink), 0, 0, 0.17), back = mesh(side, toon(COLORS.ink), 0, 0, -0.22), crown = mesh(sphere(0.3), toon(COLORS.ink), 0, -0.02, 0);
+      front.rotation.x = -0.2; back.rotation.x = 0.2;
+      crown.scale.set(1.1, 0.8, 0.9);
+      const skull = mesh(sphere(0.095), toon(COLORS.white), 0, 0.13, 0.225), jaw = mesh(sphere(0.055), toon(COLORS.white), 0, 0.05, 0.245);
+      skull.scale.z = jaw.scale.z = 0.4;
+      g.add(front, back, crown, skull, jaw);
+      for (const s of [-1, 1]) g.add(mesh(sphere(0.022, 8, 6), toon(COLORS.ink), s * 0.037, 0.13, 0.262));
+      break;
+    }
+    case 12: { // wizard hat
+      const brim = mesh(sharedGeo('wizBrim', () => new THREE.CylinderGeometry(0.5, 0.52, 0.035, 28)), toon(0x4b3fa0), 0, -0.05, 0);
+      const cone = mesh(sharedGeo('wizCone', () => new THREE.ConeGeometry(0.33, 0.5, 24)), toon(0x4b3fa0), 0, 0.19, 0);
+      const tip = mesh(sharedGeo('wizTip', () => new THREE.ConeGeometry(0.15, 0.36, 18)), toon(0x4b3fa0), 0.07, 0.42, -0.02);
+      tip.rotation.z = -0.5;
+      const band = mesh(sharedGeo('wizBand', () => new THREE.CylinderGeometry(0.295, 0.33, 0.07, 24)), toon(COLORS.gold), 0, 0.005, 0);
+      g.add(brim, cone, tip, band);
+      for (const [a, y] of [[0.3, 0.16], [-0.5, 0.25], [2.4, 0.18], [3.9, 0.24]]) { const r = 0.3 - y * 0.62; g.add(mesh(sphere(0.03, 8, 6), toon(COLORS.candyYellow), Math.sin(a) * r, y, Math.cos(a) * r)); }
+      break;
+    }
+    case 13: { // headphones
+      const band = mesh(sharedGeo('phoneBand', () => new THREE.TorusGeometry(0.45, 0.035, 10, 28, Math.PI)), toon(COLORS.ink), 0, -0.34, 0);
+      g.add(band);
+      for (const s of [-1, 1]) {
+        const cup = mesh(sharedGeo('phoneCup', () => new THREE.CylinderGeometry(0.13, 0.13, 0.1, 20)), toon(COLORS.candyBlue), s * 0.46, -0.38, 0);
+        const pad = mesh(sharedGeo('phonePad', () => new THREE.CylinderGeometry(0.08, 0.08, 0.12, 18)), toon(COLORS.white), s * 0.46, -0.38, 0);
+        cup.rotation.z = pad.rotation.z = Math.PI / 2;
+        g.add(cup, pad);
+      }
+      break;
+    }
+    case 14: { // flower crown
+      const ring = mesh(sharedGeo('wreath', () => new THREE.TorusGeometry(0.35, 0.035, 8, 26)), toon(0x4f9a5a), 0, -0.06, 0);
+      ring.rotation.x = Math.PI / 2;
+      g.add(ring);
+      for (let i = 0; i < 9; i++) {
+        const a = (i / 9) * Math.PI * 2, x = Math.sin(a) * 0.36, z = Math.cos(a) * 0.36;
+        const petals = mesh(sphere(0.085, 12, 8), toon([COLORS.white, COLORS.candyPink, COLORS.candyYellow][i % 3]), x, -0.03, z);
+        petals.scale.y = 0.7;
+        g.add(petals, mesh(sphere(0.035, 8, 6), toon(i % 3 === 2 ? 0xff8c42 : COLORS.candyYellow), x * 1.16, 0.005, z * 1.16));
+      }
+      break;
+    }
     default:
       break;
   }

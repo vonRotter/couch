@@ -79,7 +79,7 @@ const tests = {
       G.launchGuest = keep.guest; G.startGame = keep.start; G.goTogether = keep.tog;
       return log;
     });
-    assert.deepEqual(res, ['guest pillowkeep', 'guest lighthousecaves', 'guest puddingisland', 'guest soulspire', 'guest beanopocene', 'guest crystalcaves', 'guest aquarium', 'tv 9', 'game castle campaign', 'guest beanbrigade', 'guest island', 'guest starhop', 'guest starlite', 'guest foothold', 'guest tachyon', 'guest tenning', 'together']);
+    assert.deepEqual(res, ['guest pillowkeep', 'guest lighthousecaves', 'guest puddingisland', 'guest soulspire', 'guest beanopocene', 'guest crystalcaves', 'guest aquarium', 'tv 9', 'game castle campaign', 'guest beanbrigade', 'guest island', 'guest starhop', 'guest tachyon', 'guest foothold', 'guest starlite', 'guest tenning', 'together']);
   },
 
   async 'play: E by a toy starts it, and its game comes home to it'(page) {
@@ -152,12 +152,61 @@ const tests = {
     assert.equal(await R(page, (r) => r.near?.id), 'tv');
   },
 
+  async 'mirror: every name can be read, and the child is seen from the front while choosing'(page) {
+    await home(page);
+    for (const [w, h] of [[1280, 720], [1000, 750]]) { // a wide screen, and an old square one
+      await page.setViewportSize({ width: w, height: h });
+      await sim(page, 0.5);
+      for (const n of await R(page, (r) => r.things.length).then((n) => Array.from({ length: n }, (_, i) => i))) {
+        await R(page, (r, G, n) => { r.pos.set(...r.things[n].stand); }, n);
+        await sim(page, 1.2);
+        const b = await R(page, (r) => { const q = r.nameEl.getBoundingClientRect(); return [q.width, q.left, q.right, q.top, q.bottom]; });
+        assert(b[0] > 40 && b[1] >= 0 && b[2] <= w && b[3] >= 0 && b[4] <= h, `name ${n} at ${w}x${h}: ${b}`);
+      }
+    }
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await R(page, (r) => { r.use(r.things.at(-1)); });
+    await sim(page, 1.5);
+    const see = await R(page, (r) => {
+      const v = r.camera.position.clone(), eyes = r.child.eyes.getWorldPosition(v.clone()), to = v.clone().sub(eyes).setY(0).normalize(), look = v.clone().set(0, 0, 1).applyQuaternion(r.child.eyes.getWorldQuaternion(r.camera.quaternion.clone())).setY(0).normalize();
+      r.camera.updateMatrixWorld();
+      const at = eyes.clone().project(r.camera), up = r.child.group.position.clone().project(r.camera), box = r.list.el.getBoundingClientRect();
+      return { facing: to.dot(look), x: (at.x + 1) / 2 * innerWidth, tall: (at.y - up.y) / 2 * innerHeight, panel: box.left, top: box.top, bottom: box.bottom, glass: r.mirror.userData.live };
+    });
+    assert(see.facing > 0.9, `looks at us: ${see.facing}`);
+    assert(see.x > 100 && see.x < see.panel - 80 && see.tall > 250, `close, and clear of the list: ${JSON.stringify(see)}`);
+    assert(see.top >= 0 && see.bottom <= 720, 'the whole list is on the screen');
+    assert(see.glass, 'the mirror shows what happens');
+    // everything there is to choose can be worn, both ways round, and has a name in both languages
+    const bad = await page.evaluate(async () => {
+      const r = window.game.current, out = [], { LISTS } = await import('/src/scenes/room/look.js'), { setLang, getLang } = await import('/src/core/i18n.js'), was = getLang();
+      for (const lang of ['no', 'en']) {
+        setLang(lang);
+        r.list.rows().forEach((row, i) => {
+          if (row.value === undefined) return;
+          const seen = new Set();
+          for (let n = 0; n < 20; n++) { const q = r.list.rows()[i]; if (/\./.test(q.text + q.value)) out.push(q.text + q.value); q.on(n < 16 ? 1 : -1); seen.add(JSON.stringify([r.prof.look, r.prof.hat, r.prof.colorIndex])); }
+          if (seen.size < 5) out.push(`${i}: only ${seen.size}`);
+        });
+      }
+      setLang(was);
+      for (const [k, list] of Object.entries(LISTS)) for (let i = 0; i < list.length; i++) { r.prof.look = { [k]: i }; r.child.dress(r.prof); r.child.group.traverse((o) => { if (o.geometry && ![...o.geometry.attributes.position.array].every(Number.isFinite)) out.push(`${k} ${i}`); }); }
+      return out;
+    });
+    assert.deepEqual(bad, []);
+    await R(page, (r) => { r.list.i = r.list.rows().length - 2; r.renderList(); });
+    await press(page, 'KeyE');
+    assert.equal(await R(page, (r) => r.mode), 'menu', 'a surprise, and still choosing');
+    assert.equal(await R(page, (r) => Object.keys(r.prof.look).length), 9);
+  },
+
   async 'mirror and cat: the look is kept with the player, and the cat may be petted'(page) {
     await home(page);
     await R(page, (r) => r.openLook());
     await sim(page, 0.3);
     const before = await R(page, (r) => JSON.stringify([r.prof.look, r.prof.colorIndex]));
-    await press(page, 'KeyD'); await press(page, 'KeyS'); await press(page, 'KeyD'); await press(page, 'KeyS'); await press(page, 'KeyS'); await press(page, 'KeyA');
+    await press(page, 'KeyD'); for (let i = 0; i < 7; i++) await press(page, 'KeyS'); // (from skin down to the colour)
+    await press(page, 'KeyA');
     const now = await page.evaluate(async () => { const P = await import('/src/core/profiles.js'); const p = P.getProfile(window.game.solo.profile.id); return { look: p.look, color: p.colorIndex, player: window.game.roster.players[0].colorIndex }; });
     assert(now.look && Number.isInteger(now.look.skin) && Number.isInteger(now.look.cut), 'saved');
     assert.notEqual(JSON.stringify([now.look, now.color]), before);

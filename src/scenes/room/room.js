@@ -11,7 +11,8 @@ import { simpleGraphics } from '../../core/gfx.js';
 import { hatName } from '../../core/roster.js';
 import './strings.js';
 import { ROOM, shell, view, furniture, mirror, cat, lamps } from './furniture.js';
-import { Child, lookOf, SKIN, HAIR, CUTS } from './child.js';
+import { Child } from './child.js';
+import { LISTS, lookOf, nextOf } from './look.js';
 import { TOYS, OLD_GAMES } from './toys.js';
 
 // The living room: where Couch begins and where every game comes home to. A child walks about at home; every toy is a
@@ -23,7 +24,7 @@ import { TOYS, OLD_GAMES } from './toys.js';
 
 const SPEED = 4.3, BODY = 0.3, IMAGINE = 2.1; // seconds from sitting down to being there
 const CAT = { at: [-8.55, 0.86, 2.35], stand: [-7.45, 2.35], r: 0.95, top: 0.75, name: 'room.cat', act: 'room.pet' };
-const MIRROR = { at: [-8.9, 0, 4.75], stand: [-7.75, 4.75], r: 0.75, top: 2.35, name: 'room.mirror', act: 'room.look' };
+const MIRROR = { at: [-6.85, 0, 4.0], turn: 0.42, stand: [-6.0, 4.95], r: 0.85, top: 2.35, name: 'room.mirror', act: 'room.look' };
 
 const CSS = `
 .rm-name { position: absolute; left: 0; top: 0; background: rgba(58,36,24,.9); color: #fff4e0; border-radius: 16px; padding: 6px 18px 7px; text-align: center; font-weight: 700;
@@ -43,6 +44,10 @@ const CSS = `
 .rm-menu .pause-item.set span:last-child { color: #b5493a; white-space: nowrap; }
 .rm-menu .sw { display: inline-block; width: 1.1em; height: 1.1em; border-radius: 50%; vertical-align: -.2em; border: 2px solid rgba(58,36,24,.35); }
 .rm-menu .pause-list.two { display: grid; grid-template-columns: 1fr 1fr; width: min(760px, 90vw); }
+/* the mirror's list is long: narrower rows, so that it fits */
+.rm-menu.side .results-title { font-size: clamp(22px, 2.6vw, 42px); }
+.rm-menu.side .pause-list { width: min(400px, 44vw); gap: 4px; margin: 8px auto 6px; }
+.rm-menu.side .pause-item { padding: 2px 16px; font-size: clamp(15px, 1.45vw, 22px); }
 .panel.rm-menu.side { position: absolute; right: 4vw; top: 50%; transform: translateY(-50%); animation: none; }
 .a11y-text .rm-name, .a11y-text .rm-say, .a11y-text .rm-hint { zoom: var(--ts); }
 `;
@@ -112,9 +117,9 @@ export class RoomScene extends BaseScene {
     s.add(g, this.sky.mesh, F.g, F.b.mesh());
     this.solid = F.solid.map(([x, z, hw, hd]) => ({ x, z, hw, hd, a: 0 }));
     this.solid.push({ x: 9.75, z: 0.1, hw: 0.3, hd: 1.9, a: 0 }); // behind the television
-    this.mirror = mirror();
-    this.mirror.position.set(...MIRROR.at); this.mirror.rotation.y = 0.75;
-    this.solid.push({ x: MIRROR.at[0], z: MIRROR.at[2], hw: 0.55, hd: 0.3, a: 0.75 });
+    this.mirror = mirror(simpleGraphics());
+    this.mirror.position.set(...MIRROR.at); this.mirror.rotation.y = MIRROR.turn;
+    this.solid.push({ x: MIRROR.at[0], z: MIRROR.at[2], hw: 0.55, hd: 0.3, a: MIRROR.turn });
     this.cat = cat();
     this.cat.position.set(...CAT.at); this.cat.rotation.y = 0.9;
     this.lamps = lamps();
@@ -402,8 +407,8 @@ export class RoomScene extends BaseScene {
   openLook() {
     const P = this.prof;
     if (!P) return;
-    const L = lookOf(P), hats = this.game.roster.unlockedHats();
-    const step = (v, n, d) => (v + d + n) % n, sw = (hex) => `<i class="sw" style="background:#${new THREE.Color(hex).getHexString()}"></i>`;
+    const L = lookOf(P), hats = this.game.roster.unlockedHats(), any = (n) => Math.floor(Math.random() * n);
+    const sw = (hex) => `<i class="sw" style="background:#${new THREE.Color(hex).getHexString()}"></i>`;
     const set = () => {
       P.look = { ...L };
       const p = this.player;
@@ -411,18 +416,22 @@ export class RoomScene extends BaseScene {
       updateProfile({ ...(getProfile(P.id) || P), look: P.look, hat: P.hat, colorIndex: P.colorIndex });
       this.child.dress(P);
     };
+    // turn: how far round the child looks while it is chosen (hair and clothes have a back too)
+    const pick = (k, turn = 0) => ({ text: t(`room.l.${k}`), turn, ...(typeof LISTS[k][0] === 'string' ? { value: t(`room.${k}.${LISTS[k][L[k]]}`) } : { value: '', html: sw(LISTS[k][L[k]]) }), on: (d) => { L[k] = nextOf(k, L[k], d); set(); } });
     this.openList({
       title: () => t('room.mirror'), side: true,
       rows: () => [
-        { text: t('room.l.skin'), value: '', html: sw(SKIN[L.skin]), on: (d) => { L.skin = step(L.skin, SKIN.length, d); set(); } },
-        { text: t('room.l.cut'), value: t(`room.cut.${CUTS[L.cut]}`), on: (d) => { L.cut = step(L.cut, CUTS.length, d); set(); } },
-        { text: t('room.l.hair'), value: '', html: sw(HAIR[L.hair]), on: (d) => { L.hair = step(L.hair, HAIR.length, d); set(); } },
-        { text: t('room.l.color'), value: t(`color.${P.colorIndex}`), html: sw(PLAYER_COLORS[P.colorIndex].hex), on: (d) => { P.colorIndex = step(P.colorIndex, PLAYER_COLORS.length, d); set(); } },
-        { text: t('room.l.hat'), value: hatName(P.hat ?? 1), on: (d) => { P.hat = hats[step(Math.max(0, hats.indexOf(P.hat ?? 1)), hats.length, d)]; set(); } },
+        pick('skin'), pick('eyes'), pick('face'), pick('glasses'), pick('cut', 1), pick('hair', 1), pick('top', 1),
+        { text: t('room.l.color'), value: t(`color.${P.colorIndex}`), html: sw(PLAYER_COLORS[P.colorIndex].hex), on: (d) => { P.colorIndex = (P.colorIndex + d + PLAYER_COLORS.length) % PLAYER_COLORS.length; set(); } },
+        pick('trousers'), pick('shoes'),
+        { text: t('room.l.hat'), value: hatName(P.hat ?? 1), turn: 0.5, on: (d) => { P.hat = hats[(Math.max(0, hats.indexOf(P.hat ?? 1)) + d + hats.length) % hats.length]; set(); } },
+        { text: t('room.l.any'), on: () => { for (const k of Object.keys(LISTS)) if (k !== 'skin') L[k] = any(LISTS[k].length); P.hat = hats[any(hats.length)]; P.colorIndex = any(PLAYER_COLORS.length); set(); this.renderList(); } },
         { text: t('room.l.done'), on: () => this.closeList() },
       ],
     });
     this.mirrorOn = true;
+    this.pos.set(...MIRROR.stand);
+    this.child.group.position.set(this.pos.x, 0, this.pos.y);
   }
 
   onLanguage() { if (this.list) this.renderList(); if (this.hintEl) this.showHint(); this.nameFor = null; }
@@ -460,7 +469,7 @@ export class RoomScene extends BaseScene {
     this.takeOver();
     const d = this.device;
     if (this.mode === 'imagine') this.updateImagine(dt);
-    else if (this.mode === 'menu') { this.child.update(dt, 0); if (this.list) this.updateList(dt); } else if (this.mode === 'walk') {
+    else if (this.mode === 'menu') { if (this.mirrorOn) this.pose(); this.child.update(dt, 0); if (this.list) this.updateList(dt); } else if (this.mode === 'walk') {
       if (this.game.input.menuPressed) { this.openMenu(); this.idle(dt); return; }
       const mv = d && Math.hypot(d.x, d.y) > 0.05;
       if (this.auto && mv) this.auto = null;
@@ -475,10 +484,17 @@ export class RoomScene extends BaseScene {
     this.live(dt);
   }
 
+  /** Before the mirror: facing us, and turning about slowly while something with a back to it is chosen. */
+  pose() {
+    const turn = this.list?.rows()[this.list.i]?.turn || 0, T = this.time;
+    this.child.want = 0.16 + Math.sin(T * 0.9) * (0.12 + turn * 1.3);
+  }
+
   idle(dt) { this.child.update(dt, 0); this.live(dt); }
 
   live(dt) {
     const T = this.time, k = this.k, o = this.dream?.o;
+    this.mirror.userData.live = !o && Math.hypot(this.pos.x - MIRROR.at[0], this.pos.y - MIRROR.at[2]) < 3.2;
     for (const x of this.toys) x.live(dt, x === o ? k : 0, T);
     this.catPet = Math.max(0, (this.catPet || 0) - dt);
     this.cat.scale.set(1, 1 + Math.sin(T * (this.catPet ? 9 : 1.7)) * (this.catPet ? 0.03 : 0.035), 1);
@@ -505,11 +521,12 @@ export class RoomScene extends BaseScene {
   place(dt) {
     const o = this.dream?.o, k = this.k, wide = this.camera.aspect, room = Math.max(0, ROOM.x - 4.35 * wide);
     _w.set(THREE.MathUtils.clamp(this.pos.x, -room, room), 0.95, THREE.MathUtils.clamp(this.pos.y * 0.25 - 0.55, -1.4, 0.6));
-    if (this.mirrorOn) _w.set(this.pos.x + 1.6, 1.0, this.pos.y);
-    this.zoom = (this.zoom ?? 1) + ((this.mirrorOn ? 0.42 : 1) - (this.zoom ?? 1)) * Math.min(1, dt * 4);
     this.cam.lerp(_w, Math.min(1, dt * 4));
     _v.copy(this.cam);
-    let dist = 17.2 * this.zoom, tilt = 0.56;
+    let dist = 17.2, tilt = 0.56;
+    // at the mirror: close, and from the front, with room for the list to the right
+    this.close = THREE.MathUtils.clamp((this.close || 0) + (this.mirrorOn ? 1.6 : -2.2) * dt, 0, 1);
+    if (this.close) { const c = THREE.MathUtils.smoothstep(this.close, 0, 1); _w.set(MIRROR.stand[0] + 0.72 * Math.max(1, wide * 0.8), 1.08, MIRROR.stand[1]); _v.lerp(_w, c); dist = THREE.MathUtils.lerp(dist, 5.0, c); tilt = THREE.MathUtils.lerp(tilt, 0.1, c); }
     if (o) { _w.set(o.at[0], o.at[1] + (o.focus?.[0] ?? o.top * 0.32), o.at[2]); _v.lerp(_w, k); dist = THREE.MathUtils.lerp(dist, o.focus?.[1] ?? Math.max(4.5, o.top * 2.6 + 1.3), k * k); tilt = THREE.MathUtils.lerp(tilt, 0.36, k); }
     this.camera.position.set(_v.x, _v.y + Math.sin(tilt) * dist, _v.z + Math.cos(tilt) * dist);
     this.camera.lookAt(_v);
@@ -523,7 +540,7 @@ export class RoomScene extends BaseScene {
       this.nameEl.innerHTML = `${esc(t(o.name))}${o.won ? '<span class="won">★</span>' : ''}<small>${esc(tFor(this.player, o.act || 'room.play'))}</small>`;
       if (voiceOn()) say(t(o.name), 'narrator');
     }
-    this.game.ui.place(this.nameEl, _v.set(o.at[0], o.at[1] + o.top, o.at[2]), this.camera);
+    this.game.ui.place(this.nameEl, _v.set(o.at[0], o.at[1] + o.top, o.at[2]), this.camera, true);
   }
 
   render(r) {
@@ -539,6 +556,7 @@ export class RoomScene extends BaseScene {
     this.game.renderer.domElement.removeEventListener('pointermove', this.onHover);
     this.game.renderer.domElement.style.cursor = '';
     for (const rt of this.targets || []) rt.dispose();
+    this.mirror.userData.glass?.dispose();
     super.dispose();
   }
 }
