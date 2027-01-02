@@ -23,6 +23,24 @@ const start = async (opts = {}) => {
 await hub(page, 1);
 await start();
 
+await test('hints: a ring that fills, a dash, and a bomb, one at a time; inside the picture and never on top of each other', async () => {
+  const r = await page.evaluate(() => {
+    const k = window.game.current, e = k.ents[0], was = { count: e.count, loops: e.loops }, out = []; k.pause = 0;
+    const see = () => out.push(k.hintFor(e)); e.count = 0; see(); e.count = 40; see(); e.loops = 1; see(); e.dashed = true; see(); e.bombed = true; see();
+    Object.assign(e, was, { dashed: false, bombed: false });
+    return out.join();
+  });
+  assert(r === ',paint.h.loop,paint.h.dash,paint.h.bomb,', r);
+  const q = await page.evaluate(async () => {
+    const { ownHint } = await import('/src/core/hints.js').catch(() => ({})); if (!ownHint) return null;
+    const k = window.game.current, V = k.camera.position.constructor, a = { p: k.ents[0].p }, b = { p: k.ents[0].p };
+    for (const e of [a, b]) ownHint(k, e, 'paint.h.loop', new V(13, 1, 0));
+    const [x, y] = [a, b].map((e) => e.hintEl.getBoundingClientRect()); for (const e of [a, b]) ownHint(k, e, null);
+    return { in: x.right <= innerWidth && y.right <= innerWidth, apart: y.bottom <= x.top + 1 };
+  });
+  assert(!q || (q.in && q.apart), JSON.stringify(q));
+});
+
 await test('alone you meet two rivals; everybody has a colour of their own', async () => {
   const r = await page.evaluate(() => { const k = window.game.current; return { cup: k.cup, n: k.ents.length, bots: k.ents.filter((e) => e.p.bot).length, cols: new Set(k.ents.map((e) => e.p.css)).size, len: k.timeLeft }; });
   assert(r.cup && r.n === 3 && r.bots === 2 && r.cols === 3 && r.len <= 45, JSON.stringify(r));

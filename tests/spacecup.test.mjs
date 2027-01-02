@@ -99,6 +99,16 @@ await test('four players: the map in the middle covers none of their numbers', a
   assert(r.n === 16 && !r.hidden.length, JSON.stringify(r));
 });
 
+await test('hints: boost, then a slide in a bend, then a star shot when somebody is in front', async () => {
+  const r = await page.evaluate(() => {
+    const k = window.game.current, was = k.state, s = k.ships[0], o = k.ships[1], out = []; k.state = 'play'; Object.assign(s, { finished: false, stunT: 0, bubbleT: 0, msgT: 0, boosted: 0, slid: 0, bendT: 0, shot: false }); o.finished = false; const see = () => out.push(k.hintFor(s));
+    for (const q of k.ships) if (q !== s) q.pos.copy(s.pos).addScaledVector(k.forward(s), -30);
+    see(); s.boosted = 1; see(); s.bendT = k.time + 1; see(); s.slid = 1; see(); o.pos.copy(s.pos).addScaledVector(k.forward(s), 30); see(); s.shot = true; see(); k.state = was;
+    return out.join();
+  });
+  assert(r === 'sc.h.boost,,sc.h.slide,,sc.h.shot,', r);
+});
+
 await test('no console errors', async () => { assert(!page.errors.length, page.errors.slice(0, 5).join('\n')); });
 await close(page);
 done();

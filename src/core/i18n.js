@@ -54,7 +54,7 @@ const en = {
   'sky.hudGems': 'Gems', 'sky.flagCloses': 'Flag closes in',
   'level.0': 'Sunny Meadow', 'level.1': 'Candy Clouds', 'level.2': 'Autumn Woods', 'level.3': 'Sunset Castle',
 
-  'paint.intro': 'Walk to paint · [A]: dash · [B]: throw a paint bomb',
+  'paint.intro': 'Walk to paint!',
   'paint.mega': '{name} got the Mega Brush!', 'paint.ten': '10 seconds left!',
   'paint.solo': 'What a masterpiece!', 'paint.sub': 'The floor is {n}% painted', 'paint.top': 'Top painter',
 
@@ -64,7 +64,7 @@ const en = {
   'brawl.botWins': 'Bonk Bot wins this time!', 'brawl.sub': 'Last one on the island',
   'brawl.left': '{n} left', 'brawl.ghost': 'Ghost', 'brawl.ghostTag': 'ghost', 'brawl.detail': '{k} bonks · {f} falls',
 
-  'kart.intro': 'Stick: steer · [A]: hop, drift, and tricks · [B]: use item · [A] on go: zoom start',
+  'kart.intro': 'Stick: steer · [A] right on go: zoom start',
   'kart.item.boost': 'Zoom', 'kart.item.banana': 'Banana', 'kart.item.bubble': 'Bubble',
   'kart.final': '{name}: final lap!', 'kart.winsRace': '{name} wins the race!',
   'kart.lap': 'Lap {a}/{b}', 'kart.finished': 'Finished {ord}!', 'kart.closes': 'Finish closes in',
@@ -88,7 +88,7 @@ const en = {
   'ball.goals': '{n} goals', 'ball.touches': '{n} kicks', 'ball.keeper': 'Keeper Bot',
   'ball.overtime': 'Next goal wins!',
 
-  'slalom.intro': 'Steer through the gates · [A]: jump · [B]: push off · stick up: tuck, down: brake',
+  'slalom.intro': 'Steer through the gates!',
   'slalom.toGo': '{n} m to go', 'slalom.finished': '{name} is in the finish!', 'slalom.closes': 'Finish closes in',
   'slalom.title': '{name} wins the slalom!', 'slalom.solo': 'What a run!', 'slalom.sub': '{n} gates on the course',
   'slalom.points': '{n} points', 'slalom.detail': '{place} · {g} gates', 'slalom.dnf': 'not finished', 'slalom.gates': 'gates',
@@ -98,7 +98,7 @@ const en = {
   'runner.intro': 'Race over the rooftops! [A]: jump (also off walls) · stick down: slide · [B]: dash · hold [C] near a balloon: swing',
   'runner.sign.run': 'Run!', 'runner.sign.slide': 'Down: slide', 'runner.sign.wall': 'Jump wall to wall', 'runner.sign.hook': 'Hold [C]: swing on the balloon', 'runner.sign.dash': '[B] in the air: dash',
   'runner.finished': '{name} finished {ord}!', 'runner.solo': 'What a run!', 'runner.sub': 'Rooftop speedrun', 'runner.left': '{n} m to go',
-  'space.intro': 'Fly through the rings! Stick steers · hold [A]: boost · hold [B]: slide (keep your speed while the nose turns)',
+  'space.intro': 'Fly through the rings! The stick steers',
   'space.gate': 'Ring {a}/{b}', 'space.solo': 'What a flight!', 'space.sub': '{n} laps · {g} rings', 'space.gates': '{n} rings',
   'party.round': 'Round {n} of {total}', 'party.ready': 'everyone taps jump when ready',
   'party.points': '{n} points', 'party.next': 'tap jump for the next round', 'party.final': 'tap jump for the final scores',
@@ -173,7 +173,7 @@ const no = {
   'sky.hudGems': 'Steiner', 'sky.flagCloses': 'Flagget stenger om',
   'level.0': 'Solskinnsenga', 'level.1': 'Godteriskyene', 'level.2': 'Høstskogen', 'level.3': 'Solnedgangsslottet',
 
-  'paint.intro': 'Gå for å male · [A]: spurt · [B]: kast en malingsbombe',
+  'paint.intro': 'Gå for å male!',
   'paint.mega': '{name} fikk megapenselen!', 'paint.ten': '10 sekunder igjen!',
   'paint.solo': 'For et mesterverk!', 'paint.sub': 'Gulvet er {n} % malt', 'paint.top': 'Beste maler',
 
@@ -183,7 +183,7 @@ const no = {
   'brawl.botWins': 'Dunkebot vant denne gangen!', 'brawl.sub': 'Sist igjen på øya',
   'brawl.left': '{n} igjen', 'brawl.ghost': 'Spøkelse', 'brawl.ghostTag': 'spøkelse', 'brawl.detail': '{k} dunk · {f} fall',
 
-  'kart.intro': 'Pinnen: styr · [A]: hopp, drift og triks · [B]: bruk ting · [A] på start: turbostart',
+  'kart.intro': 'Pinnen: styr · [A] akkurat på start: turbostart',
   'kart.item.boost': 'Turbo', 'kart.item.banana': 'Banan', 'kart.item.bubble': 'Boble',
   'kart.final': '{name}: siste runde!', 'kart.winsRace': '{name} vinner løpet!',
   'kart.lap': 'Runde {a}/{b}', 'kart.finished': 'I mål som nr. {ord}!', 'kart.closes': 'Målet stenger om',
@@ -207,7 +207,7 @@ const no = {
   'ball.goals': '{n} mål', 'ball.touches': '{n} spark', 'ball.keeper': 'Keeperbot',
   'ball.overtime': 'Neste mål vinner!',
 
-  'slalom.intro': 'Styr gjennom portene · [A]: hopp · [B]: stavtak · pinne opp: fart, ned: brems',
+  'slalom.intro': 'Styr gjennom portene!',
   'slalom.toGo': '{n} m igjen', 'slalom.finished': '{name} er i mål!', 'slalom.closes': 'Målet stenger om',
   'slalom.title': '{name} vinner slalåmen!', 'slalom.solo': 'For et renn!', 'slalom.sub': '{n} porter i løypa',
   'slalom.points': '{n} poeng', 'slalom.detail': '{place} · {g} porter', 'slalom.dnf': 'ikke i mål', 'slalom.gates': 'porter',
@@ -217,7 +217,7 @@ const no = {
   'runner.intro': 'Løp over takene! [A]: hopp (også fra vegger) · pinne ned: skli · [B]: spurt · hold [C] ved en ballong: sving',
   'runner.sign.run': 'Løp!', 'runner.sign.slide': 'Ned: skli', 'runner.sign.wall': 'Hopp fra vegg til vegg', 'runner.sign.hook': 'Hold [C]: sving i ballongen', 'runner.sign.dash': '[B] i lufta: spurt',
   'runner.finished': '{name} kom på {ord} plass!', 'runner.solo': 'For et løp!', 'runner.sub': 'Speedrun over takene', 'runner.left': '{n} m igjen',
-  'space.intro': 'Fly gjennom ringene! Pinnen styrer · hold [A]: turbo · hold [B]: skli (behold farten mens nesen svinger)',
+  'space.intro': 'Fly gjennom ringene! Pinnen styrer',
   'space.gate': 'Ring {a}/{b}', 'space.solo': 'For en tur!', 'space.sub': '{n} runder · {g} ringer', 'space.gates': '{n} ringer',
   'party.round': 'Runde {n} av {total}', 'party.ready': 'alle trykker hopp når de er klare',
   'party.points': '{n} poeng', 'party.next': 'trykk hopp for neste runde', 'party.final': 'trykk hopp for sluttresultatet',

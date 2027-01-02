@@ -30,6 +30,16 @@ await test('the long course has a forest, an ice canyon, and an avalanche; alone
   assert(r.len === 920 && r.gates === 40 && r.logs >= 3 && r.ice >= 3 && r.peng >= 6 && r.rings === r.ramps && r.ents.join() === 'false,true' && r.free, JSON.stringify(r));
 });
 
+await test('hints: jump the log, a trick in the air, then how to go faster', async () => {
+  const r = await page.evaluate(() => {
+    const k = window.game.current, log = k.logs[0], out = [], e = window.t0({ x: log.x, z: log.z + 8, gates: 3 }); const see = () => out.push(k.hintFor(e));
+    see(); e.jumped = true; see(); e.tuckT = 2; see(); e.pushed = true; see(); e.h = 1; e.vy = 6; see(); e.tricked = true; see();
+    window.t0({ gates: 0, jumped: false, tuckT: 0, pushed: false, tricked: false });
+    return out.join();
+  });
+  assert(r === 'slalom.h.jump,slalom.h.tuck,slalom.h.push,,slalom.h.trick,', r);
+});
+
 await test('a trick finished in the air counts and speeds you up; one you land in the middle of is a tumble', async () => {
   const r = await page.evaluate(() => {
     let e = window.t0({ h: 0.4, vy: 12 }), first = true;

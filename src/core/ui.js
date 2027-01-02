@@ -90,8 +90,8 @@ export class UI {
     return el;
   }
 
-  /** inside: never past the left or right edge of the screen. */
-  place(el, pos, camera, inside = false) {
+  /** inside: never past the left or right edge of the screen; tidy(at, width): a say in where it ends up (core/hints.js). */
+  place(el, pos, camera, inside = false, tidy = null) {
     _v.copy(pos).project(camera);
     if (_v.z > 1 || Math.abs(_v.x) > 1.3 || Math.abs(_v.y) > 1.3) {
       el.style.display = 'none';
@@ -102,7 +102,8 @@ export class UI {
     const z = this.textScale > 1 && el.classList.contains('label') ? this.textScale : 1;
     let x = (((_v.x + 1) / 2) * window.innerWidth) / z;
     if (inside) { const half = el.offsetWidth / 2 + 10; x = Math.min(window.innerWidth - half, Math.max(half, x)); }
-    const y = (((1 - _v.y) / 2) * window.innerHeight) / z;
+    let y = (((1 - _v.y) / 2) * window.innerHeight) / z;
+    if (tidy) ({ x, y } = tidy({ x, y }, window.innerWidth / z));
     el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
   }
 

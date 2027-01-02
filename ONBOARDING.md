@@ -22,6 +22,8 @@ already), **mixed** (a good start, then too much at once), **all at once** (ever
    first minute asks for one action alone. *Suggestion:* a shared "first 30 seconds" pattern in `MiniGame`:
    the card names only the main action, and each other action gets a one-line prompt the first time it is
    useful (Rooftop Rush's signs already do exactly this and are the model to copy).
+   **Done** (one button at a time, over your own head or in your own cell, `core/hints.js`): Mega Ball, Ice Hockey, Snowball
+   Fort, Bonk Brawl, Portal Pals, Moving Day, Bubble Tower, Paint Party, Snow Slalom, Kart Party, and Space Race.
 2. **The best onboarding is already in the house:** Grumble Guides (one new job per level: stopper, then bridge, then stairs,
    then digging), the Golden Bean campaign (each level adds one thing), Rooftop Rush (a sign names each move the first
    time it is needed), and Laser Ducks (one action). These are the templates for the rest.

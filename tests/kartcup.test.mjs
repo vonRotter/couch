@@ -91,6 +91,15 @@ await test('A right on go gives a zoom start; later it is a hop', async () => {
   assert(r.join() === 'true,true,false,false', r.join());
 });
 
+await test('hints in your own cell: use what you picked up, a trick in the air, a drift in a long bend', async () => {
+  const r = await page.evaluate(() => {
+    const k = window.game.current, q = window.race(0), out = []; Object.assign(q, { msgT: 0, item: null, rollT: 0, trick: 0, trickOk: false, used: false, tricked: false, drifted: false, bendT: 0 }); const see = () => out.push(k.hintFor(q));
+    see(); q.item = 'boost'; see(); q.used = true; q.trickOk = true; see(); q.trickOk = false; q.bendT = k.time + 1; see(); k.updateHud(); out.push(q.hud.querySelectorAll('.cell-hint').length); q.drifted = true; see(); q.item = null;
+    return out.join();
+  });
+  assert(r === ',kc.h.item,kc.h.trick,kc.h.drift,1,', r);
+});
+
 await test('three races are added up; the winner of the cup gets five stars, and the leader starts at the back', async () => {
   const r = await page.evaluate(() => {
     const k = window.game.current, ui = window.game.ui, wipe = ui.wipe, R = window.game.roster, add = R.addStars; ui.wipe = (fn) => fn(); let stars = 0; R.addStars = (n) => { stars = n; };

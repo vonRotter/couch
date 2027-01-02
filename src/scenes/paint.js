@@ -6,11 +6,13 @@ import { Character } from '../core/character.js';
 import { COLORS, PLAYER_COLORS, toon, sharedGeo, symHtml } from '../core/palette.js';
 import { addLights, skyTexture, makeTree, makeCloud, makeFlower, seeded } from '../core/world.js';
 import { makeGrumble } from '../core/critters.js';
+import { ownHint } from '../core/hints.js';
 import { PaintCup, FLOORS, CUP_TIME } from './paint/cup.js';
 
 addStrings({
   en: {
-    'paint.introG': 'Walk to paint · [A]: dash · [B]: paint bomb · Dash into the grumbles so they drop their mud brushes, then paint over the mud!',
+    'paint.introG': 'Walk to paint · dash into the grumbles so they drop their mud brushes, then paint over the mud!',
+    'paint.h.loop': 'Walk in a ring: it fills!', 'paint.h.dash': '[A]: dash', 'paint.h.bomb': '[B]: paint bomb',
     'paint.more': 'Another grumble sneaks in!',
     'paint.mudHud': 'Mud {n}%',
     'paint.grumbles': 'Grumbles',
@@ -19,7 +21,8 @@ addStrings({
     'paint.bonks': 'Bonks: {n}',
   },
   no: {
-    'paint.introG': 'Gå for å male · [A]: spurt · [B]: malingsbombe · Spurt inn i grumlingene så de mister gjørmepenselen, og mal over gjørma!',
+    'paint.introG': 'Gå for å male · spurt inn i grumlingene så de mister gjørmepenselen, og mal over gjørma!',
+    'paint.h.loop': 'Gå i ring: den fylles!', 'paint.h.dash': '[A]: spurt', 'paint.h.bomb': '[B]: malingsbombe',
     'paint.more': 'Enda en grumling sniker seg inn!',
     'paint.mudHud': 'Gjørme {n} %',
     'paint.grumbles': 'Grumlinger',
@@ -546,6 +549,14 @@ export class PaintScene extends MiniGame {
     this.game.audio.play('bubble');
   }
 
+  /** What somebody new to it has not done yet, one thing at a time. */
+  hintFor(e) {
+    if (this.state !== 'play' || this.pause > 0 || e.stun > 0 || e.count < 12) return null;
+    if (this.cup && !e.loops && !e.total) return 'paint.h.loop';
+    if (!e.dashed) return 'paint.h.dash';
+    return e.bombed || e.bombCd > 0 ? null : 'paint.h.bomb';
+  }
+
   updatePlayers(dt) {
     const audio = this.game.audio;
     for (const e of this.ents) {
@@ -571,6 +582,7 @@ export class PaintScene extends MiniGame {
       }
       if (playing && inp.aPressed && e.dashCd <= 0) {
         e.dashT = 0.24;
+        e.dashed = true;
         e.dashCd = 0.75;
         e.vx = e.dirX * DASH_SPEED;
         e.vz = e.dirZ * DASH_SPEED;
@@ -579,6 +591,7 @@ export class PaintScene extends MiniGame {
       }
       if (playing && inp.bPressed && e.bombCd <= 0) {
         e.bombCd = 3.5;
+        e.bombed = true;
         this.throwBomb(e);
         e.ch.squash(1.25);
       }
@@ -614,6 +627,7 @@ export class PaintScene extends MiniGame {
       const sp = Math.hypot(e.vx, e.vz);
       e.ch.face(e.dirX, e.dirZ);
       e.ch.group.position.set(e.x, 0, e.z);
+      if (!e.p.bot) ownHint(this, e, this.hintFor(e), new THREE.Vector3(e.x, 2.5, e.z));
       const scale = e.mega > 0 ? 1.35 : 1;
       e.ch.group.scale.lerp(new THREE.Vector3(scale, scale, scale), Math.min(1, dt * 8));
       e.ch.update(dt, { moving: Math.min(1, sp / SPEED), grounded: true });

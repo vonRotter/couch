@@ -11,12 +11,14 @@ import { darken } from '../../core/character.js';
 
 addStrings({
   en: {
+    'slalom.h.jump': '[A]: jump!', 'slalom.h.trick': '[B]: a trick!', 'slalom.h.tuck': 'Up: crouch and go faster', 'slalom.h.push': '[B]: push off',
     'slalom.trickTip': '[B] in the air: a trick! Land it in time', 'slalom.ice': 'The ice canyon! Jump the logs', 'slalom.ava': 'Avalanche! Do not brake!',
     'slalom.row': '{n} in a row! +1', 'slalom.tumble': 'Oops!', 'slalom.rival': 'Rasmus Rush', 'slalom.beat': 'You beat {name}!', 'slalom.lost': '{name} was better this time',
     'slalom.trick.spin': 'Spin +{n}', 'slalom.trick.front': 'Front flip +{n}', 'slalom.trick.back': 'Back flip +{n}', 'slalom.trick.star': 'Star jump +{n}', 'slalom.combo': 'Double trick +{n}',
     'slalom.ring': 'Ring! +2', 'slalom.caught': 'Swept away!', 'slalom.detail2': '{place} · {g} gates · {k} tricks',
   },
   no: {
+    'slalom.h.jump': '[A]: hopp!', 'slalom.h.trick': '[B]: et triks!', 'slalom.h.tuck': 'Opp: bøy deg og få fart', 'slalom.h.push': '[B]: stavtak',
     'slalom.trickTip': '[B] i lufta: et triks! Rekk å lande', 'slalom.ice': 'Iskløfta! Hopp over stokkene', 'slalom.ava': 'Snøskred! Ikke brems!',
     'slalom.row': '{n} på rad! +1', 'slalom.tumble': 'Oi!', 'slalom.rival': 'Rasmus Rask', 'slalom.beat': 'Du slo {name}!', 'slalom.lost': '{name} var bedre denne gangen',
     'slalom.trick.spin': 'Spinn +{n}', 'slalom.trick.front': 'Salto +{n}', 'slalom.trick.back': 'Baklengs salto +{n}', 'slalom.trick.star': 'Stjernehopp +{n}', 'slalom.combo': 'Dobbelttriks +{n}',
@@ -196,8 +198,19 @@ export const SlalomMore = {
 
   // ---------- tricks and rows ----------
 
+  /** What somebody new to it needs now: over the log, a trick in the air, and then how to go faster. */
+  hintFor(e) {
+    if (this.state !== 'play' || e.state !== 'ski' || e.finished || e.tumbleT > 0) return null;
+    if (this.long && !e.tricked && e.h > 0.4 && e.vy > 2) return 'slalom.h.trick';
+    if (e.h > 0.001) return null;
+    if (!e.jumped && this.logs?.some((l) => e.z > l.z && e.z - l.z < 13 && Math.abs(e.x - l.x) < l.w + 1)) return 'slalom.h.jump';
+    if (e.gates < 2) return null;
+    return !(e.tuckT > 1) ? 'slalom.h.tuck' : !e.pushed ? 'slalom.h.push' : null;
+  },
+
   startTrick(e, inp) {
     const kind = Math.abs(inp.x) > 0.5 ? 'spin' : inp.y > 0.5 ? 'front' : inp.y < -0.5 ? 'back' : 'star';
+    e.tricked = true;
     e.trick = { kind, t: 0, dir: Math.sign(inp.x) || 1 };
     this.game.audio.play('whoosh');
   },

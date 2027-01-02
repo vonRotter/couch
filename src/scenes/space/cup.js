@@ -11,12 +11,14 @@ import { GATES, GATE_R, N, TUBE_R } from './courses.js';
 addStrings({
   en: {
     'sc.win': '{name} wins the Star Cup!', 'sc.course.0': 'The Candy Belt', 'sc.course.1': 'The Black Hole', 'sc.course.2': 'The Old Station',
-    'sc.intro': 'Fly through the rings! [A]: boost · [B]: slide · [C]: star shot · the gold ring in the middle fills the tank',
+    'sc.intro': 'Fly through the rings! The gold ring in the middle fills the tank',
+    'sc.h.boost': 'Hold [A]: boost', 'sc.h.slide': 'Hold [B] in the bend: slide', 'sc.h.shot': '[C]: star shot!',
     'sc.bull': 'Bullseye!', 'sc.stream': 'Star stream!', 'sc.sling': 'Slingshot!', 'sc.hit': 'Hit!', 'sc.hole': 'Too close!',
   },
   no: {
     'sc.win': '{name} vinner stjernecupen!', 'sc.course.0': 'Godteribeltet', 'sc.course.1': 'Det svarte hullet', 'sc.course.2': 'Den gamle stasjonen',
-    'sc.intro': 'Fly gjennom ringene! [A]: turbo · [B]: skli · [C]: stjerneskudd · gullringen i midten fyller tanken',
+    'sc.intro': 'Fly gjennom ringene! Gullringen i midten fyller tanken',
+    'sc.h.boost': 'Hold [A]: turbo', 'sc.h.slide': 'Hold [B] i svingen: skli', 'sc.h.shot': '[C]: stjerneskudd!',
     'sc.bull': 'Blink!', 'sc.stream': 'Stjernestrøm!', 'sc.sling': 'Slynge!', 'sc.hit': 'Truffet!', 'sc.hole': 'For nær!',
   },
 });
@@ -46,6 +48,7 @@ export const SpaceCup = {
   fire(s) {
     if (s.shotCd > 0 || s.energy < SHOT.cost || s.stunT > 0) return;
     s.shotCd = SHOT.wait;
+    s.shot = true;
     s.energy -= SHOT.cost;
     const m = new THREE.Mesh(sharedGeo('spShot', () => new THREE.OctahedronGeometry(0.6).scale(0.7, 0.7, 2.4)), basic(s.p.color)), dir = this.forward(s);
     m.position.copy(s.pos).addScaledVector(dir, 2.6);

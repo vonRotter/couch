@@ -13,7 +13,7 @@ import { markA11y } from '../../core/outline.js';
 
 addStrings({
   en: {
-    'pc.intro': 'Walk to paint · close a loop and it fills with your colour! · [A]: dash · [B]: paint bomb',
+    'pc.intro': 'Walk to paint · close a loop and it fills with your colour!',
     'pc.round': 'Round {n} of 3', 'pc.hud': 'Round {n}/3', 'pc.floor.0': 'The Bumper Garden', 'pc.floor.1': 'The Conveyor Hall', 'pc.floor.2': 'The Ice Rink',
     'pc.tip.0': 'Paint a ring around a big area!', 'pc.tip.1': 'Step on a fountain to spray the floor!', 'pc.tip.2': 'Watch out: the broom sweeps your paint away!',
     'pc.fill': '{name} fills {n}%!', 'pc.lead': '{name} leads after round {n}', 'pc.rival.0': 'Blot', 'pc.rival.1': 'Smudge', 'pc.rival.2': 'Splash',
@@ -21,7 +21,7 @@ addStrings({
     'pc.sub': 'All three rounds added up', 'pc.val': '{n} points', 'pc.rounds': 'Rounds: {a}', 'pc.loops': 'Loops: {n}', 'pc.lost': '{name} wins the Paint Cup',
   },
   no: {
-    'pc.intro': 'Gå for å male · mal en ring, så fylles den med fargen din! · [A]: spurt · [B]: malingsbombe',
+    'pc.intro': 'Gå for å male · mal en ring, så fylles den med fargen din!',
     'pc.round': 'Runde {n} av 3', 'pc.hud': 'Runde {n}/3', 'pc.floor.0': 'Sprettehagen', 'pc.floor.1': 'Rullebåndhallen', 'pc.floor.2': 'Isbanen',
     'pc.tip.0': 'Mal en ring rundt et stort område!', 'pc.tip.1': 'Tråkk på en fontene for å sprute maling!', 'pc.tip.2': 'Pass på: kosten feier bort malingen din!',
     'pc.fill': '{name} fyller {n} %!', 'pc.lead': '{name} leder etter runde {n}', 'pc.rival.0': 'Klatt', 'pc.rival.1': 'Smøre', 'pc.rival.2': 'Plask',

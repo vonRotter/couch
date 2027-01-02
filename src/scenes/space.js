@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MiniGame } from '../core/minigame.js';
 import { splitCells, placeHud } from '../core/splitscreen.js';
+import { cellHint } from '../core/hints.js';
 import { t } from '../core/i18n.js';
 import { Character } from '../core/character.js';
 import { COLORS, PLAYER_COLORS, toon, basic, sharedGeo } from '../core/palette.js';
@@ -174,6 +175,10 @@ export class SpaceScene extends MiniGame {
     if (s.stunT > 0) sx = sy = 0;
     const wantBoost = racing && d.a && s.stunT <= 0;
     const slide = racing && d.b;
+    if (wantBoost) s.boosted = (s.boosted || 0) + dt;
+    if (slide) s.slid = (s.slid || 0) + dt;
+    s.turnT = Math.abs(sx) > 0.5 ? (s.turnT || 0) + dt : 0;
+    if (s.turnT > 0.4) s.bendT = this.time + 1.5;
     s.bumpCd -= dt; s.flash -= dt; s.stunT -= dt; s.safeT -= dt; s.shotCd -= dt; s.eyeT -= dt;
     if (this.extra && racing && s.bubbleT <= 0 && (s.p.bot ? d.c : d.cPressed)) this.fire(s);
 
@@ -386,6 +391,16 @@ export class SpaceScene extends MiniGame {
     renderer.setViewport(0, 0, window.innerWidth, H);
   }
 
+  /** What somebody new to it has not done yet: boost, slide in a bend, and a star shot when there is somebody in front. */
+  hintFor(s) {
+    if (this.state !== 'play' || s.finished || s.stunT > 0 || s.bubbleT > 0 || (s.msg && this.time < s.msgT)) return null;
+    if (!(s.boosted > 0.8)) return 'sc.h.boost';
+    if (!(s.slid > 0.4)) return this.time < (s.bendT || 0) ? 'sc.h.slide' : null;
+    if (!this.extra || s.shot) return null;
+    const f = this.forward(s).clone();
+    return this.ships.some((o) => o !== s && !o.finished && o.pos.distanceTo(s.pos) < 80 && o.pos.clone().sub(s.pos).normalize().dot(f) > 0.94) ? 'sc.h.shot' : null;
+  }
+
   updateHud() {
     const cells = splitCells(this.players.length);
     this.ships.forEach((s, i) => {
@@ -394,7 +409,7 @@ export class SpaceScene extends MiniGame {
       const tank = `<div class="space-tank ${s.boostLocked ? 'locked' : ''} ${s.flash > 0 ? 'flash' : ''}"><span style="width:${Math.round(s.energy * 100)}%"></span></div>`;
       const status = s.finished ? `<div class="kart-done">${t('kart.finished', { ord: ord(this.finishOrder.indexOf(s)) })}</div>` : s.msg && this.time < s.msgT ? `<div class="kart-msg">${t(s.msg)}</div>` : '';
       const gate = `<div class="space-gate">${t('space.gate', { a: s.next + 1, b: GATES })}</div>`;
-      const html = `<div class="kart-place">${ord(s.place)}</div><div class="kart-lap">${esc(s.p.name)} · ${t('kart.lap', { a: lap, b: this.laps })}</div>${s.finished ? '' : gate}${tank}${status}`;
+      const html = `<div class="kart-place">${ord(s.place)}</div><div class="kart-lap">${esc(s.p.name)} · ${t('kart.lap', { a: lap, b: this.laps })}</div>${s.finished ? '' : gate}${tank}${status}${cellHint(this, s, this.hintFor(s))}`;
       if (html !== s.hudCache) { s.hud.innerHTML = html; s.hudCache = html; }
       placeHud(s.hud, cells, i);
     });

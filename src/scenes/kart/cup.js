@@ -11,11 +11,13 @@ import { N, HW } from './tracks.js';
 addStrings({
   en: {
     'kc.win': '{name} wins the Kart Cup!', 'kc.track.0': 'Party Park', 'kc.track.1': 'Red Canyon', 'kc.track.2': 'Starlight Road',
+    'kc.h.item': '[B]: use it!', 'kc.h.trick': '[A]: a trick!', 'kc.h.drift': 'Hold [A] in the bend: drift, then let go',
     'kc.start': 'Zoom start!', 'kc.trick': 'Trick!', 'kc.fell': 'Oops! Back on the road', 'kc.blocked': 'Blocked!',
     'kart.item.shield': 'Shield', 'kart.item.horn': 'Honk',
   },
   no: {
     'kc.win': '{name} vinner gokartcupen!', 'kc.track.0': 'Festparken', 'kc.track.1': 'Røde kløft', 'kc.track.2': 'Stjerneveien',
+    'kc.h.item': '[B]: bruk den!', 'kc.h.trick': '[A]: et triks!', 'kc.h.drift': 'Hold [A] i svingen: drift, og slipp',
     'kc.start': 'Turbostart!', 'kc.trick': 'Triks!', 'kc.fell': 'Oi! Tilbake på veien', 'kc.blocked': 'Blokkert!',
     'kart.item.shield': 'Skjold', 'kart.item.horn': 'Tut',
   },

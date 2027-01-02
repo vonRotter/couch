@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ownHint } from '../core/hints.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { MiniGame } from '../core/minigame.js';
 import { Character, darken } from '../core/character.js';
@@ -342,6 +343,7 @@ export class SlalomScene extends MiniGame {
         while (e.nextGate < this.gates.length && this.gates[e.nextGate].z > e.z) e.nextGate++;
         this.game.audio.play('pop');
       }
+      if (!e.p.bot) ownHint(this, e, null);
       e.bubble.position.set(e.x, this.gy(e.z) + 1.4 + e.h, e.z);
       e.ch.group.position.set(e.x, this.gy(e.z) + 0.8, e.z);
       e.ch.spin += dt * 3;
@@ -354,6 +356,7 @@ export class SlalomScene extends MiniGame {
     const free = racing && !e.finished && e.tumbleT <= 0;
     const steer = racing && !e.finished ? inp.x * (free ? 1 : 0.15) : e.finished ? -e.x * 0.1 : 0;
     const tuck = free && inp.y > 0.5 && e.h <= 0.001;
+    if (tuck) e.tuckT = (e.tuckT || 0) + dt;
     const brake = (free && inp.y < -0.5 && e.h <= 0.001) || e.finished;
     let max = (tuck ? TUCK_SPEED : MAX_SPEED) + this.rowSpeed(e) + (this.long ? (this.slope(e.z) - SLOPE) * 18 : 0);
     if (e.tumbleT > 0) max = 7;
@@ -370,6 +373,7 @@ export class SlalomScene extends MiniGame {
 
     if (free && inp.aPressed && e.h <= 0.001) {
       e.vy = 7;
+      e.jumped = true;
       e.ch.squash(1.3);
       this.game.audio.play('jump');
     }
@@ -377,6 +381,7 @@ export class SlalomScene extends MiniGame {
       if (!e.trick) this.startTrick(e, inp);
     } else if (free && inp.bPressed && e.boostCd <= 0) {
       e.boostCd = 2.5;
+      e.pushed = true;
       e.speed = Math.min(TUCK_SPEED + 2 + this.rowSpeed(e), e.speed + 6);
       this.game.audio.play('whoosh');
       this.puffs.burst(new THREE.Vector3(e.x, this.gy(e.z) + 0.3, e.z + 0.8), 0xffffff, { count: 8, size: 0.4, life: 0.4 });
@@ -444,6 +449,7 @@ export class SlalomScene extends MiniGame {
     // Visuals.
     const y = this.gy(e.z) + e.h;
     e.ch.group.position.set(e.x, y, e.z);
+    if (!e.p.bot) ownHint(this, e, this.hintFor(e), new THREE.Vector3(e.x, y + 2.5, e.z));
     e.ch.face(e.vx * 0.6, -Math.max(2, e.speed));
     e.lean = THREE.MathUtils.lerp(e.lean, -steer * 0.35, Math.min(1, dt * 8));
     const tr = e.trick, u = tr ? Math.min(1, tr.t / TRICKS[tr.kind].dur) * Math.PI * 2 : 0;

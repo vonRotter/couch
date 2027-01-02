@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { MiniGame } from '../core/minigame.js';
 import { splitCells, placeHud } from '../core/splitscreen.js';
+import { cellHint } from '../core/hints.js';
 import { t } from '../core/i18n.js';
 import { Character } from '../core/character.js';
 import { COLORS, PLAYER_COLORS, toon, sharedGeo } from '../core/palette.js';
@@ -234,6 +235,7 @@ export class KartScene extends MiniGame {
           if (!k.p.bot) this.tell(k, 'kc.start');
         } else if (inp.aPressed && k.trickOk && !k.trick) { // in the air off a ramp
           k.trick = 0.01;
+          k.tricked = true;
           this.game.audio.play('doubleJump');
         } else if (inp.aPressed && k.grounded) {
           k.vy = 5 + Math.max(0, k.vy);
@@ -243,13 +245,16 @@ export class KartScene extends MiniGame {
         }
         if (k.drift && (!inp.a || k.speed < 8)) {
           if (k.driftT > 0.8) {
+            k.drifted = true;
             k.boostT = Math.max(k.boostT, k.driftT > 1.6 ? 1.2 : 0.7);
             if (!k.p.bot) this.game.audio.play('whoosh');
           }
           k.drift = 0;
         }
         if (k.drift) k.driftT += dt;
-        if (inp.bPressed && k.item) this.useItem(k);
+        k.turnT = Math.abs(inp.x) > 0.5 && k.speed > 10 ? (k.turnT || 0) + dt : 0;
+        if (k.turnT > 0.5) k.bendT = this.time + 1.5;
+        if (inp.bPressed && k.item) { k.used = true; this.useItem(k); }
       }
       const grip = THREE.MathUtils.clamp(Math.abs(k.speed) / 9, 0, 1) * Math.sign(k.speed || 1);
       const turn = k.drift ? (k.drift * 1.05 + steer * 0.75) * 1.9 : steer * 2.1;
@@ -557,6 +562,14 @@ export class KartScene extends MiniGame {
     renderer.setViewport(0, 0, window.innerWidth, H);
   }
 
+  /** What somebody new to it can do right now: use what they picked up, a trick in the air, or a drift in the bend. */
+  hintFor(k) {
+    if (this.state !== 'play' || k.finished || (k.msg && this.time < k.msgT)) return null;
+    if (k.trickOk && !k.trick && !k.tricked) return 'kc.h.trick';
+    if (k.item && k.rollT <= 0 && !k.used) return 'kc.h.item';
+    return !k.drifted && this.time < (k.bendT || 0) ? 'kc.h.drift' : null;
+  }
+
   updateHud() {
     const cells = splitCells(this.players.length);
     this.karts.forEach((k, i) => {
@@ -564,7 +577,7 @@ export class KartScene extends MiniGame {
       const lap = Math.min(this.laps, Math.max(1, k.lap));
       const item = k.rollT > 0 ? '<div class="kart-item rolling">?</div>' : k.item ? `<div class="kart-item" style="--ic:${ITEMS[k.item].css}">${t(`kart.item.${k.item}`)}</div>` : '<div class="kart-item empty"></div>';
       const status = k.finished ? `<div class="kart-done">${t('kart.finished', { ord: ord(this.finishOrder.indexOf(k)) })}</div>` : k.msg && this.time < k.msgT ? `<div class="kart-msg">${t(k.msg)}</div>` : '';
-      const html = `<div class="kart-place">${ord(k.place)}</div><div class="kart-lap">${esc(k.p.name)} · ${t('kart.lap', { a: lap, b: this.laps })}</div>${item}${status}`;
+      const html = `<div class="kart-place">${ord(k.place)}</div><div class="kart-lap">${esc(k.p.name)} · ${t('kart.lap', { a: lap, b: this.laps })}</div>${item}${status}${cellHint(this, k, this.hintFor(k))}`;
       if (html !== k.hudCache) { k.hud.innerHTML = html; k.hudCache = html; }
       placeHud(k.hud, cells, i);
     });
