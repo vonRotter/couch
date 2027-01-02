@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Build, picture } from '../room/build.js';
+import { Build, picture, toonMesh } from '../room/build.js';
 import { toon } from '../../core/palette.js';
 import { makeTree, makeBush, makeFlower, makeCloud, seeded, skyTexture } from '../../core/world.js';
 import { TEAM_COLORS } from '../../core/teams.js';
@@ -58,10 +58,6 @@ const LOOKS = {
   canal: { sky: ['#ffd2a8', '#fff0dc'], grass: '#93b86a', lawn: '#a3c77a', road: '#d3a98a', stone: '#bf9072', far: 0x7ba35a },
   snow: { sky: ['#a9c4e8', '#eef4ff'], grass: '#eef4fb', lawn: '#f8fbff', road: '#cfe2f2', stone: '#b6d0e6', far: 0xe2ebf5 },
 };
-let TOON = null;
-/** Many small parts as one toon mesh. */
-export const toonMesh = (b) => { TOON ||= Object.assign(new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: toon(0xffffff).gradientMap }), { userData: { shared: true } }); const m = b.mesh(); m.material = TOON; return m; };
-
 const flatPicture = (w, h, draw) => { const m = picture(w, h, draw, { px: 48 }); m.rotation.x = -Math.PI / 2; m.material = Object.assign(new THREE.MeshToonMaterial({ map: m.material.map, gradientMap: toon(0xffffff).gradientMap })); m.receiveShadow = true; m.castShadow = false; return m; };
 
 /** Everything that stands still in a street, and the van: { g, van, flags, water }. */

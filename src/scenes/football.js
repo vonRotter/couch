@@ -1,12 +1,11 @@
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { MiniGame } from '../core/minigame.js';
 import { Character } from '../core/character.js';
 import { makeGrumble } from '../core/critters.js';
-import { COLORS, PLAYER_COLORS, toon, sharedGeo } from '../core/palette.js';
-import { addLights, skyTexture, makeTree, makeCloud, seeded } from '../core/world.js';
+import { COLORS, toon, sharedGeo } from '../core/palette.js';
+import { addLights } from '../core/world.js';
 import { t } from '../core/i18n.js';
-import { TeamPicker, TEAM_COLORS, TEAM_CSS, helpersNeeded } from '../core/teams.js';
+import { TeamPicker, TEAM_COLORS, TEAM_CSS } from '../core/teams.js';
 import { voteLength } from '../core/vote.js';
 import { Cup } from './ball/cup.js';
 
@@ -14,7 +13,7 @@ import { Cup } from './ball/cup.js';
 const HX = 18, HZ = 11; // pitch half size
 const GOAL_W = 4.8, GOAL_H = 3.6, GOAL_D = 3;
 const R = 1.3; // ball radius
-const PR = 0.45;
+const PR = 0.5;
 const SPEED = 7.5;
 const DASH = 15;
 const MATCH_TIME = 150;
@@ -41,9 +40,8 @@ export class FootballScene extends MiniGame {
   constructor(game, opts) {
     super(game, opts);
     this.camera.fov = 40;
-    this.scene.background = skyTexture('#7fd0ff', '#e8f8ff');
-    addLights(this.scene, { size: 26, dir: new THREE.Vector3(-0.3, 1, 0.45) });
-    this.buildPitch();
+    this.lights = addLights(this.scene, { size: 26, dir: new THREE.Vector3(-0.3, 1, 0.45) });
+    this.usePlace(opts.place || 'garden');
 
     this.score = [0, 0];
     this.timeLeft = MATCH_TIME;
@@ -63,21 +61,23 @@ export class FootballScene extends MiniGame {
     this.frame();
     game.audio.playMusic('paint');
     this.state = 'teams';
-    voteLength(this, opts, () => t('game.football'), () => this.openTeamPicker());
+    voteLength(this, opts, () => t('game.football'), () => this.openTeamPicker(opts));
   }
 
   retryOptions() {
-    return { key: this.key, length: this.matchTime };
+    return { key: this.key, length: this.matchTime, ...(this.cup ? {} : { place: this.placeId }) };
   }
 
-  get field() { return { kind: 'ball', hx: HX, hz: HZ, goalX: HX, goalW: GOAL_W, r: R, pr: PR }; }
+  get field() { return { kind: 'ball', hx: HX, hz: HZ, goalX: HX, goalW: GOAL_W, goalH: GOAL_H, goalD: GOAL_D, r: R, pr: PR }; }
   get theBall() { return this.ball; }
+  /** Little weight: on the moon, or while the surprise lasts. */
+  get light() { return this.moon || !!this.place.twist?.low; }
   resetPlay() { this.kickoffPositions(); }
   onStart() { this.cupStart(); }
 
   makePlayer(p, team, role = 'keeper', skill = 0.3) {
     const ch = p ? new Character(p.color, { hat: p.hat, animal: p.animal }) : { group: makeGrumble(TEAM_COLORS[team]), update() {}, face() {}, squash() {}, yaw: 0 };
-    if (!p) ch.group.scale.setScalar(1.35);
+    ch.group.scale.setScalar(p ? 1.25 : 1.6);
     this.scene.add(ch.group);
     const ring = new THREE.Mesh(sharedGeo('teamRing', () => new THREE.RingGeometry(0.55, 0.78, 24)), toon(TEAM_COLORS[team]));
     ring.rotation.x = -Math.PI / 2;
@@ -98,7 +98,7 @@ export class FootballScene extends MiniGame {
 
   // ---------- team picker ----------
 
-  openTeamPicker() {
+  openTeamPicker(opts) {
     this.picker = new TeamPicker(this, {
       title: () => t('game.football'),
       ents: this.ents,
@@ -106,9 +106,9 @@ export class FootballScene extends MiniGame {
       onChange: () => this.kickoffPositions(),
       onDone: () => {
         this.picker = null;
-        this.setupCup((team, role, slot, skill) => this.makePlayer(null, team, role, skill)) || this.addKeepers();
+        this.setupCup((team, role, slot, skill) => this.makePlayer(null, team, role, skill));
         this.kickoffPositions();
-        this.intro(t('game.football'), t('ball.intro'));
+        this.choosePlace(opts, () => t('game.football'), 'ball.goalText');
       },
     });
     this.kickoffPositions();
@@ -118,18 +118,9 @@ export class FootballScene extends MiniGame {
     this.picker?.render();
   }
 
-  /** The smaller team gets helper keepers so sides feel even. */
-  addKeepers() {
-    helpersNeeded(this.ents).forEach((need, team) => {
-      for (let i = 0; i < need; i++) this.ents.push(this.makePlayer(null, team));
-    });
-  }
-
-  // ---------- pitch ----------
-
   frame() {
-    const tilt = THREE.MathUtils.degToRad(54);
-    const d = this.fitDistance(HX * 2 + GOAL_D * 2 + 3, HZ * 2 * Math.sin(tilt) + 8);
+    const tilt = THREE.MathUtils.degToRad(46);
+    const d = this.fitDistance(HX * 2 + GOAL_D * 2 + 3, HZ * 2 * Math.sin(tilt) + 7.5);
     this.camBase = new THREE.Vector3(0, Math.sin(tilt) * d, Math.cos(tilt) * d + 1);
     this.camera.position.copy(this.camBase);
     this.camera.lookAt(0, 0, 1);
@@ -139,112 +130,6 @@ export class FootballScene extends MiniGame {
   resize(w, h) {
     super.resize(w, h);
     this.frame();
-  }
-
-  buildPitch() {
-    const s = this.scene;
-    // Striped grass with lines, drawn on a canvas.
-    const c = document.createElement('canvas');
-    c.width = 1024; c.height = 640;
-    const g = c.getContext('2d');
-    for (let i = 0; i < 12; i++) {
-      g.fillStyle = i % 2 ? '#6fcf55' : '#7ad65a';
-      g.fillRect((i * 1024) / 12, 0, 1024 / 12 + 1, 640);
-    }
-    g.strokeStyle = 'rgba(255,255,255,0.9)';
-    g.lineWidth = 8;
-    const sx = 1024 / (HX * 2), sz = 640 / (HZ * 2);
-    g.strokeRect(6, 6, 1012, 628);
-    g.beginPath(); g.moveTo(512, 0); g.lineTo(512, 640); g.stroke();
-    g.beginPath(); g.arc(512, 320, 4 * sx, 0, Math.PI * 2); g.stroke();
-    for (const side of [0, 1]) {
-      const x = side ? 1024 - 5 * sx : 0;
-      g.strokeRect(x, 320 - 6 * sz, 5 * sx, 12 * sz);
-    }
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 4;
-    const pitch = new THREE.Mesh(new THREE.PlaneGeometry(HX * 2, HZ * 2), new THREE.MeshToonMaterial({ map: tex, gradientMap: toon(0xffffff).gradientMap }));
-    pitch.rotation.x = -Math.PI / 2;
-    pitch.receiveShadow = true;
-    s.add(pitch);
-    const base = new THREE.Mesh(new RoundedBoxGeometry(HX * 2 + GOAL_D * 2 + 3, 1, HZ * 2 + 3, 3, 0.4), toon(COLORS.candyLilac));
-    base.position.y = -0.52;
-    base.receiveShadow = true;
-    s.add(base);
-
-    // Boards around the pitch, with gaps for the goals.
-    const board = (x, z, w, d, color) => {
-      const m = new THREE.Mesh(new RoundedBoxGeometry(w, 1.1, d, 2, 0.3), toon(color));
-      m.position.set(x, 0.45, z);
-      m.castShadow = m.receiveShadow = true;
-      s.add(m);
-    };
-    board(0, -HZ - 0.5, HX * 2 + 1, 1, COLORS.candyPink);
-    board(0, HZ + 0.5, HX * 2 + 1, 1, COLORS.candyBlue);
-    const endLen = HZ - GOAL_W;
-    for (const sx2 of [-1, 1]) {
-      for (const sz2 of [-1, 1]) board(sx2 * (HX + 0.5), sz2 * (GOAL_W + endLen / 2), 1, endLen, sx2 < 0 ? COLORS.candyYellow : COLORS.candyMint);
-    }
-
-    // Goals.
-    for (const side of [-1, 1]) {
-      const team = side < 0 ? 0 : 1;
-      const g2 = new THREE.Group();
-      g2.position.set(side * HX, 0, 0);
-      const post = sharedGeo('fbPost', () => new THREE.CylinderGeometry(0.18, 0.18, GOAL_H, 12));
-      for (const z of [-GOAL_W, GOAL_W]) {
-        const m = new THREE.Mesh(post, toon(COLORS.white));
-        m.position.set(0, GOAL_H / 2, z);
-        m.castShadow = true;
-        g2.add(m);
-      }
-      const bar = new THREE.Mesh(sharedGeo('fbBar', () => new THREE.CylinderGeometry(0.18, 0.18, GOAL_W * 2, 12)), toon(COLORS.white));
-      bar.rotation.x = Math.PI / 2;
-      bar.position.y = GOAL_H;
-      const net = new THREE.Mesh(sharedGeo('fbNet', () => new THREE.BoxGeometry(GOAL_D, GOAL_H, GOAL_W * 2)), toon(TEAM_COLORS[team], { transparent: true, opacity: 0.28 }));
-      net.position.set(side * GOAL_D / 2, GOAL_H / 2, 0);
-      const floor = new THREE.Mesh(sharedGeo('fbGoalFloor', () => new THREE.PlaneGeometry(GOAL_D, GOAL_W * 2)), toon(TEAM_COLORS[team]));
-      floor.rotation.x = -Math.PI / 2;
-      floor.position.set(side * GOAL_D / 2, 0.01, 0);
-      g2.add(bar, net, floor);
-      s.add(g2);
-    }
-
-    // Stands with cheering beans.
-    this.fans = [];
-    const rand = seeded(13);
-    const fanGeo = sharedGeo('fan', () => new THREE.CapsuleGeometry(0.32, 0.3, 4, 10));
-    for (const side of [-1, 1]) {
-      const stand = new THREE.Mesh(new RoundedBoxGeometry(HX * 2 + 4, 1.4, 3.4, 2, 0.3), toon(0xe9e2ff));
-      stand.position.set(0, 0.2, side * (HZ + 3.4));
-      s.add(stand);
-      if (side > 0) continue; // the near stand would block the view; keep it empty
-      for (let i = 0; i < 34; i++) {
-        const fan = new THREE.Mesh(fanGeo, toon(PLAYER_COLORS[Math.floor(rand() * 6)].hex));
-        fan.position.set(-HX - 1 + rand() * (HX * 2 + 2), 1.3, side * (HZ + 2.6 + rand() * 1.4));
-        fan.userData.phase = rand() * 6;
-        s.add(fan);
-        this.fans.push(fan);
-      }
-    }
-    const ground = new THREE.Mesh(new THREE.CircleGeometry(90, 40), toon(COLORS.grassDark));
-    ground.rotation.x = -Math.PI / 2;
-    ground.position.y = -1;
-    s.add(ground);
-    for (let i = 0; i < 20; i++) {
-      const a = rand() * Math.PI * 2;
-      const x = Math.cos(a) * (30 + rand() * 10), z = Math.sin(a) * (20 + rand() * 8) - 6;
-      if (z > 8) continue;
-      const tr = makeTree(rand, 1.3 + rand() * 0.6);
-      tr.position.set(x, -1, z);
-      s.add(tr);
-    }
-    for (let i = 0; i < 6; i++) {
-      const cl = makeCloud(rand, 2.5 + rand());
-      cl.position.set(-45 + i * 18, 14 + rand() * 6, -35);
-      s.add(cl);
-    }
   }
 
   kickoffPositions() {
@@ -274,6 +159,7 @@ export class FootballScene extends MiniGame {
     }
     Object.assign(this.ball, { x: 0, y: R + 2, z: 0, vx: 0, vy: 0, vz: 0 });
     this.lastTouch = null;
+    this.place?.reset();
   }
 
   // ---------- simulation ----------
@@ -301,7 +187,7 @@ export class FootballScene extends MiniGame {
       const power = (e.role === 'keeper' ? 14 : e.bot ? 14 + e.skill * 6 : 21) * (sup ? 1.6 : 1);
       b.vx = kx * power + e.vx * 0.3;
       b.vz = kz * power + e.vz * 0.3;
-      b.vy = sup ? 3 : e.grounded ? 6 : 8; // (a super shot stays low)
+      b.vy = (sup ? 3 : e.grounded ? 6 : 8) * (this.light ? 0.65 : 1); // (a super shot stays low)
       e.kicks++;
       this.lastTouch = e;
       e.ch.squash(1.3);
@@ -316,7 +202,9 @@ export class FootballScene extends MiniGame {
     const playing = this.state === 'play' && this.frozen <= 0;
     let ix = 0, iz = 0, aPressed = false, bPressed = false;
     if (e.bot) {
-      ({ ix, iz, aPressed, bPressed } = e.role === 'striker' ? this.strikerBrain(e, dt) : this.keeperBrain(e));
+      const out = e.role === 'striker' ? this.strikerBrain(e, dt) : this.keeperBrain(e);
+      if (e.role === 'striker') this.place.twist?.steer?.(e, out);
+      ({ ix, iz, aPressed, bPressed } = out);
     } else {
       const d = this.input(e.p) || { x: 0, y: 0 };
       ix = d.x; iz = -d.y; aPressed = d.aPressed; bPressed = d.bPressed;
@@ -336,12 +224,14 @@ export class FootballScene extends MiniGame {
       e.vz += THREE.MathUtils.clamp(iz * sp - e.vz, -acc, acc);
     }
     if (aPressed && e.grounded) {
-      e.vy = 10.5;
+      e.vy = this.light ? 8.5 : 10.5;
+      e.jumped = true;
       e.grounded = false;
       e.ch.squash(1.3);
       this.game.audio.play('jump');
     }
     if (bPressed && !this.kick(e) && e.dashCd <= 0) {
+      e.dashed = true;
       e.dashT = 0.2;
       e.dashCd = 0.8;
       e.vx = e.dirX * DASH;
@@ -351,7 +241,7 @@ export class FootballScene extends MiniGame {
     }
     e.x += e.vx * dt;
     e.z += e.vz * dt;
-    e.vy -= (this.moon ? 11 : 28) * dt;
+    e.vy -= (this.light ? 11 : 28) * dt;
     e.y += e.vy * dt;
     if (e.y <= 0) {
       if (!e.grounded && e.vy < -4) e.ch.squash(0.75);
@@ -365,6 +255,14 @@ export class FootballScene extends MiniGame {
     if (e.bot) e.ch.group.rotation.y = Math.atan2(e.dirX, e.dirZ);
     e.ch.update(dt, { moving: Math.min(1, Math.hypot(e.vx, e.vz) / SPEED), grounded: e.grounded, vy: e.vy });
     e.ring.position.set(e.x, 0.03, e.z);
+  }
+
+  /** What somebody new to it needs to know now (cup.js). */
+  hintFor(e) {
+    const b = this.ball, d = Math.hypot(b.x - e.x, b.z - e.z);
+    if (!e.kicks) return d < R + 1.8 && b.y < 3.4 ? 'ball.h.kick' : null;
+    if (!e.jumped) return d < 3.4 && b.y > 2.8 ? 'ball.h.jump' : null;
+    return !e.dashed && d > 7 ? 'ball.h.dash' : null;
   }
 
   /** Helper keeper: guard the goal mouth, clear the ball when it comes close. */
@@ -418,7 +316,7 @@ export class FootballScene extends MiniGame {
     const steps = 3;
     const h = dt / steps;
     for (let s = 0; s < steps; s++) {
-      b.vy -= (this.moon ? 8 : 20) * h;
+      b.vy -= (this.light ? 8 : 20) * h;
       b.x += b.vx * h; b.y += b.vy * h; b.z += b.vz * h;
       if (b.y < R) {
         b.y = R;
@@ -489,6 +387,7 @@ export class FootballScene extends MiniGame {
 
   goal(team) {
     this.score[team]++;
+    this.cheer = team;
     const scorer = this.lastTouch && !this.lastTouch.bot && this.lastTouch.team === team ? this.lastTouch : null;
     if (scorer) scorer.goals++;
     this.frozen = 2.6;
@@ -529,6 +428,7 @@ export class FootballScene extends MiniGame {
   update(dt) {
     if (this.state === 'teams') {
       this.picker?.update();
+      this.updatePlace(dt);
       for (const e of this.ents) { e.ch.update(dt, {}); e.ring.position.set(e.x, 0.03, e.z); }
       this.updateBall(dt);
       return;
@@ -547,10 +447,9 @@ export class FootballScene extends MiniGame {
       }
     }
     this.updateBall(dt);
-    for (const f of this.fans) f.position.y = 1.3 + Math.abs(Math.sin(this.time * (this.frozen > 0 ? 12 : 3) + f.userData.phase)) * (this.frozen > 0 ? 0.6 : 0.15);
-
-    // Camera drifts a little toward the ball.
+    this.updatePlace(dt);
     this.followBall(this.ball, dt);
+    for (const e of this.ents) this.ballHint(e);
 
     if (this.updateResults(dt)) return;
     this.updateExtras(dt);

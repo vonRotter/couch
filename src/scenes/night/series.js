@@ -1,4 +1,5 @@
 import { ROUNDS } from '../party.js';
+import { PLACES } from '../ball/places.js';
 
 // One game night, from the first box to the crown: what has been played, who has how many points, and what may be drawn.
 // No drawing and no input here (night.js). The game keeps it (game.night) while the games themselves are on.
@@ -22,8 +23,8 @@ export const BIG = {
   paint: { opts: () => ({ grumbles: 0 }) },
   hideseek: {},
   duckhunt: { opts: () => ({ mode: 'A', rules: 'versus' }) },
-  football: { team: true, opts: () => ({ length: 90 }) },
-  hockey: { team: true, opts: () => ({ length: 90 }) },
+  football: { team: true, opts: () => ({ length: 90, place: any(PLACES.ball) }) },
+  hockey: { team: true, opts: () => ({ length: 90, place: any(PLACES.hockey) }) },
   moving: { team: true, opts: () => ({ length: 90, street: any(['garden', 'canal', 'snow']) }) },
   snowball: { team: true, opts: () => ({ mode: any(['targets', 'koth']), map: any(['meadow', 'creek', 'peaks']), length: 90 }) },
   splash: { team: true, opts: () => ({ island: any(['cookie', 'towers', 'donuts']) }) },

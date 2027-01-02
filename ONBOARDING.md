@@ -47,8 +47,8 @@ already), **mixed** (a good start, then too much at once), **all at once** (ever
 | Spacefall | co-op | all at once | thrust, missile, dash, wrap-around and picking missiles out of walls |
 | Bonk Brawl | co-op | all at once | four attacks and the float on one card |
 | Kart Party | co-op | mixed | steering is automatic-friendly; hop, drift and items arrive together |
-| Mega Ball | co-op | mixed | team pick, then kick, dash and header at once |
-| Ice Hockey | co-op | mixed | grab, shoot (hold), dash-steal and poke at once |
+| Mega Ball | co-op | good | team pick, then one thing at a time over your own head: kick, header, sprint |
+| Ice Hockey | co-op | good | one thing at a time over your own head: get the puck, shoot (hold), pass, steal |
 | Moving Day | co-op | good | one thing at a time over your own head (lift, where to, put it down) until something is home; then throwing and shoving, when there is use for them |
 | Snow Slalom | co-op | mixed | steering is enough at first; tuck, brake, jump and push-off are all on the card |
 | Portal Pals | co-op | mixed | room 1 needs two portals right away; one portal colour first would help |
@@ -81,8 +81,8 @@ already), **mixed** (a good start, then too much at once), **all at once** (ever
   as on-screen prompts after the first knock.
 - **Kart Party.** Steering plus automatic speed is a good first action; hop, drift and items all start with the
   first lap. *Suggestion:* items from lap 2 (or after the first box with a prompt).
-- **Mega Ball and Ice Hockey.** A team picker, then three or four actions at kickoff. *Suggestion:* the first
-  kickoff ever with an empty net and the kick named alone.
+- **Mega Ball and Ice Hockey.** Done: the title says only the goal; a line over your own head names the kick (or the
+  shot) first, then the header, the sprint, the pass, and the steal, each when there is use for it.
 - **Snow Slalom.** Steering through gates is enough at first; tuck, brake, jump and push-off are on the card.
   *Suggestion:* name steering only; the ramp's orange bars could carry the "[A] jump" prompt.
 - **Portal Pals.** Room 1 already needs both portals. *Suggestion:* a room before it where one portal colour

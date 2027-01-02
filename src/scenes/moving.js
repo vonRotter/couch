@@ -4,9 +4,10 @@ import { Character } from '../core/character.js';
 import { makeGrumble } from '../core/critters.js';
 import { toon, sharedGeo } from '../core/palette.js';
 import { addLights } from '../core/world.js';
-import { t, tFor } from '../core/i18n.js';
+import { t } from '../core/i18n.js';
 import { esc } from '../core/ui.js';
 import { say } from '../core/voice.js';
+import { ownHint } from '../core/hints.js';
 import { shakeScale } from '../core/assist.js';
 import { TeamPicker, TEAM_COLORS, TEAM_CSS, TEAM_SYMBOLS } from '../core/teams.js';
 import { VotePicker, VOTES } from '../core/vote.js';
@@ -265,8 +266,7 @@ export class MovingScene extends MiniGame {
       else if (inside(p.size === 'long' ? p : { x: e.x, z: e.z, r: 0.5 }, H)) key = 'moving.h.put';
       else key = p.size === 'long' && !(p.hold[0] && p.hold[1]) ? 'moving.h.help' : 'moving.h.home';
     }
-    if (key !== e.hintKey) { e.hintKey = key; e.hintEl?.remove(); e.hintEl = null; if (key) { e.hintEl = this.game.ui.label('label mv-hint'); e.hintEl.style.cssText = `--c:${e.css}`; e.hintEl.textContent = tFor(e.p, key, { team: this.teamName(e.team) }); } }
-    if (e.hintEl) this.game.ui.place(e.hintEl, _v.set(e.x, p && p.size !== 'long' ? 3.1 : 1.9, e.z), this.camera);
+    ownHint(this, e, key, _v.set(e.x, p && p.size !== 'long' ? 3.1 : 1.9, e.z), { team: this.teamName(e.team) });
   }
 
   /** Who has how much: what stands on the floor at home. */

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { toon } from '../../core/palette.js';
 
 // The living room is the real place, so it does not look like the games (toon): soft rounded things in warm lamp
 // light. Everything solid is built with Build: many small parts with a colour each, baked into one mesh.
@@ -78,3 +79,7 @@ export function picture(w, h, draw, { px = 128, clear = false } = {}) {
   tex.anisotropy = 4;
   return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, transparent: clear }));
 }
+
+let TOON = null;
+/** What a Build holds as one mesh in the games' own look (toon). */
+export const toonMesh = (b) => { TOON ||= Object.assign(new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: toon(0xffffff).gradientMap }), { userData: { shared: true } }); const m = b.mesh(); m.material = TOON; return m; };

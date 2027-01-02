@@ -1,5 +1,4 @@
-import { Build } from '../room/build.js';
-import { toonMesh } from './streets.js';
+import { Build, toonMesh } from '../room/build.js';
 
 // What is in the van. size: small (one carries it at a run), middling (one carries it slowly), or long (one at each end).
 // A long thing's model lies along x and is len long.

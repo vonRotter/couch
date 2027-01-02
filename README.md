@@ -222,19 +222,24 @@ stick, and everyone taps jump when ready. B kicks the ball when you are close (o
 is a dash), A jumps so you can head it. If the teams are uneven, the smaller side gets a helper
 keeper, a friendly one that reacts late and leaves the corners open. The ball is a big striped
 play ball. Match length by vote; a draw goes to "next goal wins".
+With people on both sides each team has three (a helper keeper and a buddy fill up), and everyone votes on the place.
 When nobody plays on one of the teams (always when you are alone), that team is grumbles and the game is a **cup**
 of three shorter matches against the Sleepyheads, the Speedsters, and the Thunder Grumbles, with a keeper and a buddy on your
-own side. Stars on the pitch make your next shot a super shot, and twice a minute or so there is a surprise: bouncy mushrooms, moon jumps, wind,
-or a rain of stars. One against one, each side has a keeper. Ice Hockey shares all of this (`src/scenes/ball/cup.js`). Tests:
-`tests/ballgames.test.mjs`.
+own side, one match in each place. Stars on the pitch make your next shot a super shot, and twice a minute or so there is a surprise:
+bouncy mushrooms, moon jumps, wind, or a rain of stars.
+**Places** (`src/scenes/ball/places.js`, what happens in them in `twists.js`): the garden (nothing in the way), the beach (a crab walks along the
+half-way line and bats away what it meets; the tide comes in over the near half and takes along what lies in it), and the moon (high
+jumps, a slow ball, and two trampolines). The camera comes closer when everybody is near the ball, and a line over the head of somebody
+new says one thing at a time (`src/core/hints.js`, also Moving Day). Ice Hockey shares all of this (`src/scenes/ball/cup.js`). Tests: `tests/ballgames.test.mjs`.
 
 **Ice Hockey** (team hockey on a rounded rink). Same team picker as Mega Ball. Skate into
 the puck and it sticks to your stick. Hold B to wind up and let go to shoot; shots aimed
-roughly at the goal get a little help. A dashes, and dashing into the puck carrier steals
+roughly at the goal get a little help, and a tap towards a friend is a pass. A dashes, and dashing into the puck carrier steals
 the puck (a fresh carrier is safe for half a second). Without the puck, B pokes it away from
-someone close by. The puck bounces off the boards, and you can skate behind the goals. An
-uneven team gets a Goalie Bot that saves about half the hard shots. Match length by vote,
+someone close by. The puck bounces off the boards, and you can skate behind the goals. Match length by vote,
 with golden-goal overtime. Against grumbles it is a cup, as in Mega Ball; the story stage is one match against goalies only.
+Places: the village (nothing in the way), the seal lake (puck and players that go down one hole come up through the other; a dash
+carries you over), and the ice castle (two turning stars).
 
 **Moving Day** (two teams, 2 to 6 players; `src/scenes/moving.js` and `src/scenes/moving/`). Two houses, a street between them, and a removal
 van. What stands on the floor at home when the clock stops is what you have: 1 for small things, 2 for middling ones, 4 for long ones, and 6 for

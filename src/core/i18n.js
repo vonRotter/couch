@@ -81,7 +81,6 @@ const en = {
   'room.2.name': 'Special delivery', 'room.2.hint': 'Push the box into a portal so it lands on the button.',
   'room.3.name': 'Team effort', 'room.3.hint': 'Box on the button, portal over the gap, then help each other out.',
 
-  'ball.intro': '[B]: kick (or dash) · [A]: jump to head the ball · score in the other goal!',
   'ball.teams': 'Pick a team · stick left/right · everyone taps jump to start',
   'ball.helper': '+ helper bot',
   'ball.team.0': 'Team Sun', 'ball.team.1': 'Team Sea',
@@ -95,7 +94,6 @@ const en = {
   'slalom.title': '{name} wins the slalom!', 'slalom.solo': 'What a run!', 'slalom.sub': '{n} gates on the course',
   'slalom.points': '{n} points', 'slalom.detail': '{place} · {g} gates', 'slalom.dnf': 'not finished', 'slalom.gates': 'gates',
 
-  'hockey.intro': 'Skate to the puck to grab it · [B]: shoot (hold for power) · [A]: dash to steal',
   'hockey.goalie': 'Goalie Bot', 'hockey.shots': '{n} shots', 'hockey.steals': '{n} steals',
 
   'runner.intro': 'Race over the rooftops! [A]: jump (also off walls) · stick down: slide · [B]: dash · hold [C] near a balloon: swing',
@@ -203,7 +201,6 @@ const no = {
   'room.2.name': 'Spesiallevering', 'room.2.hint': 'Dytt boksen inn i en portal så den lander på knappen.',
   'room.3.name': 'Lagarbeid', 'room.3.hint': 'Boks på knappen, portal over kløfta, og så hjelper dere hverandre ut.',
 
-  'ball.intro': '[B]: spark (eller spurt) · [A]: hopp for å heade · scor i det andre målet!',
   'ball.teams': 'Velg lag · pinnen venstre/høyre · alle trykker hopp for å starte',
   'ball.helper': '+ hjelpebot',
   'ball.team.0': 'Lag Sol', 'ball.team.1': 'Lag Hav',
@@ -217,7 +214,6 @@ const no = {
   'slalom.title': '{name} vinner slalåmen!', 'slalom.solo': 'For et renn!', 'slalom.sub': '{n} porter i løypa',
   'slalom.points': '{n} poeng', 'slalom.detail': '{place} · {g} porter', 'slalom.dnf': 'ikke i mål', 'slalom.gates': 'porter',
 
-  'hockey.intro': 'Skøyt til pucken for å ta den · [B]: skudd (hold for kraft) · [A]: spurt for å stjele',
   'hockey.goalie': 'Målvaktbot', 'hockey.shots': '{n} skudd', 'hockey.steals': '{n} taklinger',
 
   'runner.intro': 'Løp over takene! [A]: hopp (også fra vegger) · pinne ned: skli · [B]: spurt · hold [C] ved en ballong: sving',

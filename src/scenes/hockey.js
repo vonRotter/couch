@@ -3,8 +3,8 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { MiniGame } from '../core/minigame.js';
 import { Character } from '../core/character.js';
 import { makeGrumble } from '../core/critters.js';
-import { COLORS, PLAYER_COLORS, toon, sharedGeo } from '../core/palette.js';
-import { addLights, skyTexture, makeTree, makeCloud, seeded } from '../core/world.js';
+import { COLORS, toon, sharedGeo } from '../core/palette.js';
+import { addLights } from '../core/world.js';
 import { t } from '../core/i18n.js';
 import { TeamPicker, TEAM_COLORS, TEAM_CSS, helpersNeeded } from '../core/teams.js';
 import { voteLength } from '../core/vote.js';
@@ -15,7 +15,7 @@ const HX = 14, HZ = 8; // rink half size
 const CR = 3.8; // corner radius
 const GX = HX - 2.6; // goal line
 const GW = 1.9, GD = 1.3, GH = 1.5; // goal half width, depth, height
-const PR = 0.45; // player radius
+const PR = 0.5; // player radius
 const PUCK_R = 0.3;
 const WALL_T = 0.1;
 const MAX_SPEED = 8.5;
@@ -82,9 +82,8 @@ export class HockeyScene extends MiniGame {
     super(game, opts);
     this.holdButtons = ['b']; // hold to toggle ("Help me play", input.js): charging a shot: tap to charge, tap again to shoot
     this.camera.fov = 40;
-    this.scene.background = skyTexture('#9fd8ff', '#f2fbff');
-    addLights(this.scene, { size: 26, dir: new THREE.Vector3(-0.3, 1, 0.45) });
-    this.buildRink();
+    this.lights = addLights(this.scene, { size: 26, dir: new THREE.Vector3(-0.3, 1, 0.45) });
+    this.usePlace(opts.place || 'village');
 
     this.score = [0, 0];
     this.timeLeft = MATCH_TIME;
@@ -112,11 +111,9 @@ export class HockeyScene extends MiniGame {
       onChange: () => this.faceoff(),
       onDone: () => {
         this.picker = null;
-        if (!this.setupCup((team, role, slot, skill) => this.makeSkater(null, team, slot, role, skill))) helpersNeeded(this.ents).forEach((need, team) => {
-          for (let i = 0; i < need; i++) this.ents.push(this.makeSkater(null, team, i));
-        });
+        this.setupCup((team, role, slot, skill) => this.makeSkater(null, team, slot, role, skill));
         this.faceoff();
-        this.intro(t('game.hockey'), t('hockey.intro'));
+        this.choosePlace(opts, () => t('game.hockey'), 'hockey.goalText');
       },
     }); };
     // Story campaign (opts.coop): every player on one team against helper bots, no team picker.
@@ -126,17 +123,17 @@ export class HockeyScene extends MiniGame {
         for (let i = 0; i < need; i++) this.ents.push(this.makeSkater(null, team, i));
       });
       this.faceoff();
-      this.intro(t('game.hockey'), t('hockey.intro'));
+      this.intro(t('game.hockey'), t('hockey.goalText'));
     };
     voteLength(this, opts, () => t('game.hockey'), opts.coop ? coop : teams);
     this.faceoff();
   }
 
   retryOptions() {
-    return { key: this.key, length: this.matchTime };
+    return { key: this.key, length: this.matchTime, ...(this.cup ? {} : { place: this.placeId }) };
   }
 
-  get field() { return { kind: 'hockey', hx: HX, hz: HZ, goalX: GX, goalW: GW, r: PUCK_R, pr: PR }; }
+  get field() { return { kind: 'hockey', hx: HX, hz: HZ, goalX: GX, goalW: GW, goalH: GH, goalD: GD, r: PUCK_R, pr: PR, shape: (out) => roundedRect(HX + out, HZ + out, CR + out) }; }
   get theBall() { return this.puck; }
   resetPlay() { this.faceoff(); }
   onStart() { this.cupStart(); }
@@ -145,9 +142,10 @@ export class HockeyScene extends MiniGame {
     const ch = p ? new Character(p.color, { hat: p.hat, animal: p.animal }) : { group: new THREE.Group(), update() {}, face() {}, squash() {}, yaw: 0 };
     if (!p) {
       const critter = makeGrumble(TEAM_COLORS[team]);
-      critter.scale.setScalar(1.3);
+      critter.scale.setScalar(1.25);
       ch.group.add(critter);
     }
+    ch.group.scale.setScalar(1.25);
     this.scene.add(ch.group);
 
     // A stick, held on the right and resting on the ice in front.
@@ -169,7 +167,7 @@ export class HockeyScene extends MiniGame {
       p, bot: !p, ch, ring, stick, blade, team, slot, role: p ? null : role, skill, super: false,
       x: 0, z: 0, vx: 0, vz: 0, dirX: team ? -1 : 1, dirZ: 0,
       charge: -1, dashT: 0, dashCd: 0, grabCd: 0, wobble: 0, hold: 0, safeT: 0,
-      goals: 0, shots: 0, steals: 0, seenShot: -1, willSave: true,
+      goals: 0, shots: 0, steals: 0, passes: 0, dive: 0, seenShot: -1, willSave: true,
       get name() { return p ? p.name : role === 'keeper' ? t('hockey.goalie') : t('cup.mate'); },
       css: p ? p.css : TEAM_CSS[team],
     };
@@ -188,7 +186,7 @@ export class HockeyScene extends MiniGame {
   // ---------- rink ----------
 
   frame() {
-    const tilt = THREE.MathUtils.degToRad(56);
+    const tilt = THREE.MathUtils.degToRad(48);
     const d = this.fitDistance(HX * 2 + 3, HZ * 2 * Math.sin(tilt) + 7);
     this.camBase = new THREE.Vector3(0, Math.sin(tilt) * d, Math.cos(tilt) * d + 1);
     this.camera.position.copy(this.camBase);
@@ -199,154 +197,6 @@ export class HockeyScene extends MiniGame {
   resize(w, h) {
     super.resize(w, h);
     this.frame();
-  }
-
-  iceTexture() {
-    const c = document.createElement('canvas');
-    c.width = 1024; c.height = 576;
-    const g = c.getContext('2d');
-    const grd = g.createLinearGradient(0, 0, 0, 576);
-    grd.addColorStop(0, '#eaf7ff');
-    grd.addColorStop(1, '#d6efff');
-    g.fillStyle = grd;
-    g.fillRect(0, 0, 1024, 576);
-    const sx = 1024 / (HX * 2), sz = 576 / (HZ * 2);
-    const X = (x) => (x + HX) * sx, Z = (z) => (z + HZ) * sz;
-    // Faint skate scratches.
-    const rand = seeded(5);
-    g.strokeStyle = 'rgba(255,255,255,0.7)';
-    g.lineWidth = 2;
-    for (let i = 0; i < 70; i++) {
-      const x = rand() * 1024, y = rand() * 576, a = rand() * Math.PI;
-      g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 60, y + Math.sin(a) * 20); g.stroke();
-    }
-    // Lines.
-    g.fillStyle = '#ff5d73';
-    g.fillRect(X(0) - 6, 0, 12, 576);
-    g.fillStyle = '#4c9bf0';
-    for (const x of [-4.5, 4.5]) g.fillRect(X(x) - 7, 0, 14, 576);
-    g.fillStyle = '#ff5d73';
-    for (const x of [-GX, GX]) g.fillRect(X(x) - 3, 0, 6, 576);
-    g.lineWidth = 6;
-    g.strokeStyle = '#4c9bf0';
-    g.beginPath(); g.arc(X(0), Z(0), 2.5 * sx, 0, Math.PI * 2); g.stroke();
-    g.fillStyle = '#4c9bf0';
-    g.beginPath(); g.arc(X(0), Z(0), 10, 0, Math.PI * 2); g.fill();
-    // Face-off circles and creases.
-    g.strokeStyle = '#ff5d73';
-    for (const x of [-GX + 4, GX - 4]) {
-      for (const z of [-3.4, 3.4]) {
-        g.beginPath(); g.arc(X(x), Z(z), 1.8 * sx, 0, Math.PI * 2); g.stroke();
-        g.fillStyle = '#ff5d73';
-        g.beginPath(); g.arc(X(x), Z(z), 8, 0, Math.PI * 2); g.fill();
-      }
-    }
-    for (const side of [-1, 1]) {
-      g.fillStyle = 'rgba(76,155,240,0.35)';
-      g.beginPath();
-      g.arc(X(side * GX), Z(0), 1.9 * sx, side < 0 ? -Math.PI / 2 : Math.PI / 2, side < 0 ? Math.PI / 2 : Math.PI * 1.5);
-      g.fill();
-    }
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 4;
-    return tex;
-  }
-
-  buildRink() {
-    const s = this.scene;
-    // Ice, with UVs stretched over the rink bounds.
-    const iceGeo = new THREE.ShapeGeometry(roundedRect(HX, HZ, CR), 12);
-    const pos = iceGeo.attributes.position, uv = iceGeo.attributes.uv;
-    for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) + HX) / (HX * 2), (pos.getY(i) + HZ) / (HZ * 2));
-    const ice = new THREE.Mesh(iceGeo, new THREE.MeshToonMaterial({ map: this.iceTexture(), gradientMap: toon(0xffffff).gradientMap }));
-    ice.rotation.x = -Math.PI / 2;
-    ice.receiveShadow = true;
-    s.add(ice);
-
-    // Boards: a rounded ring extruded upward, with a colored rail on top.
-    const ring = (outer, inner, h, color, y) => {
-      const shape = roundedRect(HX + outer, HZ + outer, CR + outer);
-      shape.holes.push(roundedRect(HX + inner, HZ + inner, CR + inner));
-      const geo = new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false, curveSegments: 14 });
-      const m = new THREE.Mesh(geo, toon(color));
-      m.rotation.x = -Math.PI / 2;
-      m.position.y = y;
-      m.castShadow = m.receiveShadow = true;
-      s.add(m);
-    };
-    ring(0.45, 0, 0.75, COLORS.white, 0);
-    ring(0.55, -0.05, 0.16, COLORS.candyPink, 0.75);
-    const base = new THREE.Mesh(new RoundedBoxGeometry(HX * 2 + 3, 1, HZ * 2 + 3, 3, 0.4), toon(COLORS.candyLilac));
-    base.position.y = -0.52;
-    s.add(base);
-
-    // Goals: red frame, team-colored net.
-    for (const side of [-1, 1]) {
-      const team = side < 0 ? 0 : 1;
-      const g = new THREE.Group();
-      g.position.set(side * GX, 0, 0);
-      const post = sharedGeo('hkPost', () => new THREE.CylinderGeometry(0.1, 0.1, GH, 10));
-      for (const z of [-GW, GW]) {
-        const m = new THREE.Mesh(post, toon(0xff3b5c));
-        m.position.set(0, GH / 2, z);
-        m.castShadow = true;
-        g.add(m);
-      }
-      const bar = new THREE.Mesh(sharedGeo('hkBar', () => new THREE.CylinderGeometry(0.1, 0.1, GW * 2, 10)), toon(0xff3b5c));
-      bar.rotation.x = Math.PI / 2;
-      bar.position.y = GH;
-      const net = new THREE.Mesh(sharedGeo('hkNet', () => new THREE.BoxGeometry(GD, GH, GW * 2)), toon(TEAM_COLORS[team], { transparent: true, opacity: 0.3 }));
-      net.position.set(side * GD / 2, GH / 2, 0);
-      g.add(bar, net);
-      s.add(g);
-    }
-
-    // Stands with cheering beans on the far side.
-    this.fans = [];
-    const rand = seeded(21);
-    const fanGeo = sharedGeo('fan', () => new THREE.CapsuleGeometry(0.32, 0.3, 4, 10));
-    const stand = new THREE.Mesh(new RoundedBoxGeometry(HX * 2 + 2, 1.4, 3.4, 2, 0.3), toon(0xe9e2ff));
-    stand.position.set(0, 0.2, -HZ - 2.6);
-    s.add(stand);
-    for (let i = 0; i < 34; i++) {
-      const fan = new THREE.Mesh(fanGeo, toon(PLAYER_COLORS[Math.floor(rand() * 6)].hex));
-      fan.position.set(-HX + rand() * HX * 2, 1.3, -HZ - 1.8 - rand() * 1.4);
-      fan.userData.phase = rand() * 6;
-      s.add(fan);
-      this.fans.push(fan);
-    }
-
-    const ground = new THREE.Mesh(new THREE.CircleGeometry(90, 40), toon(0xf4f9ff));
-    ground.rotation.x = -Math.PI / 2;
-    ground.position.y = -1;
-    s.add(ground);
-    for (let i = 0; i < 22; i++) {
-      const a = rand() * Math.PI * 2;
-      const x = Math.cos(a) * (28 + rand() * 10), z = Math.sin(a) * (18 + rand() * 8) - 6;
-      if (z > 8) continue;
-      const tr = makeTree(rand, 1.2 + rand() * 0.6, [0x5fb37a, 0xeaf6ff]);
-      tr.position.set(x, -1, z);
-      s.add(tr);
-    }
-    for (let i = 0; i < 6; i++) {
-      const cl = makeCloud(rand, 2.5 + rand());
-      cl.position.set(-45 + i * 18, 14 + rand() * 6, -35);
-      s.add(cl);
-    }
-
-    // Gentle snowfall.
-    const n = 400;
-    const flakes = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) {
-      flakes[i * 3] = (rand() - 0.5) * 60;
-      flakes[i * 3 + 1] = rand() * 20;
-      flakes[i * 3 + 2] = (rand() - 0.5) * 40 - 4;
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(flakes, 3));
-    this.snow = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.18, transparent: true, opacity: 0.85 }));
-    s.add(this.snow);
   }
 
   faceoff() {
@@ -375,12 +225,13 @@ export class HockeyScene extends MiniGame {
       }
     }
     Object.assign(this.puck, { x: 0, z: 0, vx: 0, vz: 0, carrier: null, lastTouch: null });
+    this.place?.reset();
   }
 
   // ---------- puck ----------
 
   bladePos(e) {
-    return { x: e.x + e.dirX * 0.85, z: e.z + e.dirZ * 0.85 };
+    return { x: e.x + e.dirX, z: e.z + e.dirZ };
   }
 
   grab(e) {
@@ -416,7 +267,15 @@ export class HockeyScene extends MiniGame {
       const l = Math.hypot(ax, az);
       ax /= l; az /= l;
     }
-    const sup = this.useSuper(e);
+    // A tap towards somebody on your own side is a pass: it goes to where they are on their way.
+    const to = e.p && power < 0.3 ? this.mateAhead(e, 0.86) : null;
+    if (to) {
+      const px = to.x + to.vx * 0.35 - e.x, pz = to.z + to.vz * 0.35 - e.z, pl = Math.hypot(px, pz) || 1;
+      ax = px / pl; az = pz / pl;
+      e.passes++;
+      power = clamp(pl / 22, 0.1, 0.45);
+    }
+    const sup = !to && this.useSuper(e);
     if (sup) this.superShot = this.shotId + 1;
     const speed = ((e.bot ? 13 : 12) + power * 16) * (sup ? 1.5 : 1);
     pk.carrier = null;
@@ -431,8 +290,22 @@ export class HockeyScene extends MiniGame {
     this.puffs.burst(new THREE.Vector3(pk.x, 0.2, pk.z), 0xdff4ff, { count: 6 + Math.round(power * 8), size: 0.3, life: 0.4 });
   }
 
+  /** Whoever of your own stands best in the way you look, or null. */
+  mateAhead(e, min) {
+    let best = null, top = min;
+    for (const m of this.ents) {
+      const dx = m.x - e.x, dz = m.z - e.z, d = Math.hypot(dx, dz);
+      if (m === e || m.team !== e.team || m.role === 'keeper' || m.dive > 0 || d < 2 || d > 16) continue;
+      const k = (dx * e.dirX + dz * e.dirZ) / d;
+      if (k > top) { top = k; best = m; }
+    }
+    return best;
+  }
+
   updatePuck(dt) {
     const pk = this.puck;
+    if (pk.under > 0) { this.puckMesh.visible = this.puckRing.visible = false; return; } // (under the ice: twists.js)
+    this.puckMesh.visible = true;
     if (pk.carrier) {
       const e = pk.carrier;
       const b = this.bladePos(e);
@@ -466,12 +339,12 @@ export class HockeyScene extends MiniGame {
       if (this.state === 'play' && this.frozen <= 0) {
         let best = null, bestD = Infinity;
         for (const e of this.ents) {
-          if (e.grabCd > 0 || e.wobble > 0) continue;
+          if (e.grabCd > 0 || e.wobble > 0 || e.dive > 0) continue;
           const b = this.bladePos(e);
           const d = Math.min(Math.hypot(pk.x - b.x, pk.z - b.z), Math.hypot(pk.x - e.x, pk.z - e.z) - 0.1);
           let reach = e.bot ? 1.0 : 0.85;
           if (e.bot && sp > 9) {
-            if (e.seenShot !== this.shotId) { e.seenShot = this.shotId; e.willSave = this.superShot !== this.shotId && Math.random() < (e.role === 'striker' ? 0.25 : this.cup ? 0.62 + e.skill * 0.28 : 0.5); }
+            if (e.seenShot !== this.shotId) { e.seenShot = this.shotId; e.willSave = this.superShot !== this.shotId && Math.random() < (e.role === 'striker' ? 0.25 : this.campaign ? 0.5 : 0.62 + e.skill * 0.28); }
             if (!e.willSave) continue;
             reach = 1.25;
           }
@@ -496,11 +369,15 @@ export class HockeyScene extends MiniGame {
   // ---------- skaters ----------
 
   updateSkater(e, dt) {
+    e.ch.group.visible = e.ring.visible = !(e.dive > 0);
+    if (e.dive > 0) return; // (through the ice: twists.js)
     const playing = this.state === 'play' && this.frozen <= 0;
     const pk = this.puck;
     let ix = 0, iz = 0, aPressed = false, bDown = false;
     if (e.bot) {
-      ({ ix, iz, aPressed, bDown } = e.role === 'striker' ? this.strikerBrain(e, dt) : this.goalieBrain(e, dt));
+      const out = e.role === 'striker' ? this.strikerBrain(e, dt) : this.goalieBrain(e, dt);
+      if (e.role === 'striker') this.place.twist?.steer?.(e, out);
+      ({ ix, iz, aPressed, bDown } = out);
     } else {
       const d = this.input(e.p) || { x: 0, y: 0 };
       ix = d.x; iz = -d.y; aPressed = d.aPressed; bDown = d.b;
@@ -576,6 +453,14 @@ export class HockeyScene extends MiniGame {
     e.stick.position.y = c * 0.35;
     e.ring.position.set(e.x, 0.03, e.z);
     e.ring.scale.setScalar(this.puck.carrier === e ? 1.25 + Math.sin(this.time * 8) * 0.08 : 1);
+  }
+
+  /** What somebody new to it needs to know now (cup.js). */
+  hintFor(e) {
+    const pk = this.puck, c = pk.carrier, d = Math.hypot(pk.x - e.x, pk.z - e.z);
+    if (c === e) return !e.shots ? 'hockey.h.shoot' : !e.passes && this.mateAhead(e, 0.8) ? 'hockey.h.pass' : null;
+    if (!e.shots && !c) return 'hockey.h.get';
+    return !e.steals && c && c.team !== e.team && d < 3.5 ? 'hockey.h.steal' : null;
   }
 
   /** Skaters cannot skate through the goal cages. */
@@ -659,6 +544,7 @@ export class HockeyScene extends MiniGame {
 
   goal(team) {
     this.score[team]++;
+    this.cheer = team;
     const lt = this.puck.lastTouch;
     const scorer = lt && !lt.bot && lt.team === team ? lt : null;
     if (scorer) scorer.goals++;
@@ -705,7 +591,7 @@ export class HockeyScene extends MiniGame {
       for (let j = i + 1; j < this.ents.length; j++) {
         const a = this.ents[i], c = this.ents[j];
         const dx = c.x - a.x, dz = c.z - a.z, d = Math.hypot(dx, dz);
-        if (d < PR * 2 && d > 1e-4) {
+        if (d < PR * 2 && d > 1e-4 && !(a.dive > 0 || c.dive > 0)) {
           const nx = dx / d, nz = dz / d;
           const push = (PR * 2 - d) / 2;
           a.x -= nx * push; a.z -= nz * push;
@@ -722,17 +608,9 @@ export class HockeyScene extends MiniGame {
   }
 
   update(dt) {
-    const pos = this.snow.geometry.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      let y = pos.getY(i) - dt * 1.2;
-      if (y < -1) y += 20;
-      pos.setY(i, y);
-      pos.setX(i, pos.getX(i) + Math.sin(this.time + i) * dt * 0.3);
-    }
-    pos.needsUpdate = true;
-
     if (this.state === 'teams') {
       this.picker?.update();
+      this.updatePlace(dt);
       for (const e of this.ents) { e.ch.update(dt, {}); e.ring.position.set(e.x, 0.03, e.z); }
       this.updatePuck(dt);
       return;
@@ -740,9 +618,9 @@ export class HockeyScene extends MiniGame {
     for (const e of this.ents) this.updateSkater(e, dt);
     this.separate();
     this.updatePuck(dt);
-    for (const f of this.fans) f.position.y = 1.3 + Math.abs(Math.sin(this.time * (this.frozen > 0 ? 12 : 3) + f.userData.phase)) * (this.frozen > 0 ? 0.6 : 0.15);
-
+    this.updatePlace(dt);
     this.followBall(this.puck, dt);
+    for (const e of this.ents) this.ballHint(e);
 
     if (this.updateResults(dt)) return;
     this.updateExtras(dt);
