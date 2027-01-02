@@ -1,8 +1,9 @@
-// Who everybody is: one of ten animals, the same one in the living room (scenes/room/look.js builds it in clothes) and
+// Who everybody is: one of ten animals or five little monsters, the same one in the living room (scenes/room/look.js builds it in clothes) and
 // in every game (character.js builds it small and round). A profile keeps a number into KINDS (profile.look.kind), so
 // new animals go last.
 
-export const KINDS = ['fox', 'bear', 'rabbit', 'cat', 'frog', 'dog', 'panda', 'penguin', 'mouse', 'dragon'];
+export const KINDS = ['fox', 'bear', 'rabbit', 'cat', 'frog', 'dog', 'panda', 'penguin', 'mouse', 'dragon', 'cyclops', 'bleep', 'yeti', 'triclops', 'troll'];
+const ANIMALS = 10; // (who has not chosen gets one of these)
 
 /** Each animal's own colours: fur, the pale parts, and the dark ones. */
 export const COAT = {
@@ -16,6 +17,11 @@ export const COAT = {
   penguin: { fur: 0x3c4660, pale: 0xfdf8ef, dark: 0xf2a23a },
   mouse: { fur: 0xb3aaa6, pale: 0xf7ece4, dark: 0xf0a9ae },
   dragon: { fur: 0x4fae8b, pale: 0xf3e3a4, dark: 0xe8823c },
+  cyclops: { fur: 0x9b72dc, pale: 0xfff0d8, dark: 0x6a46a6 },
+  bleep: { fur: 0x52cbb0, pale: 0xffe27a, dark: 0x2b8a80 },
+  yeti: { fur: 0xa9d3f2, pale: 0xf4fbff, dark: 0x5b87bd },
+  triclops: { fur: 0xf58a5c, pale: 0xffe0b4, dark: 0xc25334 },
+  troll: { fur: 0x8f9f57, pale: 0xfff0d8, dark: 0x5a4636 },
 };
 
 /** Dyed fur to choose from at the mirror; the first is the animal's own. */
@@ -31,10 +37,17 @@ export function hashOf(prof) {
 /** The animal a profile is: the one chosen at the mirror, or (nothing chosen yet) one of its own. */
 export function kindOf(prof) {
   const k = prof?.look?.kind;
-  return KINDS[Number.isInteger(k) && KINDS[k] ? k : (hashOf(prof) >>> 3) % KINDS.length];
+  return KINDS[Number.isInteger(k) && KINDS[k] ? k : (hashOf(prof) >>> 3) % ANIMALS];
 }
 
+/** Monsters have big white eyes: [x, y, radius] for each, on a head of radius 1 with its middle at 0. */
+export const BIG_EYES = {
+  cyclops: [[0, 0.17, 0.44]], bleep: [[-0.37, 0.18, 0.31], [0.37, 0.18, 0.31]], yeti: [[-0.33, 0.12, 0.25], [0.33, 0.12, 0.25]],
+  triclops: [[-0.5, 0.06, 0.23], [0, 0.36, 0.27], [0.5, 0.06, 0.23]], troll: [[-0.35, 0.16, 0.22], [0.35, 0.16, 0.22]],
+};
+const GUESTS = ['fox', 'cyclops', 'rabbit', 'yeti', 'frog', 'bleep'];
+
 /** For Character: { kind, coat } of a profile, or of a guest (their animal goes with their colour). */
-export const animalOf = (prof, colorIndex = 0) => (prof ? { kind: kindOf(prof), coat: COATS[prof.look?.coat] ?? null } : { kind: KINDS[colorIndex % KINDS.length], coat: null });
+export const animalOf = (prof, colorIndex = 0) => (prof ? { kind: kindOf(prof), coat: COATS[prof.look?.coat] ?? null } : { kind: GUESTS[colorIndex % GUESTS.length], coat: null });
 /** The colours of an animal in a coat: dyed fur keeps the animal's pale and dark parts. */
 export const coatOf = ({ kind, coat }) => (coat === null || coat === undefined ? COAT[kind] : { ...COAT[kind], fur: coat });

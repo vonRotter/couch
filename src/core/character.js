@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { COLORS, toon, sharedGeo } from './palette.js';
 import { markA11y } from './outline.js';
-import { coatOf } from './animals.js';
+import { coatOf, BIG_EYES } from './animals.js';
 
 const BODY_R = 0.42;
 const BODY_LEN = 0.36;
@@ -240,6 +240,38 @@ function animalHead(g, kind, fur, pale, dark) {
     at(sphere(0.17), fur, 0, 0.72, 0.34, [1.15, 0.72, 0.95]); at(sphere(0.15), pale, 0, 0.655, 0.35, [1.15, 0.5, 0.95]);
     for (const [y, z, k] of [[1.16, -0.2, 1], [0.98, -0.36, 1.1], [0.74, -0.44, 1.1], [0.5, -0.45, 1]]) at(cone(0.08, 0.17, 4), dark, 0, y, z, [0.45 * k, k, k], [-1.1 - (1.1 - y) * 0.9, 0, 0]);
   }
+  // the monsters: f puts a thing on the face at x, y (z: how far out of it)
+  const f = (geo, c, x, y, z = 0, s = 1, r = null) => at(geo, c, x, y, Math.sqrt(Math.max(0.01, 0.18 - x * x - (y - 0.737) ** 2)) + z, s, r);
+  const grin = (r, y, w = 2.2, z = 0.008) => f(sharedGeo(`grin${r}|${w}`, () => new THREE.TorusGeometry(r, 0.016, 6, 20, w)), ink, 0, y, z, 1, [0.25, 0, Math.PI + (Math.PI - w) / 2]);
+  const fang = (x, y, up = false, z = 0.014) => f(cone(0.03, 0.075, 8), COLORS.white, x, y, z, 1, [up ? 0 : Math.PI, 0, 0]);
+  if (kind === 'cyclops') {
+    both((s) => at(cone(0.075, 0.24, 12), pale, s * 0.24, 1.17, -0.02, 1, [0, 0, -s * 0.5]));
+    grin(0.1, 0.665); fang(0.055, 0.6);
+    for (const [x, y, z, r] of [[0.3, 0.98, -0.2, 0.06], [-0.2, 1.0, -0.28, 0.07], [0.05, 0.88, -0.41, 0.06]]) at(sphere(0.06), dark, x, y, z, r / 0.06);
+  }
+  if (kind === 'bleep') {
+    both((s) => { at(sharedGeo('feeler', () => new THREE.CapsuleGeometry(0.018, 0.22, 4, 8)), dark, s * 0.14, 1.24, -0.02, 1, [0, 0, -s * 0.35]); at(sphere(0.065), pale, s * 0.19, 1.38, -0.02); at(sphere(0.055), dark, s * 0.38, 0.9, 0.12); at(sphere(0.055), dark, s * 0.4, 0.76, 0.09, 0.7); });
+    grin(0.07, 0.68);
+  }
+  if (kind === 'yeti') {
+    both((s) => at(sphere(0.12), fur, s * 0.37, 0.93, -0.03, [0.7, 1.2, 0.5], [0, 0, -s * 0.5]));
+    at(sphere(0.3), pale, 0, 0.77, 0.19, [1.05, 1, 0.84]);
+    for (const [a, h] of [[-0.6, 0.2], [-0.2, 0.27], [0.2, 0.3], [0.6, 0.2]]) at(cone(0.085, 0.3, 8), fur, a * 0.34, 1.16 + h * 0.2, 0.03, [1, h / 0.3, 1], [0.15, 0, -a]);
+    both((s) => { at(cone(0.06, 0.16, 8), fur, s * 0.36, 0.66, 0.16, 1, [0, 0, s * 2.5]); f(sphere(0.035), dark, s * 0.14, 0.91, 0.045, [2, 0.7, 0.8], [0, 0, s * 0.15]); });
+    f(sphere(0.045), dark, 0, 0.785, 0.04, [1.3, 0.85, 0.8]); grin(0.065, 0.74, 2.2, 0.058); both((s) => fang(s * 0.038, 0.655, false, 0.036));
+  }
+  if (kind === 'triclops') {
+    both((s) => at(cone(0.13, 0.28, 4), dark, s * 0.45, 0.88, -0.06, [0.9, 1, 0.3], [0, 0, -s * 1.2]));
+    f(sphere(0.12), 0x7a2f38, 0, 0.62, -0.03, [1.5, 0.55, 0.5]); for (const x of [-0.1, 0, 0.1]) f(cone(0.034, 0.07, 8), COLORS.white, x, 0.645, 0.03, 1, [Math.PI, 0, 0]);
+    for (const [x, h] of [[-0.09, 0.14], [0, 0.2], [0.09, 0.14]]) at(cone(0.05, 0.2, 8), dark, x, 1.18, -0.06, [1, h / 0.2, 1], [-0.1, 0, -x * 3]);
+  }
+  if (kind === 'troll') {
+    both((s) => { at(cone(0.1, 0.36, 10), fur, s * 0.49, 0.86, -0.03, [1, 1, 0.5], [0, 0, -s * 1.75]); f(sphere(0.035), dark, s * 0.15, 0.925, 0.03, [2.1, 0.8, 0.8], [0, 0, -s * 0.18]); });
+    f(sphere(0.095), darken(fur, 0.88), 0, 0.745, 0.05, [1.15, 0.95, 1]);
+    grin(0.11, 0.66, 1.7); both((s) => fang(s * 0.075, 0.61, true));
+    for (const [x, z, r] of [[0, 0, -0.1], [-0.13, -0.02, 0.35], [0.13, -0.02, -0.5], [0.05, -0.16, -0.2], [-0.07, -0.16, 0.2]]) at(cone(0.09, 0.3, 8), dark, x, 1.18, z, 1, [z * 1.5, 0, r]);
+    at(sharedGeo('trollTail', () => new THREE.TorusGeometry(0.2, 0.03, 8, 18, 3)), fur, 0.2, 0.34, -0.43, 1, [0, 0.5, -1.4]); at(sphere(0.075), dark, 0.32, 0.5, -0.56, [0.8, 1.2, 0.8]);
+  }
   return { y: 0.89, z: 0.4, x: 0.175 };
 }
 
@@ -281,11 +313,21 @@ export class Character {
     }
 
     this.eyes = new THREE.Group();
-    for (const s of [-1, 1]) {
+    const big = BIG_EYES[kind];
+    for (const s of big ? [] : [-1, 1]) {
       const eye = mesh(sphere(0.068), toon(COLORS.ink), s * look.x, 0, 0);
       eye.scale.set(0.9, 1.25, 0.6);
       const shine = mesh(sphere(0.022, 8, 6), toon(COLORS.white), s * look.x + 0.02, 0.03, 0.035);
       this.eyes.add(eye, shine);
+    }
+    if (big) { // (on the round head: radius 0.452, middle at 0.765)
+      look = { y: 0.765 + big[0][1] * 0.452, z: 0.4 };
+      for (const [x, y, r] of big) {
+        const X = x * 0.452, Y = 0.765 + y * 0.452 - look.y, R = r * 0.452, Z = 0.452 * Math.sqrt(1 - x * x - y * y) - look.z - R * 0.12;
+        const white = mesh(sphere(0.1, 18, 12), toon(COLORS.white), X, Y, Z), pupil = mesh(sphere(0.068), toon(COLORS.ink), X * 0.94, Y, Z + R * 0.36), shine = mesh(sphere(0.022, 8, 6), toon(COLORS.white), X * 0.94 + R * 0.2, Y + R * 0.26, Z + R * 0.68);
+        white.scale.set(R / 0.1, R / 0.1, R / 0.18); pupil.scale.set(R / 0.125, R / 0.118, R / 0.2); shine.scale.setScalar(R / 0.12);
+        this.eyes.add(white, pupil, shine);
+      }
     }
     this.eyes.position.set(0, look.y, look.z);
     this.pivot.add(this.eyes);

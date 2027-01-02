@@ -5,7 +5,7 @@ import { Build } from './build.js';
 import { KINDS, COATS, coatOf } from '../../core/animals.js';
 import { EYES, FACES, GLASSES, TOPS, TROUSERS, SHOES, lookOf, placesOf, headOn, tailOn, faceOn, glassesOn, topOn } from './look.js';
 
-// Who plays: an animal (core/animals.js) in a top of the profile's colour, with the profile's hat, and the rest as
+// Who plays: an animal or a little monster (core/animals.js) in a top of the profile's colour, with the profile's hat, and the rest as
 // chosen at the mirror (profile.look, look.js). In the games they imagine, the same animal is small and round.
 
 const HEAD_Y = 1.27;
@@ -37,9 +37,12 @@ export class Child {
     this.head.add(head.mesh());
     this.eyes = new THREE.Group();
     const eyes = new Build();
-    for (const s of [-1, 1]) {
-      eyes.sph(kind === 'frog' ? 0.06 : 0.055, EYES[L.eyes], s * at.x, 0, 0, { s: [0.88, 1.2, 0.6] }).sph(0.019, 0xffffff, s * at.x + 0.016, 0.026, 0.032);
-      if (L.eyes) eyes.sph(0.032, 0x1d1826, s * at.x, -0.004, 0.018, { s: [0.85, 1.2, 0.6], seg: 12 });
+    for (const [x, y, z, r] of at.eyes) {
+      if (at.big) eyes.sph(r, 0xffffff, x, y, z, { s: [1, 1.02, 0.55], seg: 26 }).sph(r * 0.6, EYES[L.eyes], x * 0.95, y, z + r * 0.33, { s: [1, 1.05, 0.5] }).sph(r * 0.36, 0x1d1826, x * 0.95, y, z + r * 0.52, { s: [1, 1.05, 0.5], seg: 14 }).sph(r * 0.15, 0xffffff, x * 0.95 + r * 0.2, y + r * 0.26, z + r * 0.64, { seg: 10 });
+      else {
+        eyes.sph(r, EYES[L.eyes], x, y, z, { s: [0.88, 1.2, 0.6] }).sph(0.019, 0xffffff, x + 0.016, y + 0.026, z + 0.032);
+        if (L.eyes) eyes.sph(0.032, 0x1d1826, x, y - 0.004, z + 0.018, { s: [0.85, 1.2, 0.6], seg: 12 });
+      }
     }
     this.eyes.add(eyes.mesh(false));
     this.eyes.position.set(0, at.y, at.z);
