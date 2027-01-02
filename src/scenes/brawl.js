@@ -197,7 +197,7 @@ export class BrawlScene extends MiniGame {
     if (bot) {
       ch = makeFoe(color, size, foe.champion);
     } else {
-      ch = new Character(p.color, { hat: p.hat });
+      ch = new Character(p.color, { hat: p.hat, animal: p.animal });
     }
     this.scene.add(ch.group);
     const glove = new THREE.Group();

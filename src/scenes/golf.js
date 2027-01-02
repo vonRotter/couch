@@ -517,7 +517,7 @@ export class GolfScene extends MiniGame {
   }
 
   makeEnt(p, i) {
-    const ch = new Character(p.color, { hat: p.hat });
+    const ch = new Character(p.color, { hat: p.hat, animal: p.animal });
     ch.group.scale.setScalar(0.62);
     this.scene.add(ch.group);
     // Putter: pivots at the hands, head rests behind the ball.

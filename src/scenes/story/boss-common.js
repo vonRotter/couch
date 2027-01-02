@@ -207,7 +207,7 @@ export class BossScene extends MiniGame {
 
   /** A top-down bean with a colored ring under it. */
   makeBean(p, x, z) {
-    const ch = new Character(p.color, { hat: p.hat });
+    const ch = new Character(p.color, { hat: p.hat, animal: p.animal });
     this.scene.add(ch.group);
     const ring = new THREE.Mesh(sharedGeo('bossRing', () => new THREE.RingGeometry(0.5, 0.66, 24)), toon(p.color, { transparent: true, opacity: 0.8 }));
     ring.rotation.x = -Math.PI / 2;

@@ -699,7 +699,7 @@ export class SplashScene extends MiniGame {
   }
 
   makeUnit(ctrl) {
-    const ch = ctrl.p ? new Character(ctrl.p.color, { hat: ctrl.p.hat }) : grumbleBody(TEAM_COLORS[ctrl.team]);
+    const ch = ctrl.p ? new Character(ctrl.p.color, { hat: ctrl.p.hat, animal: ctrl.p.animal }) : grumbleBody(TEAM_COLORS[ctrl.team]);
     this.scene.add(ch.group);
     // A swim ring in the team color around the waist.
     const ring = new THREE.Mesh(sharedGeo('spRing', () => new THREE.TorusGeometry(0.45, 0.12, 8, 22)), toon(TEAM_COLORS[ctrl.team]));

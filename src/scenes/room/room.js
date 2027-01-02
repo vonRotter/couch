@@ -404,20 +404,20 @@ export class RoomScene extends BaseScene {
     const set = () => {
       P.look = { ...L };
       const p = this.player;
-      if (p) { p.hat = P.hat; this.game.roster.applyColor(p, P.colorIndex); }
+      if (p) { p.hat = P.hat; p.profile = P; this.game.roster.applyColor(p, P.colorIndex); }
       updateProfile({ ...(getProfile(P.id) || P), look: P.look, hat: P.hat, colorIndex: P.colorIndex });
       this.child.dress(P);
     };
     // turn: how far round the child looks while it is chosen (hair and clothes have a back too)
-    const pick = (k, turn = 0) => ({ text: t(`room.l.${k}`), turn, ...(typeof LISTS[k][0] === 'string' ? { value: t(`room.${k}.${LISTS[k][L[k]]}`) } : { value: '', html: sw(LISTS[k][L[k]]) }), on: (d) => { L[k] = nextOf(k, L[k], d); set(); } });
+    const pick = (k, turn = 0) => ({ text: t(`room.l.${k}`), turn, ...(typeof LISTS[k][0] === 'string' ? { value: t(`room.${k}.${LISTS[k][L[k]]}`) } : LISTS[k][L[k]] === null ? { value: t(`room.${k}.own`) } : { value: '', html: sw(LISTS[k][L[k]]) }), on: (d) => { L[k] = nextOf(k, L[k], d); set(); } });
     this.openList({
       title: () => t('room.mirror'), side: true,
       rows: () => [
-        pick('skin'), pick('eyes'), pick('face'), pick('glasses'), pick('cut', 1), pick('hair', 1), pick('top', 1),
+        pick('kind', 0.5), pick('coat', 0.5), pick('eyes'), pick('face'), pick('glasses'), pick('top', 1),
         { text: t('room.l.color'), value: t(`color.${P.colorIndex}`), html: sw(PLAYER_COLORS[P.colorIndex].hex), on: (d) => { P.colorIndex = (P.colorIndex + d + PLAYER_COLORS.length) % PLAYER_COLORS.length; set(); } },
         pick('trousers'), pick('shoes'),
         { text: t('room.l.hat'), value: hatName(P.hat ?? 1), turn: 0.5, on: (d) => { P.hat = hats[(Math.max(0, hats.indexOf(P.hat ?? 1)) + d + hats.length) % hats.length]; set(); } },
-        { text: t('room.l.any'), on: () => { for (const k of Object.keys(LISTS)) if (k !== 'skin') L[k] = any(LISTS[k].length); P.hat = hats[any(hats.length)]; P.colorIndex = any(PLAYER_COLORS.length); set(); this.renderList(); } },
+        { text: t('room.l.any'), on: () => { for (const k of Object.keys(LISTS)) L[k] = any(LISTS[k].length); P.hat = hats[any(hats.length)]; P.colorIndex = any(PLAYER_COLORS.length); set(); this.renderList(); } },
         { text: t('room.l.done'), on: () => this.closeList() },
       ],
     });

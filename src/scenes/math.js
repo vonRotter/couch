@@ -92,7 +92,7 @@ export class MathScene extends MiniGame {
     this.buildWorld();
 
     this.ents = this.players.map((p, i) => {
-      const ch = new Character(p.color, { hat: p.hat });
+      const ch = new Character(p.color, { hat: p.hat, animal: p.animal });
       this.scene.add(ch.group);
       const a = (i / this.players.length) * Math.PI * 2;
       const tag = this.game.ui.label('label edu-tag');

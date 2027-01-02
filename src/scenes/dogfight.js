@@ -224,7 +224,7 @@ export class DogfightScene extends MiniGame {
   makeEnt({ p = null, kind, team, slot = 0, type = 'plane' }) {
     let color, wing, planeKind = 'bi', pilot, skill = null, css, name;
     if (p) {
-      color = p.color; pilot = { color: p.color, hat: p.hat }; css = p.css; name = p.name;
+      color = p.color; pilot = { color: p.color, hat: p.hat, animal: p.animal }; css = p.css; name = p.name;
     } else if (kind === 'bot' && this.mode === 'teams') {
       color = TEAM_COLORS[team]; wing = tint(color, 0.5); pilot = { grumble: PURPLE }; skill = SKILL.helper;
       css = TEAM_CSS[team]; name = t('dogfight.helper');
@@ -239,7 +239,7 @@ export class DogfightScene extends MiniGame {
     const m = makePlane({ color, wing, kind: planeKind, pilot });
     m.group.scale.setScalar(PLANE_SCALE);
     this.scene.add(m.group);
-    const chute = makeChute(p ? { color: p.color, hat: p.hat } : { color: tint(color, 0.15), grumble: pilot.grumble });
+    const chute = makeChute(p ? { color: p.color, hat: p.hat, animal: p.animal } : { color: tint(color, 0.15), grumble: pilot.grumble });
     this.scene.add(chute.group);
     const e = {
       p, kind, bot: !p, team, slot, type, skill, name, css, color,

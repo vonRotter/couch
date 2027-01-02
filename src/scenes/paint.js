@@ -91,7 +91,7 @@ export class PaintScene extends MiniGame {
     for (let i = 0; i < start; i++) this.spawnGrumble((i + 0.5) / start, false);
 
     this.ents = [];
-    for (const p of this.players) this.addPainter(p, new Character(p.color, { hat: p.hat }));
+    for (const p of this.players) this.addPainter(p, new Character(p.color, { hat: p.hat, animal: p.animal }));
     if (this.cup) this.makeRivals();
     this.ents.forEach((e, i) => {
       const a = (i / this.ents.length) * Math.PI * 2 + Math.PI / 2;

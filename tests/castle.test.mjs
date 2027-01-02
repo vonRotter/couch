@@ -55,6 +55,7 @@ await test('a player with a keyboard beats the Duke, and the gate to the keep op
   await level(6);
   await arena('s.grumbles.list = []; s.grumbles.sallies = []; s.troopers.toSpawn = 0; s.troopers.list = []; s.checkpoint = s.tents.length - 1; e.body.x = d.x0 + 4; e.body.y = 7; s.camX = d.x0 + 12;');
   const r = await page.evaluate(async () => {
+    let seed = 11; Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647; // (the same fight every time: no real frames in between, either)
     const G = window.game, s = G.current, d = s.siege.duke, e = s.heroes[0], b = e.body, down = new Set();
     const key = (code, on) => { if (on === down.has(code)) return; on ? down.add(code) : down.delete(code); window.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code, key: code, bubbles: true })); };
     let t = 0, bonked = 0, was = e.state, k = 0;
@@ -72,7 +73,6 @@ await test('a player with a keyboard beats the Duke, and the gate to the keep op
       G.simulate(1 / 30, 1 / 30); t += 1 / 30;
       if (e.state === 'bubble' && was !== 'bubble') bonked++;
       was = e.state;
-      if (k % 60 === 0) await new Promise((q) => setTimeout(q, 0));
     }
     for (const c of [...down]) key(c, false);
     return { t: Math.round(t), beaten: d.beaten, gate: d.gate.open, bonked, hp: d.hp };

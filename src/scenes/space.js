@@ -95,7 +95,7 @@ export class SpaceScene extends MiniGame {
     this.picker?.render();
   }
 
-  makeShip(p, i, pilot = new Character(p.color, { hat: p.hat })) {
+  makeShip(p, i, pilot = new Character(p.color, { hat: p.hat, animal: p.animal })) {
     const rk = makeRocket(p, pilot);
     this.scene.add(rk.g);
     const s = { p, ...rk, cam: null, hud: null, hudCache: '', points: 0, places: [], pos: new THREE.Vector3(), vel: new THREE.Vector3(), camPos: new THREE.Vector3(), camLook: new THREE.Vector3() }; // (lineUp sets the rest)

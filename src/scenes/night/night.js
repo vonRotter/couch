@@ -12,7 +12,8 @@ import { ROUNDS } from '../party.js';
 import { Build, picture, lit } from '../room/build.js';
 import { shell, furniture, cat, lamps } from '../room/furniture.js';
 import { Child } from '../room/child.js';
-import { hatLift, lookOf, CUTS } from '../room/look.js';
+import { hatLift, TOPS } from '../room/look.js';
+import { KINDS } from '../../core/animals.js';
 import { Series, LENGTHS } from './series.js';
 import { makeBox, cardName, paperCrown } from './boxes.js';
 import { champion, crownNight } from './champions.js';
@@ -168,7 +169,7 @@ export class NightScene extends BaseScene {
   }
 
   sit(p) {
-    const prof = (p.profileId && getProfile(p.profileId)) || { name: p.name, look: { skin: (p.seq * 4) % 9, hair: (p.seq * 3) % 7, cut: (p.seq * 5) % 6 } };
+    const prof = (p.profileId && getProfile(p.profileId)) || { name: p.name, look: { kind: KINDS.indexOf(p.animal.kind), top: p.seq % TOPS.length } };
     const child = new Child({ ...prof, colorIndex: p.colorIndex, hat: p.hat }), tag = document.createElement('div');
     child.sitting = true; child.sit = 1; child.reach = 0.35; child.yaw = child.want = Math.PI / 2;
     const pad = new Build().box(0.3, 0.07, 0.17, 0x3d3a48, 0, 0, 0, { round: 0.035 }).sph(0.028, 0xe8524f, 0.09, 0.075, 0.02, { seg: 8 }).cyl(0.028, 0.028, 0.03, 0xfff6e6, -0.09, 0.065, 0, { seg: 10 }).mesh();
@@ -188,7 +189,7 @@ export class NightScene extends BaseScene {
   crown(s) {
     if (s.crown) return;
     s.crown = paperCrown();
-    s.crown.position.y = 0.2 + hatLift(CUTS[lookOf(s.prof).cut]);
+    s.crown.position.y = 0.2 + hatLift(s.prof);
     s.crown.rotation.x = -0.08;
     s.child.hatSlot.visible = false;
     s.child.head.add(s.crown);
@@ -542,7 +543,7 @@ export class NightScene extends BaseScene {
       g.position.set(s.at.x, s.at.y + Math.abs(Math.sin(this.time * 8 + i)) * 0.1 * up, s.at.z);
       g.scale.setScalar(1 - Math.max(0, s.hold - 0.3) * 0.25);
       s.tag.classList.toggle('up', this.stage === 'pick' && p === this.chooser);
-      this.game.ui.place(s.tag, _v.set(s.at.x, s.at.y + 1.62 + (s.crown ? 0.12 : 0) + hatLift(CUTS[lookOf(s.prof).cut]), s.at.z), this.camera, true);
+      this.game.ui.place(s.tag, _v.set(s.at.x, s.at.y + 1.62 + (s.crown ? 0.12 : 0) + hatLift(s.prof), s.at.z), this.camera, true);
       if (this.menu || this.shelf) s.tag.style.display = 'none';
     });
   }

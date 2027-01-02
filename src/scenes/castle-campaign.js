@@ -352,7 +352,7 @@ export class CastleCampaignScene extends HeroScene {
   // ---------- heroes ----------
 
   makeHero(p, i) {
-    const ch = new Character(p.color, { hat: p.hat });
+    const ch = new Character(p.color, { hat: p.hat, animal: p.animal });
     ch.group.scale.setScalar(BEAN_SCALE);
     this.scene.add(ch.group);
     const bubble = mesh(sharedGeo('kbBubble', () => new THREE.SphereGeometry(0.95, 22, 16)), toon(p.color, { transparent: true, opacity: 0.35 }));

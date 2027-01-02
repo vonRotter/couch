@@ -191,7 +191,7 @@ export class HideSeekScene extends MiniGame {
 
   makeEnt(p, i) {
     const root = new THREE.Group();
-    const body = p ? new Character(p.color, { hat: p.hat }) : new GrumbleBody(BOT_COLORS[i % BOT_COLORS.length]);
+    const body = p ? new Character(p.color, { hat: p.hat, animal: p.animal }) : new GrumbleBody(BOT_COLORS[i % BOT_COLORS.length]);
     root.add(body.group);
     const propWrap = new THREE.Group();
     root.add(propWrap);

@@ -219,7 +219,7 @@ export class KeepScene extends MiniGame {
   // ---------- players ----------
 
   makeEnt(p, i) {
-    const ch = new Character(p.color, { hat: p.hat });
+    const ch = new Character(p.color, { hat: p.hat, animal: p.animal });
     this.scene.add(ch.group);
     const hand = new THREE.Group();
     hand.position.set(0, 0.5, 0);

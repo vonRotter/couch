@@ -198,7 +198,7 @@ export class CampaignMap {
   }
 
   spawnBean(p) {
-    const ch = new Character(p.color, { hat: p.hat });
+    const ch = new Character(p.color, { hat: p.hat, animal: p.animal });
     this.s.scene.add(ch.group);
     this.beans.set(p, { ch, pos: new THREE.Vector3(), target: new THREE.Vector3(), hop: 0 });
     if (this.nodes) this.placeBeans(this.selected ?? 0, true);

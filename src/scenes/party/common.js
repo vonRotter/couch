@@ -31,7 +31,7 @@ export class Round {
   }
 
   bean(p) {
-    const ch = new Character(p.color, { hat: p.hat });
+    const ch = new Character(p.color, { hat: p.hat, animal: p.animal });
     this.group.add(ch.group);
     return ch;
   }

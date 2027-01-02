@@ -56,7 +56,7 @@ export class KartScene extends MiniGame {
 
   // ---------- karts ----------
 
-  makeKart(p, i, ch = new Character(p.color, { hat: p.hat })) {
+  makeKart(p, i, ch = new Character(p.color, { hat: p.hat, animal: p.animal })) {
     const group = new THREE.Group();
     const body = new THREE.Mesh(sharedGeo('kBody', () => new RoundedBoxGeometry(1.7, 0.55, 2.6, 3, 0.22)), toon(p.color));
     body.position.y = 0.55;

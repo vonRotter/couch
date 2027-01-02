@@ -82,7 +82,7 @@ export class PlatformerScene extends MiniGame {
     this.buildSky();
 
     this.ents = this.players.map((p, i) => {
-      const ch = new Character(p.color, { hat: p.hat });
+      const ch = new Character(p.color, { hat: p.hat, animal: p.animal });
       this.scene.add(ch.group);
       const bubble = new THREE.Mesh(sharedGeo('pbubble2', () => new THREE.SphereGeometry(0.85, 22, 16)), toon(p.color, { transparent: true, opacity: 0.35 }));
       bubble.visible = false;

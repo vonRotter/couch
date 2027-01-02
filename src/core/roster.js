@@ -1,5 +1,6 @@
 import { PLAYER_COLORS } from './palette.js';
 import { t } from './i18n.js';
+import { animalOf } from './animals.js';
 
 export const MAX_PLAYERS = 6;
 
@@ -101,6 +102,7 @@ export class Roster {
       seq: ++this.seq,
       // A solo profile's name wins over the color name.
       get name() { return this.profileName || t(`color.${this.colorIndex}`); },
+      get animal() { return animalOf(this.profile, this.colorIndex); }, // (profile: who they are, main.js applyProfile)
       get deviceLabel() { return deviceLabel(this.deviceId); },
     };
     this.applyColor(p, colorIndex);

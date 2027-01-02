@@ -6,7 +6,6 @@ import { t } from '../core/i18n.js';
 import { ProfilePicker } from '../core/profiles.js';
 import { shell, view, furniture, cat, lamps, daylight } from './room/furniture.js';
 import { Child } from './room/child.js';
-import { CUTS } from './room/look.js';
 import { Build } from './room/build.js';
 import { TOYS } from './room/toys.js';
 import { roomTune } from './room/room.js';
@@ -72,7 +71,7 @@ export class StartScene extends BaseScene {
       f.pads = pads;
       f.group.add(new Build().cyl(0.52, 0.46, 0.16, 0xd86a5c, 0, 0.44).cyl(0.42, 0.42, 0.06, 0x8a5a36, 0, 0.38).cyl(0.05, 0.06, 0.4, 0x8a5a36, -0.28, 0, 0.16).cyl(0.05, 0.06, 0.4, 0x8a5a36, 0.28, 0, 0.16).cyl(0.05, 0.06, 0.4, 0x8a5a36, 0, 0, -0.3).mesh(), pads.g);
     } else {
-      f.child = new Child(c.prof || { id: 'new', hat: 0, look: { cut: CUTS.indexOf('none') } });
+      f.child = new Child(c.prof || { id: 'new', hat: 0, doll: true });
       if (c.isNew) f.child.group.traverse((o) => { if (o.isMesh) { o.material = NOBODY; } });
       f.group.add(f.child.group);
     }

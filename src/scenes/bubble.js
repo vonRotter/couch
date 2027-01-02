@@ -104,7 +104,7 @@ export class BubbleScene extends MiniGame {
 
     const spots = [-10, 10, -6.5, 6.5, -4, 4];
     this.ents = this.players.map((p, i) => {
-      const ch = new Character(p.color, { hat: p.hat });
+      const ch = new Character(p.color, { hat: p.hat, animal: p.animal });
       this.scene.add(ch.group);
       const x = spots[i % spots.length];
       const bubble = new THREE.Mesh(sharedGeo('pbubble', () => new THREE.SphereGeometry(0.85, 22, 16)), toon(p.color, { transparent: true, opacity: 0.35 }));

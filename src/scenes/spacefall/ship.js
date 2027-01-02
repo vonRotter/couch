@@ -19,7 +19,7 @@ export class Ship {
     this.color = pl.hex;
     this.hw = SHIP.halfW;
     this.hh = SHIP.halfH;
-    this.mesh = makeShip({ color: pl.hex, hat: pl.hat, grumble: pl.grumble, wing: pl.wing });
+    this.mesh = makeShip({ color: pl.hex, hat: pl.hat, animal: pl.animal, grumble: pl.grumble, wing: pl.wing });
     this.rack = makeAmmoRack(pl.hex, SHIP.maxAmmo);
     this.alive = false;
     this.x = 0; this.y = 0; this.vx = 0; this.vy = 0;

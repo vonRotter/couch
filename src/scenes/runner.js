@@ -161,7 +161,7 @@ export class RunnerScene extends MiniGame {
     this.dressTheme(s, T);
   }
 
-  makeRunner(p, i, ch = new Character(p.color, { hat: p.hat })) {
+  makeRunner(p, i, ch = new Character(p.color, { hat: p.hat, animal: p.animal })) {
     this.scene.add(ch.group);
     const bubble = new THREE.Mesh(sharedGeo('pbubble2', () => new THREE.SphereGeometry(0.85, 22, 16)), toon(p.color, { transparent: true, opacity: 0.35 }));
     bubble.visible = false;

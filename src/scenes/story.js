@@ -417,7 +417,7 @@ export class StoryScene extends BaseScene {
   }
 
   spawnBean(p) {
-    const ch = new Character(p.color, { hat: p.hat });
+    const ch = new Character(p.color, { hat: p.hat, animal: p.animal });
     this.scene.add(ch.group);
     const b = { p, ch, pos: new THREE.Vector3(), target: null, hopT: 0 };
     this.beans.set(p, b);

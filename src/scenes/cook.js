@@ -567,7 +567,7 @@ export class CookScene extends MiniGame {
     while (picks.length < this.players.length) picks.push(floors[picks.length % floors.length]);
 
     this.ents = this.players.map((p, i) => {
-      const ch = new Character(p.color, { hat: p.hat });
+      const ch = new Character(p.color, { hat: p.hat, animal: p.animal });
       this.scene.add(ch.group);
       const x = this.cx(picks[i].c), z = this.cz(picks[i].r);
       ch.group.position.set(x, 0, z);

@@ -157,7 +157,7 @@ export class TrailsRound extends Round {
     group.add(bar);
     let ch = null, grumble = null;
     if (info.p) {
-      ch = new Character(info.color, { hat: info.p.hat });
+      ch = new Character(info.color, { hat: info.p.hat, animal: info.p.animal });
       ch.group.scale.setScalar(0.62);
       ch.group.position.z = -0.22;
       group.add(ch.group);

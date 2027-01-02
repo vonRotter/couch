@@ -32,7 +32,7 @@ class Pod {
     this.hw = 0.45; this.hh = 0.45;
     this.kind = kind; // 'respawn' | 'out' (versus) | 'rescue' (co-op, no lives left)
     this.t = 0;
-    this.mesh = makePod(pl.hex, pl.hat, pl.grumble);
+    this.mesh = makePod(pl.hex, pl.hat, pl.grumble, pl.animal);
     this.mesh.position.set(x, y, 0.3);
     match.ents.add(this.mesh);
     // Start in open space even if the ship popped against a wall.

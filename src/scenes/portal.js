@@ -84,7 +84,7 @@ export class PortalScene extends MiniGame {
     // Symbols follow the player's color (Coral is always the star...), never two the same.
     const used = new Set();
     this.ents = this.players.map((p, i) => {
-      const ch = new Character(p.color, { hat: p.hat });
+      const ch = new Character(p.color, { hat: p.hat, animal: p.animal });
       this.scene.add(ch.group);
       const aim = new THREE.Mesh(sharedGeo('pAim', () => new THREE.ConeGeometry(0.2, 0.45, 3)), toon(p.color));
       aim.rotation.x = -Math.PI / 2;

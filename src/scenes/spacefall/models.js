@@ -55,7 +55,7 @@ function addEyes(g, { x = 0.2, y = 0.12, gap = 0.12, r = 0.09, z = 0.3, brow = t
  * root: position + aim angle; turn: flips 180 degrees around y when the ship faces left, so the
  * cockpit stays on top; engine/flame scale with thrust.
  */
-export function makeShip({ color, hat = 0, grumble = null, wing = null }) {
+export function makeShip({ color, hat = 0, animal = null, grumble = null, wing = null }) {
   const root = new THREE.Group();
   const turn = new THREE.Group();
   root.add(turn);
@@ -89,7 +89,7 @@ export function makeShip({ color, hat = 0, grumble = null, wing = null }) {
     gr.position.y = -0.04;
     seat.add(gr);
   } else {
-    pilot = new Character(color, { hat });
+    pilot = new Character(color, { hat, animal });
     pilot.group.scale.setScalar(0.25);
     pilot.group.position.y = -0.03;
     seat.add(pilot.group);
@@ -152,7 +152,7 @@ export function makeMissile(color) {
 // ---------------------------------------------------------------------------
 // Escape bubble: the pilot always gets out safe and floats in a bubble.
 
-export function makePod(color, hat, grumble = null) {
+export function makePod(color, hat, grumble = null, animal = null) {
   const g = new THREE.Group();
   let pilot = null;
   if (grumble) {
@@ -161,7 +161,7 @@ export function makePod(color, hat, grumble = null) {
     gr.position.y = -0.38;
     g.add(gr);
   } else {
-    pilot = new Character(color, { hat });
+    pilot = new Character(color, { hat, animal });
     pilot.group.scale.setScalar(0.48);
     pilot.group.position.y = -0.3;
     g.add(pilot.group);

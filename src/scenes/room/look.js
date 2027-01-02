@@ -1,109 +1,114 @@
 import * as THREE from 'three';
+import { KINDS, COATS, kindOf } from '../../core/animals.js';
 
 // What there is to choose from at the mirror, and how each thing is built (Build, in the head's or the body's own
 // space). A profile keeps numbers into these lists (profile.look), so new things go last.
 
-export const SKIN = [0xffdcc4, 0xf3c19c, 0xdda077, 0xb97a50, 0x8d5636, 0x5f3a26, 0xffe5d2, 0xcb8d62, 0x4c3024];
-export const HAIR = [0x2a2026, 0x5a3826, 0x8f5a30, 0xd9a441, 0xf0dc9a, 0xc2522c, 0x4a6fd6, 0xe4e2ea, 0xf08bb4, 0x8a5fc4, 0x3fa58a, 0xe0453f];
 export const EYES = [0x2b2340, 0x7a4524, 0x2f78c4, 0x3f9455, 0x7d8a99];
 export const FACES = ['none', 'freckles', 'plaster', 'cat', 'star', 'rainbow'];
 export const GLASSES = ['none', 'round', 'square', 'sun', 'star', 'swim'];
-export const CUTS = ['short', 'bob', 'curls', 'ponytail', 'buns', 'long', 'fringe', 'braids', 'topknot', 'afro', 'locs', 'spiky', 'mohawk', 'buzz', 'none'];
 export const TOPS = ['hoodie', 'stripes', 'star', 'football', 'dungarees', 'dress', 'cape'];
-export const TROUSERS = [0x4d5f86, 0x343848, 0xb5493a, 0x4f8a5c, 0xd8b98a, 0x7d5aa6, 0xe58fae];
-export const SHOES = [0xf2e6d0, 0xe0453f, 0x3f7fd0, 0xf0b93a, 0x3d3a48, 0x54a868];
+export const TROUSERS = [0x4d5f86, 0x343848, 0xb5493a, 0x4f8a5c, 0xd8b98a, 0x7d5aa6, 0xe58fae, null]; // (the last: no trousers, as an animal may)
+export const SHOES = [0xf2e6d0, 0xe0453f, 0x3f7fd0, 0xf0b93a, 0x3d3a48, 0x54a868, null]; // (and bare paws)
 
-export const LISTS = { skin: SKIN, eyes: EYES, face: FACES, glasses: GLASSES, cut: CUTS, hair: HAIR, top: TOPS, trousers: TROUSERS, shoes: SHOES };
+export const LISTS = { kind: KINDS, coat: COATS, eyes: EYES, face: FACES, glasses: GLASSES, top: TOPS, trousers: TROUSERS, shoes: SHOES };
 
-/** What a profile looks like (nothing chosen yet: a skin, hair, and cut of its own, always the same for that profile). */
+/** What a profile looks like (nothing chosen yet: an animal of its own, always the same for that profile, in a jumper). */
 export function lookOf(prof) {
-  const id = String(prof?.id || prof?.name || 'x');
-  let h = 7;
-  for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  const L = prof?.look && typeof prof.look === 'object' ? prof.look : {}, own = { skin: (h >>> 2) % 6, hair: (h >>> 5) % 7, cut: (h >>> 9) % 6 };
+  const L = prof?.look && typeof prof.look === 'object' ? prof.look : {}, own = { kind: KINDS.indexOf(kindOf(prof)), top: 1, trousers: TROUSERS.length - 1, shoes: SHOES.length - 1 };
   return Object.fromEntries(Object.entries(LISTS).map(([k, list]) => [k, Number.isInteger(L[k]) && L[k] >= 0 && L[k] < list.length ? L[k] : own[k] ?? 0]));
 }
 
 export const shade = (hex, k) => new THREE.Color(hex).multiplyScalar(k).getHex();
-const light = (hex) => { const c = new THREE.Color(hex); return c.r * 0.3 + c.g * 0.6 + c.b * 0.1; };
-const skinOrder = SKIN.map((_, i) => i).sort((a, b) => light(SKIN[b]) - light(SKIN[a]));
-/** A smile that shows on this skin. */
-export const mouthOn = (skin) => (light(skin) < 0.13 ? 0xb8655c : 0x7a3b34);
-/** The next (or the one before) in a list; skin goes from light to dark. */
-export function nextOf(key, i, d) {
-  const order = key === 'skin' ? skinOrder : null, n = LISTS[key].length;
-  const at = ((order ? order.indexOf(i) : i) + d + n) % n;
-  return order ? order[at] : at;
-}
+/** The next (or the one before) in a list. */
+export const nextOf = (key, i, d) => (i + d + LISTS[key].length) % LISTS[key].length;
 
-// ---------- the head (a ball of 0.38 at 0) ----------
+// ---------- the head (a ball of 0.4, a little wide, at 0) ----------
 
-const CAP = (b, c, s = 1) => b.add(new THREE.SphereGeometry(0.4, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.52), c, 0, 0.06, -0.035, { r: [-0.32, 0, 0], s: [1.04 * s, 1.02 * s, 1.04 * s] });
-const FRONT = (b, c) => { for (const s of [-1, 1]) b.sph(0.2, c, s * 0.13, 0.33, 0.21, { s: [1.1, 0.5, 0.6], r: [0.5, 0, -s * 0.35] }); };
+/** Where things sit on each head: the eyes (x, y, z), how big the glasses are on them, and how high a hat sits. */
+const AT = {
+  frog: { x: 0.205, y: 0.29, z: 0.236, hat: -0.03 },
+  penguin: { x: 0.15, y: 0.03, z: 0.372 }, panda: { x: 0.165, y: 0.035, z: 0.368 }, dragon: { x: 0.18, y: 0.06, z: 0.34 },
+};
+export const placesOf = (kind) => ({ x: 0.165, y: 0.05, z: 0.35, hat: 0, ...AT[kind] });
+/** How much higher or lower a hat sits on this head than on the plain one. */
+export const hatLift = (prof) => placesOf(KINDS[lookOf(prof).kind]).hat;
 
-export function hairOn(b, cut, c) {
-  if (cut === 'none') return;
-  if (cut === 'buzz') { CAP(b, c, 0.965); return; }
-  CAP(b, c, cut === 'mohawk' ? 0.955 : 1); // the face is left free; then what makes the cut
-  if (cut === 'mohawk') { for (let i = 0; i < 9; i++) { const a = -0.62 + i * 0.32; b.sph(0.1, c, 0, 0.05 + Math.cos(a) * 0.46, -0.03 - Math.sin(a) * 0.44, { s: [0.62, 1.55, 1], r: [-a, 0, 0], seg: 12 }); } return; }
-  if (cut === 'spiky') {
-    for (let j = 0; j < 4; j++) for (let i = 0; i < (j ? 3 + j * 3 : 1); i++) {
-      const up = j * 0.42, a = (i / (3 + j * 3)) * Math.PI * 2 + j, n = new THREE.Vector3(Math.sin(up) * Math.sin(a), Math.cos(up), Math.sin(up) * Math.cos(a) - 0.12).normalize();
-      if (n.z > 0.72 && n.y < 0.6) continue; // (the face)
-      const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n));
-      b.add(new THREE.ConeGeometry(0.115, 0.24, 9), c, n.x * 0.46, 0.05 + n.y * 0.46, -0.035 + n.z * 0.46, { r: [e.x, e.y, e.z] });
-    }
+const both = (fn) => { for (const s of [-1, 1]) fn(s); };
+const smile = (b, c, y, z, r = 0.05) => b.tor(r, 0.01, c, 0, y, z, { arc: 2.2, r: [0.1, 0, Math.PI + 0.47], seg: 20 });
+const ball = (b, c) => b.sph(0.4, c, 0, 0, 0, { s: [1.06, 0.92, 0.94], seg: 32 });
+const INK = 0x2b2340;
+
+/** The head of an animal, without its eyes (they blink: child.js). c: { fur, pale, dark }. */
+export function headOn(b, kind, { fur, pale, dark }) {
+  const nose = (c, y, z, k = 1) => b.sph(0.053 * k, c, 0, y, z, { s: [1.25, 0.85, 0.75] });
+  if (kind === 'frog') {
+    b.sph(0.4, fur, 0, 0, 0, { s: [1.12, 0.82, 0.95], seg: 32 }).sph(0.36, pale, 0, -0.1, 0.06, { s: [1.08, 0.62, 0.95], seg: 28 });
+    both((s) => b.sph(0.135, fur, s * 0.21, 0.27, 0.1).sph(0.1, 0xffffff, s * 0.21, 0.29, 0.165));
+    b.tor(0.33, 0.014, dark, 0, -0.005, 0.08, { arc: 2.1, r: [Math.PI / 2 + 0.1, 0, Math.PI / 2 - 1.05], seg: 30 });
     return;
   }
-  if (cut === 'afro') {
-    b.sph(0.46, c, 0, 0.2, -0.15, { s: [1.12, 1, 0.95] });
-    for (let i = 0; i < 34; i++) {
-      const y = 1 - (i / 33) * 1.35, r = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.4, x = Math.cos(a) * r, z = Math.sin(a) * r;
-      if (z > 0.45 && y < 0.5) continue; // (the face)
-      b.sph(0.14, c, x * 0.45, 0.2 + y * 0.42, z * 0.4 - 0.13, { seg: 10 });
-    }
-    return;
+  ball(b, fur);
+  if (kind === 'fox') {
+    both((s) => b.sph(0.2, pale, s * 0.17, -0.15, 0.185, { s: [1, 0.72, 0.84], r: [0.2, s * 0.35, s * 0.35] })
+      .add(new THREE.ConeGeometry(0.16, 0.36, 20), fur, s * 0.25, 0.42, -0.02, { s: [1, 1, 0.55], r: [0, 0, -s * 0.3] }).add(new THREE.ConeGeometry(0.09, 0.22, 16), dark, s * 0.25, 0.4, 0.05, { s: [1, 1, 0.4], r: [0, 0, -s * 0.3] }));
+    b.sph(0.15, pale, 0, -0.11, 0.34, { s: [0.9, 0.7, 1.15] }); nose(INK, -0.06, 0.5); smile(b, dark, -0.15, 0.455);
   }
-  if (cut === 'fringe') for (let i = -3; i <= 3; i++) b.sph(0.085, c, i * 0.085, 0.2 - Math.abs(i) * 0.012, 0.31 - i * i * 0.013, { s: [0.75, 1.35, 0.55], r: [-0.3, i * 0.2, 0], seg: 12 });
-  else FRONT(b, c);
-  if (cut === 'short') b.sph(0.1, c, 0.02, 0.46, -0.05, { s: [1, 0.7, 1.4] });
-  if (cut === 'bob' || cut === 'long' || cut === 'fringe') {
-    const y = cut === 'long' ? -0.24 : -0.1, h = cut === 'long' ? 1.35 : 0.95;
-    b.sph(0.36, c, 0, y, -0.14, { s: [1.08, h, 0.78] });
-    for (const s of [-1, 1]) b.sph(0.13, c, s * 0.35, y + 0.02, 0.05, { s: [0.7, h * 1.7, 1] });
+  if (kind === 'bear') {
+    both((s) => b.sph(0.13, fur, s * 0.3, 0.3, -0.02, { s: [1, 1, 0.6] }).sph(0.075, pale, s * 0.3, 0.3, 0.05, { s: [1, 1, 0.4] }));
+    b.sph(0.17, pale, 0, -0.1, 0.31, { s: [1.1, 0.82, 0.8] }); nose(INK, -0.035, 0.44, 1.05); smile(b, dark, -0.11, 0.437);
   }
-  if (cut === 'curls') {
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * Math.PI * 2, up = i % 2 ? 0.34 : 0.17, r = i % 2 ? 0.25 : 0.38;
-      if (Math.sin(a) > 0.55 && !(i % 2)) continue; // (the face)
-      b.sph(0.15, c, Math.cos(a) * r, up, Math.sin(a) * r - 0.04, { seg: 12 });
-    }
-    b.sph(0.2, c, 0, 0.42, 0);
+  if (kind === 'panda') {
+    both((s) => b.sph(0.135, dark, s * 0.3, 0.3, -0.02, { s: [1, 1, 0.6] }).sph(0.115, dark, s * 0.17, 0.02, 0.31, { s: [0.92, 1.2, 0.5], r: [0, s * 0.4, -s * 0.5] }));
+    b.sph(0.14, shade(fur, 0.95), 0, -0.11, 0.32, { s: [1.1, 0.8, 0.8] }); nose(INK, -0.055, 0.43); smile(b, dark, -0.12, 0.425);
   }
-  if (cut === 'ponytail') {
-    b.sph(0.13, c, 0, 0.2, -0.42);
-    b.sph(0.15, c, 0, -0.02, -0.5, { s: [0.9, 1.9, 0.9], r: [0.25, 0, 0] });
-    b.tor(0.075, 0.03, 0xff8c42, 0, 0.17, -0.38);
+  if (kind === 'rabbit') {
+    both((s) => b.sph(0.11, fur, s * 0.16, 0.58, -0.03, { s: [0.85, 2.9, 0.6], r: [0, 0, -s * 0.13] }).sph(0.065, dark, s * 0.162, 0.58, 0.022, { s: [0.75, 3.3, 0.4], r: [0, 0, -s * 0.13] }).sph(0.085, pale, s * 0.062, -0.125, 0.345, { s: [1, 0.85, 0.7] }));
+    nose(0xe58a92, -0.06, 0.4, 0.7); b.box(0.055, 0.06, 0.02, 0xffffff, 0, -0.245, 0.34, { round: 0.008 });
   }
-  if (cut === 'buns') for (const s of [-1, 1]) b.sph(0.17, c, s * 0.29, 0.38, -0.08);
-  if (cut === 'topknot') b.sph(0.18, c, 0, 0.55, -0.1).tor(0.12, 0.035, 0x3fa58a, 0, 0.44, -0.08, { r: [Math.PI / 2, 0, 0] });
-  if (cut === 'braids') for (const s of [-1, 1]) {
-    for (let i = 0; i < 6; i++) b.sph(0.088 - i * 0.004, c, s * (0.375 + i * 0.006), -0.1 - i * 0.092, 0.05 + i * 0.012 + (i % 2) * 0.02, { s: [1, 0.8, 1], seg: 12 });
-    b.tor(0.05, 0.024, 0xe8524f, s * 0.41, -0.62, 0.12, { r: [Math.PI / 2, 0, 0], seg: 14 }).sph(0.055, c, s * 0.41, -0.68, 0.125, { s: [1, 1.2, 1], seg: 10 });
+  if (kind === 'cat') {
+    both((s) => {
+      b.add(new THREE.ConeGeometry(0.15, 0.28, 4), fur, s * 0.25, 0.39, 0, { s: [1, 1, 0.55], r: [0, 0, -s * 0.3] }).add(new THREE.ConeGeometry(0.09, 0.17, 4), 0xf3b3b0, s * 0.25, 0.375, 0.05, { s: [1, 1, 0.4], r: [0, 0, -s * 0.3] });
+      b.sph(0.085, pale, s * 0.06, -0.12, 0.335, { s: [1, 0.8, 0.7] });
+      for (const k of [-1, 1]) b.add(new THREE.CapsuleGeometry(0.006, 0.18, 3, 6), 0xfff6e6, s * 0.27, -0.1 + k * 0.03, 0.3, { r: [0, -s * 0.5, Math.PI / 2 + s * k * 0.14] });
+    });
+    nose(0xe58a92, -0.065, 0.39, 0.66);
+    for (const x of [-0.1, 0, 0.1]) b.box(0.035, 0.13, 0.05, dark, x, 0.23 - Math.abs(x) * 0.3, 0.27, { r: [-0.72, 0, 0], round: 0.015 });
   }
-  if (cut === 'locs') for (let i = 0; i < 15; i++) {
-    const a = Math.PI * (0.02 + (i / 14) * 0.96), n = i % 2 ? 0.34 : 0.42; // round the back, from ear to ear
-    b.add(new THREE.CapsuleGeometry(0.05, n, 4, 9), c, Math.cos(a) * 0.4, -0.06 - (n - 0.34) / 2, -Math.sin(a) * 0.36 - 0.01, { r: [-Math.sin(a) * 0.12, 0, Math.cos(a) * 0.12] });
-    if (i % 4 === 1) b.cyl(0.056, 0.056, 0.05, 0xe9b44c, Math.cos(a) * 0.415, -0.2, -Math.sin(a) * 0.375 - 0.01, { seg: 10 });
+  if (kind === 'dog') {
+    both((s) => b.sph(0.13, dark, s * 0.4, 0.02, -0.01, { s: [0.5, 2, 1], r: [0, 0, s * 0.2] }));
+    b.sph(0.115, dark, 0.175, 0.07, 0.3, { s: [1.05, 1.3, 0.5], r: [-0.1, 0.45, 0] });
+    b.sph(0.17, pale, 0, -0.1, 0.315, { s: [1.05, 0.85, 0.95] }); nose(INK, -0.03, 0.465, 1.15); smile(b, dark, -0.12, 0.465, 0.06);
+  }
+  if (kind === 'penguin') {
+    both((s) => b.sph(0.2, pale, s * 0.135, 0, 0.222, { s: [1, 1.25, 0.8] }).add(new THREE.ConeGeometry(0.03, 0.17, 10), fur, s * 0.035, 0.43, -0.02, { r: [0, 0, -s * 0.35] }));
+    b.sph(0.22, pale, 0, -0.165, 0.185, { s: [1.1, 0.7, 0.85] }).add(new THREE.ConeGeometry(0.09, 0.2, 18), dark, 0, -0.07, 0.44, { s: [1.15, 1, 0.65], r: [Math.PI / 2, 0, 0] });
+  }
+  if (kind === 'mouse') {
+    both((s) => b.sph(0.22, fur, s * 0.35, 0.29, -0.04, { s: [1, 1, 0.35], r: [0, s * 0.15, 0] }).sph(0.155, dark, s * 0.35, 0.29, 0.012, { s: [1, 1, 0.35], r: [0, s * 0.15, 0] }));
+    b.sph(0.14, pale, 0, -0.11, 0.33, { s: [1, 0.8, 1.15] }); nose(dark, -0.075, 0.49, 0.9); smile(b, 0x6b4a44, -0.145, 0.45, 0.045);
+  }
+  if (kind === 'dragon') {
+    both((s) => b.add(new THREE.ConeGeometry(0.06, 0.26, 14), pale, s * 0.2, 0.42, -0.03, { r: [-0.25, 0, -s * 0.3] }).add(new THREE.ConeGeometry(0.14, 0.28, 4), dark, s * 0.47, 0.08, -0.06, { s: [0.9, 1, 0.3], r: [0, 0, -s * 1.1] }).sph(0.02, shade(fur, 0.5), s * 0.07, -0.02, 0.475));
+    b.sph(0.19, fur, 0, -0.08, 0.3, { s: [1.2, 0.72, 1] }).sph(0.17, pale, 0, -0.15, 0.3, { s: [1.2, 0.5, 1] });
+    for (const [y, z, k] of [[0.34, -0.16, 1], [0.2, -0.31, 1.15], [0, -0.385, 1.15]]) b.add(new THREE.ConeGeometry(0.085, 0.18, 4), dark, 0, y, z, { s: [0.45 * k, k, k], r: [-0.5 - (0.34 - y) * 3, 0, 0] });
   }
 }
 
-/** How much higher a hat sits on this hair. */
-export const hatLift = (cut) => ({ afro: 0.29, topknot: 0.06, mohawk: 0.05, spiky: 0.05, curls: 0.05, buzz: -0.03, none: -0.06 })[cut] ?? 0;
+/** The tail, on the body (it stands from 0.42 up). */
+export function tailOn(b, kind, { fur, pale, dark }) {
+  if (kind === 'fox') b.sph(0.17, fur, 0.05, 0.5, -0.42, { s: [0.9, 1.9, 0.9], r: [-0.6, 0, -0.3] }).sph(0.12, pale, 0.13, 0.8, -0.63, { s: [0.9, 1.3, 0.9], r: [-0.6, 0, -0.3] });
+  if (kind === 'bear' || kind === 'panda' || kind === 'rabbit') b.sph(kind === 'rabbit' ? 0.12 : 0.085, kind === 'panda' ? dark : kind === 'rabbit' ? pale : fur, 0, 0.5, -0.31);
+  if (kind === 'cat') b.tor(0.2, 0.05, fur, 0.18, 0.62, -0.33, { arc: 3.6, r: [0, 0.5, -1.2] });
+  if (kind === 'dog') b.sph(0.07, fur, 0, 0.62, -0.37, { s: [0.85, 2.4, 0.85], r: [-0.6, 0, 0] });
+  if (kind === 'penguin') b.add(new THREE.ConeGeometry(0.1, 0.22, 14), fur, 0, 0.46, -0.34, { s: [1, 1, 0.5], r: [-2.1, 0, 0] });
+  if (kind === 'mouse') b.tor(0.26, 0.024, dark, 0.22, 0.52, -0.34, { arc: 3.3, r: [0, 0.5, -1.5] });
+  if (kind === 'dragon') { b.sph(0.15, fur, 0, 0.42, -0.36, { s: [0.9, 0.8, 1.8], r: [0.5, 0, 0] }).sph(0.07, fur, 0, 0.58, -0.6, { s: [0.9, 1.6, 1] }); b.add(new THREE.ConeGeometry(0.09, 0.17, 4), dark, 0, 0.74, -0.62, { s: [1, 1, 0.35] }); }
+}
 
 /** A place on the face, and which way it looks: spread into Build's x, y, z, { r }. */
 function onFace(x, y, out = 0) {
-  const z = 0.361 * Math.sqrt(1 - (x / 0.38) ** 2 - (y / 0.361) ** 2), n = new THREE.Vector3(x / 0.144, y / 0.13, z / 0.13).normalize();
+  const z = 0.376 * Math.sqrt(1 - (x / 0.424) ** 2 - (y / 0.368) ** 2), n = new THREE.Vector3(x / 0.18, y / 0.135, z / 0.141).normalize();
   return { x: x + n.x * out, y: y + n.y * out, z: z + n.z * out, r: [-Math.asin(n.y), Math.atan2(n.x, n.z), 0] };
 }
 function star(r, depth = 0.02, hole = 0) {
@@ -113,31 +118,30 @@ function star(r, depth = 0.02, hole = 0) {
   return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false });
 }
 
+/** Something on the face, over on the side where a muzzle is not. */
 export function faceOn(b, face) {
-  if (face === 'freckles') for (const [x, y] of [[0.13, -0.075], [0.18, -0.055], [0.23, -0.08], [0.16, -0.115]]) for (const s of [-1, 1]) { const p = onFace(x * s, y, 0.004); b.sph(0.0125, 0xa85f3c, p.x, p.y, p.z, { seg: 8 }); }
-  if (face === 'plaster') { const p = onFace(-0.2, -0.105, 0.012); b.add(new THREE.BoxGeometry(0.15, 0.055, 0.02), 0xf0b48a, p.x, p.y, p.z, { r: [p.r[0], p.r[1], 0.5] }); const q = onFace(-0.2, -0.105, 0.02); b.add(new THREE.BoxGeometry(0.05, 0.045, 0.02), 0xfff3e2, q.x, q.y, q.z, { r: [p.r[0], p.r[1], 0.5] }); }
-  if (face === 'cat') {
-    b.sph(0.034, 0x3d2f3a, 0, -0.035, 0.405, { s: [1.25, 0.8, 0.6], seg: 12 });
-    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const p = onFace(s * 0.235, -0.065 - i * 0.045, 0.008); b.add(new THREE.BoxGeometry(0.13, 0.013, 0.012), 0x3d2f3a, p.x, p.y, p.z, { r: [p.r[0], p.r[1], s * (0.22 - i * 0.22)] }); }
-  }
-  if (face === 'star') { const p = onFace(0.215, -0.1, 0.002); b.add(star(0.07, 0.012), 0xffc93c, p.x, p.y, p.z, { r: [p.r[0], p.r[1], 0.2] }); }
-  if (face === 'rainbow') { const p = onFace(0.215, -0.13, 0.004); [0xe8524f, 0xf6b93b, 0x54b86a, 0x4a8fe0].forEach((c, i) => b.tor(0.086 - i * 0.017, 0.009, c, p.x, p.y, p.z, { arc: Math.PI, r: [p.r[0], p.r[1], 0.1], seg: 18 })); }
+  if (face === 'freckles') for (const [x, y] of [[0.24, -0.05], [0.29, -0.03], [0.34, -0.06], [0.27, -0.095], [0.325, -0.11]]) both((s) => { const p = onFace(x * s, y, 0.004); b.sph(0.014, 0x6b4430, p.x, p.y, p.z, { seg: 8 }); });
+  if (face === 'plaster') { const p = onFace(-0.16, 0.2, 0.012), q = onFace(-0.16, 0.2, 0.02); b.add(new THREE.BoxGeometry(0.16, 0.058, 0.022), 0xf0b48a, p.x, p.y, p.z, { r: [p.r[0], p.r[1], 0.5] }).add(new THREE.BoxGeometry(0.05, 0.048, 0.022), 0xfff3e2, q.x, q.y, q.z, { r: [p.r[0], p.r[1], 0.5] }); }
+  if (face === 'cat') both((s) => { for (let i = 0; i < 3; i++) { const p = onFace(s * 0.3, -0.035 - i * 0.045, 0.008); b.add(new THREE.BoxGeometry(0.13, 0.014, 0.014), 0x3d2f3a, p.x, p.y, p.z, { r: [p.r[0], p.r[1], s * (0.22 - i * 0.22)] }); } });
+  if (face === 'star') { const p = onFace(0.29, -0.07, 0.004); b.add(star(0.075, 0.014), 0xffc93c, p.x, p.y, p.z, { r: [p.r[0], p.r[1], 0.2] }); }
+  if (face === 'rainbow') { const p = onFace(0.28, -0.1, 0.006); [0xe8524f, 0xf6b93b, 0x54b86a, 0x4a8fe0].forEach((c, i) => b.tor(0.086 - i * 0.017, 0.009, c, p.x, p.y, p.z, { arc: Math.PI, r: [p.r[0], p.r[1], 0.1], seg: 18 })); }
 }
 
-export function glassesOn(b, kind) {
+/** Glasses, on this animal's eyes. */
+export function glassesOn(b, kind, at) {
   if (kind === 'none') return;
-  const c = { round: 0x3d3a48, square: 0xd8433b, sun: 0x26222e, star: 0xff6fa8, swim: 0x2f9fd0 }[kind], y = 0.02, z = 0.392;
+  const c = { round: 0x3d3a48, square: 0xd8433b, sun: 0x26222e, star: 0xff6fa8, swim: 0x2f9fd0 }[kind], { x: X, y } = at, z = at.z + 0.06;
   for (const s of [-1, 1]) {
-    const x = s * 0.143;
-    if (kind === 'round') b.tor(0.094, 0.013, c, x, y, z, { seg: 26 });
-    if (kind === 'square') for (const [w, h, dx, dy] of [[0.2, 0.024, 0, 0.076], [0.2, 0.024, 0, -0.076], [0.024, 0.17, 0.09, 0], [0.024, 0.17, -0.09, 0]]) b.add(new THREE.BoxGeometry(w, h, 0.024), c, x + dx, y + dy, z);
-    if (kind === 'sun') b.add(new THREE.CylinderGeometry(0.105, 0.105, 0.022, 26), c, x, y, z, { r: [Math.PI / 2, 0, 0], s: [1, 1, 0.9] }).add(new THREE.BoxGeometry(0.05, 0.014, 0.004), 0xb9c4dd, x - 0.03, y + 0.045, z + 0.013, { r: [0, 0, 0.6] });
-    if (kind === 'star') b.add(star(0.15, 0.022, 0.098), c, x, y, z - 0.01);
-    if (kind === 'swim') b.tor(0.1, 0.028, c, x, y, z - 0.012, { s: [1.1, 0.86, 1], seg: 24 });
-    if (kind !== 'swim') b.add(new THREE.BoxGeometry(0.02, 0.022, 0.38), c, s * 0.314, y + 0.02, 0.215, { r: [0, -s * 0.3, 0] }); // over the ear
+    const x = s * X;
+    if (kind === 'round') b.tor(0.108, 0.014, c, x, y, z, { seg: 26 });
+    if (kind === 'square') for (const [w, h, dx, dy] of [[0.22, 0.026, 0, 0.085], [0.22, 0.026, 0, -0.085], [0.026, 0.19, 0.1, 0], [0.026, 0.19, -0.1, 0]]) b.add(new THREE.BoxGeometry(w, h, 0.026), c, x + dx, y + dy, z);
+    if (kind === 'sun') b.add(new THREE.CylinderGeometry(0.12, 0.12, 0.024, 26), c, x, y, z, { r: [Math.PI / 2, 0, 0], s: [1, 1, 0.9] }).add(new THREE.BoxGeometry(0.055, 0.015, 0.004), 0xb9c4dd, x - 0.03, y + 0.05, z + 0.014, { r: [0, 0, 0.6] });
+    if (kind === 'star') b.add(star(0.165, 0.024, 0.108), c, x, y, z - 0.01);
+    if (kind === 'swim') b.tor(0.11, 0.03, c, x, y, z - 0.014, { s: [1.1, 0.86, 1], seg: 24 });
+    if (kind !== 'swim') b.add(new THREE.BoxGeometry(0.02, 0.022, 0.4), c, s * (X + 0.19), y + 0.02, z - 0.19, { r: [0, -s * 0.26, 0] }); // over the ear
   }
-  b.add(new THREE.BoxGeometry(0.08, 0.016, 0.018), c, 0, y + 0.02, z + 0.004);
-  if (kind === 'swim') b.tor(0.392, 0.024, c, 0, y, 0, { r: [Math.PI / 2, 0, 0], s: [1.04, 1, 1], seg: 34 }); // the strap
+  b.add(new THREE.BoxGeometry(Math.max(0.05, 2 * X - 0.21), 0.018, 0.018), c, 0, y + 0.02, z + 0.004);
+  if (kind === 'swim') b.tor(0.41, 0.024, c, 0, y, 0, { r: [Math.PI / 2, 0, 0], s: [1.05, 1, 1], seg: 34 }); // the strap
 }
 
 // ---------- the clothes (the body stands from 0.42 up) ----------

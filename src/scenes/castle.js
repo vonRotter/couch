@@ -651,7 +651,7 @@ export class CastleScene extends HeroScene {
   makeEnt(p, team, slot = 0) {
     let ch;
     if (p) {
-      ch = new Character(p.color, { hat: p.hat });
+      ch = new Character(p.color, { hat: p.hat, animal: p.animal });
       ch.group.scale.setScalar(BEAN_SCALE);
     } else {
       const group = new THREE.Group();

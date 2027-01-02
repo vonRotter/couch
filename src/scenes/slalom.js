@@ -73,7 +73,7 @@ export class SlalomScene extends MiniGame {
     if (n === 1 && this.long) list.push(this.makeRival());
     this.ents = list.map(({ p, ch: own }, i) => {
       const ch = own || (() => {
-      const ch = new Character(p.color, { hat: p.hat });
+      const ch = new Character(p.color, { hat: p.hat, animal: p.animal });
       for (const sx of [-1, 1]) {
         const ski = new THREE.Mesh(sharedGeo('ski', () => new RoundedBoxGeometry(0.16, 0.06, 1.7, 2, 0.03)), toon(darken(p.color, 0.8)));
         ski.position.set(sx * 0.18, 0.03, 0.1);

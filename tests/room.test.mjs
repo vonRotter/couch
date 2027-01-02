@@ -213,7 +213,7 @@ const tests = {
     await R(page, (r) => { r.list.i = r.list.rows().length - 2; r.renderList(); });
     await press(page, 'KeyE');
     assert.equal(await R(page, (r) => r.mode), 'menu', 'a surprise, and still choosing');
-    assert.equal(await R(page, (r) => Object.keys(r.prof.look).length), 9);
+    assert.equal(await R(page, (r) => Object.keys(r.prof.look).length), 8);
   },
 
   async 'mirror and cat: the look is kept with the player, and the cat may be petted'(page) {
@@ -221,10 +221,10 @@ const tests = {
     await R(page, (r) => r.openLook());
     await sim(page, 0.3);
     const before = await R(page, (r) => JSON.stringify([r.prof.look, r.prof.colorIndex]));
-    await press(page, 'KeyD'); for (let i = 0; i < 7; i++) await press(page, 'KeyS'); // (from skin down to the colour)
+    await press(page, 'KeyD'); for (let i = 0; i < 6; i++) await press(page, 'KeyS'); // (from the animal down to the colour)
     await press(page, 'KeyA');
     const now = await page.evaluate(async () => { const P = await import('/src/core/profiles.js'); const p = P.getProfile(window.game.solo.profile.id); return { look: p.look, color: p.colorIndex, player: window.game.roster.players[0].colorIndex }; });
-    assert(now.look && Number.isInteger(now.look.skin) && Number.isInteger(now.look.cut), 'saved');
+    assert(now.look && Number.isInteger(now.look.kind) && Number.isInteger(now.look.coat), 'saved');
     assert.notEqual(JSON.stringify([now.look, now.color]), before);
     assert.equal(now.color, 0); assert.equal(now.player, 0);
     await sim(page, 0.3); await press(page, 'Escape');

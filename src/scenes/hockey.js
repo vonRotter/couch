@@ -142,7 +142,7 @@ export class HockeyScene extends MiniGame {
   onStart() { this.cupStart(); }
 
   makeSkater(p, team, slot = 0, role = 'keeper', skill = 0.3) {
-    const ch = p ? new Character(p.color, { hat: p.hat }) : { group: new THREE.Group(), update() {}, face() {}, squash() {}, yaw: 0 };
+    const ch = p ? new Character(p.color, { hat: p.hat, animal: p.animal }) : { group: new THREE.Group(), update() {}, face() {}, squash() {}, yaw: 0 };
     if (!p) {
       const critter = makeGrumble(TEAM_COLORS[team]);
       critter.scale.setScalar(1.3);

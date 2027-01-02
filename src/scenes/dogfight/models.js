@@ -31,7 +31,7 @@ export function tint(hex, f) {
 }
 
 /**
- * A cute vintage plane. kind 'bi' or 'tri'. pilot: { color, hat } for a bean, or { grumble: color }.
+ * A cute vintage plane. kind 'bi' or 'tri'. pilot: { color, hat, animal } for a player, or { grumble: color }.
  * Returns { group, body, prop, ch, pilot, splats, wings[] }; body gets the flight rotation.
  */
 export function makePlane({ color, wing = tint(color, 0.45), kind = 'bi', pilot = {}, trim = COLORS.cream }) {
@@ -117,7 +117,7 @@ export function makePlane({ color, wing = tint(color, 0.45), kind = 'bi', pilot 
     gr.rotation.y = Math.PI / 2 - 0.5;
     pilotSlot.add(gr);
   } else {
-    ch = new Character(pilot.color ?? color, { hat: pilot.hat ?? 0 });
+    ch = new Character(pilot.color ?? color, { hat: pilot.hat ?? 0, animal: pilot.animal });
     ch.group.scale.setScalar(0.55);
     pilotSlot.add(ch.group);
   }
@@ -206,7 +206,7 @@ export function makeBlimp(size = 1, color = 0x9b5de5, boss = false) {
 }
 
 /** Parachute with a hanging pilot (bean or grumble). The canopy top sits at y = 0. */
-export function makeChute({ color, hat = 0, grumble }) {
+export function makeChute({ color, hat = 0, animal = null, grumble }) {
   const group = new THREE.Group();
   const canopy = mesh(sharedGeo('df-canopy', () => new THREE.SphereGeometry(1.25, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2)), toon(color), 0, -0.85, 0);
   canopy.scale.y = 0.7;
@@ -232,7 +232,7 @@ export function makeChute({ color, hat = 0, grumble }) {
     gr.position.y = -2.75;
     group.add(gr);
   } else {
-    ch = new Character(color, { hat });
+    ch = new Character(color, { hat, animal });
     ch.group.scale.setScalar(0.62);
     ch.group.position.y = -3.0;
     group.add(ch.group);

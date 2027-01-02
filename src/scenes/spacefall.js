@@ -144,7 +144,7 @@ export class SpacefallScene extends MiniGame {
     this.world = world;
     this.setLights(world);
     const pilots = this.players.map((p) => ({
-      p, bot: false, name: p.name, css: p.css, hex: p.color, hat: p.hat, tip: null, tipT: 0,
+      p, bot: false, name: p.name, css: p.css, hex: p.color, hat: p.hat, animal: p.animal, tip: null, tipT: 0,
       ctl: { x: 0, y: 0, analog: false, aimX: 0, aimY: 0, aimActive: false, thrust: false, fire: false, dash: false },
     }));
     // One or two people get grumble bot pilots to fight in Versus and Frenzy; a solo co-op pilot

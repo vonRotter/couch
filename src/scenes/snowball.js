@@ -215,7 +215,7 @@ export class SnowballScene extends MiniGame {
   // ---------- players and helper bots ----------
 
   makeEnt(p, team, slot = 0) {
-    const ch = p ? new Character(p.color, { hat: p.hat }) : { group: new THREE.Group(), update() {}, face() {}, squash() {} };
+    const ch = p ? new Character(p.color, { hat: p.hat, animal: p.animal }) : { group: new THREE.Group(), update() {}, face() {}, squash() {} };
     if (!p) {
       const critter = makeGrumble(TEAM_COLORS[team]);
       critter.scale.setScalar(1.3);

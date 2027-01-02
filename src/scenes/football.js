@@ -76,7 +76,7 @@ export class FootballScene extends MiniGame {
   onStart() { this.cupStart(); }
 
   makePlayer(p, team, role = 'keeper', skill = 0.3) {
-    const ch = p ? new Character(p.color, { hat: p.hat }) : { group: makeGrumble(TEAM_COLORS[team]), update() {}, face() {}, squash() {}, yaw: 0 };
+    const ch = p ? new Character(p.color, { hat: p.hat, animal: p.animal }) : { group: makeGrumble(TEAM_COLORS[team]), update() {}, face() {}, squash() {}, yaw: 0 };
     if (!p) ch.group.scale.setScalar(1.35);
     this.scene.add(ch.group);
     const ring = new THREE.Mesh(sharedGeo('teamRing', () => new THREE.RingGeometry(0.55, 0.78, 24)), toon(TEAM_COLORS[team]));

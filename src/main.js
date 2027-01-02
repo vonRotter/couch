@@ -376,6 +376,7 @@ class Game {
     if (!prof) return;
     player.profileName = prof.name;
     player.profileId = prof.id;
+    player.profile = prof;
     if (!shared) this.roster.applyColor(player, prof.colorIndex);
     else if (PLAYER_COLORS[prof.colorIndex]) this.roster.setColor(player, prof.colorIndex);
     player.hat = prof.hat ?? 1;
