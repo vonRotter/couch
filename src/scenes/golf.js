@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ownHint } from '../core/hints.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MiniGame } from '../core/minigame.js';
@@ -16,7 +17,8 @@ import { Back, BACK, FRONT_STARS, COURSES } from './golf/back.js';
 addStrings({
   en: {
     'game.golf': 'Bean Golf',
-    'golf.intro': 'Everyone putts at once! Stick: aim · hold [A]: power, let go: putt · hold [B]: fine aim',
+    'golf.h.putt': 'Hold [A], then let go', 'golf.h.fine': 'Hold [B]: aim finely',
+    'golf.intro': 'Everyone putts at once! Stick: aim',
     'golf.hole': 'Hole {n}/{total}', 'golf.par': 'Par {n}',
     'golf.name.0': 'Warm-up', 'golf.name.1': 'Bumper Bend', 'golf.name.2': 'Windmill', 'golf.name.3': 'Big Jump',
     'golf.name.4': 'Block Party', 'golf.name.5': 'Loop-de-loop',
@@ -32,7 +34,8 @@ addStrings({
   },
   no: {
     'game.golf': 'Bønnegolf',
-    'golf.intro': 'Alle slår samtidig! Pinne: sikt · hold [A]: kraft, slipp: slå · hold [B]: finsikting',
+    'golf.h.putt': 'Hold [A], og slipp', 'golf.h.fine': 'Hold [B]: sikt fint',
+    'golf.intro': 'Alle slår samtidig! Pinne: sikt',
     'golf.hole': 'Hull {n}/{total}', 'golf.par': 'Par {n}',
     'golf.name.0': 'Oppvarming', 'golf.name.1': 'Sprettsvingen', 'golf.name.2': 'Vindmølla', 'golf.name.3': 'Det store hoppet',
     'golf.name.4': 'Klosselek', 'golf.name.5': 'Loopen',
@@ -914,6 +917,7 @@ export class GolfScene extends MiniGame {
   }
 
   putt(e) {
+    e.putted = (e.putted || 0) + 1;
     const b = e.ball;
     const sp = MIN_PUTT + e.power * (MAX_PUTT - MIN_PUTT);
     b.vx = Math.cos(e.aim) * sp; b.vz = Math.sin(e.aim) * sp;
@@ -1144,6 +1148,12 @@ export class GolfScene extends MiniGame {
     this.updateHud();
   }
 
+  /** The first putt, and later on that there is a slower way to aim. */
+  hintFor(e) {
+    if (this.state !== 'play' || e.ball.state !== 'ready' || e.charging) return null;
+    return !e.putted ? 'golf.h.putt' : e.putted > 2 && !e.fine ? 'golf.h.fine' : null;
+  }
+
   controlPlayer(e, dt) {
     const b = e.ball;
     const d = this.input(e.p);
@@ -1152,6 +1162,7 @@ export class GolfScene extends MiniGame {
     // Aim: the stick turns the aim; hold B to turn slowly for fine aiming.
     if (Math.abs(d.x) > 0.15) {
       e.holdT += dt;
+      if (d.b) e.fine = true;
       const rate = d.b ? 0.35 : 0.9 + Math.min(1.8, e.holdT * 1.6);
       e.aim = wrapAngle(e.aim + d.x * rate * dt);
     } else e.holdT = 0;
@@ -1295,6 +1306,7 @@ export class GolfScene extends MiniGame {
       }
       this.updateAimDots(e, ready);
 
+      ownHint(this, e, ready ? this.hintFor(e) : null, this.worldPos(b.x, b.y + 1.15, b.z));
       // Power meter above the ball.
       if (e.charging && ready) {
         e.meter.style.display = '';

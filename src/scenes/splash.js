@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ownHint } from '../core/hints.js';
 import { MiniGame } from '../core/minigame.js';
 import { Character } from '../core/character.js';
 import { makeGrumble } from '../core/critters.js';
@@ -14,7 +15,8 @@ import { TeamPicker, TEAM_COLORS, TEAM_CSS, helpersNeeded, TEAM_SYMBOLS } from '
 const STRINGS = {
   en: {
     'game.splash': 'Splash Squad',
-    'splash.intro': 'Take turns! Stick left/right: walk (small steps are automatic) · up/down: aim · [A]: jump · [C]: change tool · hold [B], let go to throw',
+    'splash.h.aim': 'Up and down: aim', 'splash.h.throw': 'Hold [B], then let go', 'splash.h.jump': '[A]: jump', 'splash.h.tool': '[C]: another tool',
+    'splash.intro': 'Take turns! Walk, aim, and splash the other team',
     'splash.turn': "{name}'s turn!",
     'splash.turnPill': "{name}'s turn",
     'splash.turnOf': 'Turn {n}/{m}',
@@ -28,8 +30,6 @@ const STRINGS = {
     'splash.hint.girder': 'stick up/down tilts · [B] places',
     'splash.hint.bubble': 'short range · [B] blows',
     'splash.hint.used': 'one plank per turn',
-    'splash.hint.move': '◀ ▶ walk · [A] jump',
-    'splash.hint.aim': '▲ ▼ aim',
     'splash.hint.tool': '[C] next tool',
     'splash.yourGo': 'Your turn!',
     'splash.timeUp': "Time's up!",
@@ -46,7 +46,8 @@ const STRINGS = {
   },
   no: {
     'game.splash': 'Plaskeslaget',
-    'splash.intro': 'Bytt på! Pinnen venstre/høyre: gå (små kanter går av seg selv) · opp/ned: sikt · [A]: hopp · [C]: bytt verktøy · hold [B], slipp for å kaste',
+    'splash.h.aim': 'Opp og ned: sikt', 'splash.h.throw': 'Hold [B], og slipp', 'splash.h.jump': '[A]: hopp', 'splash.h.tool': '[C]: et annet verktøy',
+    'splash.intro': 'Bytt på! Gå, sikt, og sprut på det andre laget',
     'splash.turn': '{name} sin tur!',
     'splash.turnPill': '{name} sin tur',
     'splash.turnOf': 'Tur {n}/{m}',
@@ -60,8 +61,6 @@ const STRINGS = {
     'splash.hint.girder': 'pinnen opp/ned vipper · [B] setter ned',
     'splash.hint.bubble': 'kort rekkevidde · [B] blåser',
     'splash.hint.used': 'én planke per tur',
-    'splash.hint.move': '◀ ▶ gå · [A] hopp',
-    'splash.hint.aim': '▲ ▼ sikt',
     'splash.hint.tool': '[C] neste verktøy',
     'splash.yourGo': 'Din tur!',
     'splash.timeUp': 'Tiden er ute!',
@@ -867,6 +866,16 @@ export class SplashScene extends MiniGame {
 
   // ---------- controls ----------
 
+  /** What somebody new to it does next on their turn: aim, throw, jump when they are stuck, and from the second throw on another tool. */
+  hintFor(u) {
+    const c = u.ctrl;
+    if (!c.p || u !== this.active || this.state !== 'play' || this.phase !== 'aim' || u.charging) return null;
+    if (!c.jumped && u.pushT > 0.35) return 'splash.h.jump';
+    if (!(c.aimedT > 0.3)) return 'splash.h.aim';
+    if (!c.thrown) return THROWN.includes(TOOLS[c.tool]) ? 'splash.h.throw' : null;
+    return !c.changed ? 'splash.h.tool' : null;
+  }
+
   humanAim(u, dt) {
     const d = this.input(u.ctrl.p) || {};
     const tool = TOOLS[u.ctrl.tool];
@@ -874,8 +883,10 @@ export class SplashScene extends MiniGame {
       // [C] cycles tools.
       do u.ctrl.tool = (u.ctrl.tool + 1) % TOOLS.length; while (!this.hasTool(u.ctrl, TOOLS[u.ctrl.tool]));
       this.game.audio.play('select');
+      u.ctrl.changed = true;
       return;
     }
+    if (Math.abs(d.y) > 0.3) u.ctrl.aimedT = (u.ctrl.aimedT || 0) + dt;
     const sx = Math.abs(d.x) > 0.3 ? Math.sign(d.x) : 0;
     if (!u.charging) {
       if (sx) {
@@ -890,6 +901,7 @@ export class SplashScene extends MiniGame {
       } else u.pushT = 0;
       if (!u.grounded && u.selfAir) u.airWant = sx;
       if (d.aPressed) {
+        u.ctrl.jumped = true;
         if (u.grounded || (u.selfAir && u.coyote > 0 && u.vy <= 0.5)) this.jump(u, sx);
         else u.jumpBuf = JUMP_BUFFER; // pressed a moment before landing: jump as soon as we touch down
       }
@@ -902,7 +914,7 @@ export class SplashScene extends MiniGame {
       if (u.charging) {
         u.power = Math.min(1, u.power + dt / CHARGE_T);
         if (u.power >= 1) u.fullT += dt;
-        if (!d.b || u.fullT > FULL_HOLD) this.fire(u);
+        if (!d.b || u.fullT > FULL_HOLD) { u.ctrl.thrown = true; this.fire(u); }
       }
     } else if (tool === 'girder') {
       if (d.bPressed) this.placePlank(u);
@@ -1642,6 +1654,7 @@ export class SplashScene extends MiniGame {
         + (meter ? `<div style="width:76px;height:14px;margin:4px auto 0;border-radius:9px;background:#fff;border:3px solid ${u.ctrl.css};overflow:hidden"><div style="height:100%;width:${Math.round(u.power * 100)}%;background:linear-gradient(90deg,#3ddc97,#ffc93c,#ff5d73)"></div></div>` : '');
       if (html !== u.labelHtml) { u.label.innerHTML = html; u.labelHtml = html; }
       u.label.style.fontSize = active ? '1.25em' : '';
+      if (u.ctrl.p) { u.css = u.ctrl.css; u.p = u.ctrl.p; ownHint(this, u, this.hintFor(u), new THREE.Vector3(u.x, u.y + u.head + 2.1, 0)); }
       ui.place(u.label, new THREE.Vector3(u.x, u.y + u.head + (active ? 1.05 : 0.35) + (u.bubble.visible ? 0.4 : 0), 0), this.camera);
     }
     for (const f of [...this.floaters]) {
@@ -1677,7 +1690,7 @@ export class SplashScene extends MiniGame {
         const toolHint = tool === 'girder' ? (this.plankUsed ? 'splash.hint.used' : 'splash.hint.girder') : tool === 'bubble' ? 'splash.hint.bubble' : 'splash.hint.throw';
         const chip = (txt) => `<span style="display:inline-block;padding:1px 8px;margin-left:4px;border-radius:9px;background:#fff3c4;border:2px solid #2b2340;font-size:.85em;font-weight:800">${txt}</span>`;
         html += `<div class="pill">${icons}<b>${t(`splash.tool.${tool}`)}</b>${chip(key('splash.hint.tool'))}</div>`
-          + `<div class="pill" style="font-weight:700;font-size:.92em">${key('splash.hint.move')} · ${key('splash.hint.aim')} · <b>${key(toolHint)}</b></div>`;
+          + `<div class="pill" style="font-weight:700;font-size:.92em"><b>${key(toolHint)}</b></div>`;
       }
     }
     this.game.ui.setTop(html);

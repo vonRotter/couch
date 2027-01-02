@@ -94,6 +94,14 @@ await test('the story keeps the first three holes, without stars', async () => {
   assert(r.n === 3 && r.par === 8 && !r.star && !r.on && !r.pick, JSON.stringify(r));
 });
 
+await test('hints: the first putt, and after a few the slower way to aim', async () => {
+  const r = await page.evaluate(() => {
+    const k = window.game.current, e = k.ents[0], out = [], see = () => out.push(k.hintFor(e)); k.state = 'play'; Object.assign(e, { charging: false, putted: 0, fine: false }); e.ball.state = 'ready';
+    see(); e.putted = 1; see(); e.putted = 3; see(); e.fine = true; see(); return out.join();
+  });
+  assert(r === 'golf.h.putt,,golf.h.fine,', r);
+});
+
 await sim(page, 0.3);
 await test('no console errors', async () => { assert(!page.errors.length, page.errors.slice(0, 5).join('\n')); });
 await close(page);

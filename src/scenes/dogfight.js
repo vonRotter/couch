@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ownHint } from '../core/hints.js';
 import { aimLevel, blinkOn } from '../core/assist.js';
 import { MiniGame } from '../core/minigame.js';
 import { tipsOn } from '../core/tutorial.js';
@@ -25,10 +26,11 @@ addStrings({
     'game.dogfight': 'Paint Pilots',
     'dogfight.modeQ': 'Which dogfight?',
     'dogfight.mode.ffa': 'Free for all', 'dogfight.mode.teams': 'Teams',
-    'dogfight.intro': 'Stick points the nose · [A] boost · [B] paint · [C] barrel roll',
+    'dogfight.intro': 'Stick points the nose',
     'dogfight.goal.ffa': 'Three paint hits make a plane sputter. The painter gets the point!',
     'dogfight.goal.teams': "Paint the other team's planes. Three hits and they sputter!",
     'dogfight.takeoff': 'take off!',
+    'dogfight.h.boost': 'Hold [A]: boost', 'dogfight.h.paint': '[B]: paint!', 'dogfight.h.roll': '[C]: roll out of the way!', 'dogfight.h.wash': 'Roll along the runway: clean again',
     'dogfight.stall': 'STALL!',
     'dogfight.stallTip': 'Stall! Climb too steeply and you lose speed. Let the nose drop to pick it up again.',
     'dogfight.landTip': 'Tip: land gently on the runway to wash the paint off your plane.',
@@ -47,10 +49,11 @@ addStrings({
     'game.dogfight': 'Fargeflygerne',
     'dogfight.modeQ': 'Hvilken luftkamp?',
     'dogfight.mode.ffa': 'Alle mot alle', 'dogfight.mode.teams': 'Lag',
-    'dogfight.intro': 'Pinnen styrer nesen · [A] turbo · [B] maling · [C] rull',
+    'dogfight.intro': 'Pinnen styrer nesen',
     'dogfight.goal.ffa': 'Tre malingstreff, og flyet begynner å hoste. Den som malte, får poenget!',
     'dogfight.goal.teams': 'Mal flyene til det andre laget. Tre treff, og de begynner å hoste!',
     'dogfight.takeoff': 'ta av!',
+    'dogfight.h.boost': 'Hold [A]: turbo', 'dogfight.h.paint': '[B]: maling!', 'dogfight.h.roll': '[C]: rull unna!', 'dogfight.h.wash': 'Rull langs rullebanen: ren igjen',
     'dogfight.stall': 'STALL!',
     'dogfight.stallTip': 'Steiling! Stiger du for bratt, mister du farten. La nesen falle for å få fart igjen.',
     'dogfight.landTip': 'Tips: land forsiktig på rullebanen for å vaske malingen av flyet.',
@@ -433,8 +436,9 @@ export class DogfightScene extends MiniGame {
     const ev = flightStep(f, ctl, dt);
     this.placeEffects(e, dt);
     if (e.state !== 'fly') return;
+    if (f.boosting) e.boostedT = (e.boostedT || 0) + dt;
     if (ev === 'stall') this.onStall(e);
-    else if (ev === 'roll') { this.game.audio.play('whoosh'); e.m.ch?.squash(0.8); }
+    else if (ev === 'roll') { e.rolled = true; this.game.audio.play('whoosh'); e.m.ch?.squash(0.8); }
     else if (ev === 'boost' && e.p) this.game.audio.play('dash');
     else if (ev === 'liftoff' && e.p) this.game.audio.play('jump');
 
@@ -472,6 +476,7 @@ export class DogfightScene extends MiniGame {
         e.hits = 0; e.heat = 0; e.jam = false; f.boost = 1;
         e.m.splats.clear();
         if (had) {
+          e.washed = true;
           this.floater(t('dogfight.clean'), new THREE.Vector3(f.x, f.y + 2, 0), e.css);
           this.game.audio.play('coin');
           this.confetti.burst(new THREE.Vector3(f.x, f.y + 1, e.z), 0, { count: 14, speed: 4, colors: [0xbfe9ff, COLORS.white], life: 0.8, gravity: -4, size: 0.14 });
@@ -485,7 +490,7 @@ export class DogfightScene extends MiniGame {
     e.heat = Math.max(0, e.heat - HEAT_COOL * dt);
     if (e.jam && e.heat < 0.35) e.jam = false;
     e.fireCd -= dt;
-    if (ctl.fire && this.state === 'play' && !f.grounded && !e.jam && e.fireCd <= 0) this.shoot(e);
+    if (ctl.fire && this.state === 'play' && !f.grounded && !e.jam && e.fireCd <= 0) { e.shot = true; this.shoot(e); }
 
     // Effects: stall sputter, boost puffs, damage drips.
     e.fxT -= dt;
@@ -908,7 +913,20 @@ export class DogfightScene extends MiniGame {
     if (e.state === 'fly') m.group.visible = e.invuln <= 0 || blinkOn(this.time, 7);
   }
 
+  /** What somebody new to it has not done yet: boost, paint when somebody is in front of the nose, a roll when they are behind you, and the runway to get clean. */
+  hintFor(e) {
+    const f = e.fl;
+    if (this.state !== 'play' || e.state !== 'fly' || f.grounded || f.stalled) return null;
+    if (!(e.boostedT > 0.6)) return 'dogfight.h.boost';
+    const near = (from, to, far, dot) => { const dx = to.x - from.x, dy = to.y - from.y, d = Math.hypot(dx, dy); return d < far && (dx * Math.cos(from.ang) + dy * Math.sin(from.ang)) / (d || 1) > dot; };
+    const foes = this.ents.filter((o) => o.team !== e.team && o.state === 'fly' && !o.fl.grounded);
+    if (!e.rolled && e.hits && foes.some((o) => near(o.fl, f, 16, 0.9))) return 'dogfight.h.roll';
+    if (!e.shot) return foes.some((o) => near(f, o.fl, 22, 0.85)) ? 'dogfight.h.paint' : null;
+    return e.hits > 1 && !e.washed ? 'dogfight.h.wash' : null;
+  }
+
   updateTag(e) {
+    if (e.p) ownHint(this, e, this.hintFor(e), new THREE.Vector3(e.fl.x, e.fl.y - 2.8, 0));
     if (!e.tag) return;
     const show = e.state === 'fly' || e.state === 'chute';
     if (!show || this.state === 'results') { e.tag.style.display = 'none'; e.stallEl.style.display = 'none'; return; }

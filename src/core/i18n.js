@@ -95,7 +95,7 @@ const en = {
 
   'hockey.goalie': 'Goalie Bot', 'hockey.shots': '{n} shots', 'hockey.steals': '{n} steals',
 
-  'runner.intro': 'Race over the rooftops! [A]: jump (also off walls) · stick down: slide · [B]: dash · hold [C] near a balloon: swing',
+  'runner.intro': 'Race over the rooftops! [A]: jump. The signs tell you the rest',
   'runner.sign.run': 'Run!', 'runner.sign.slide': 'Down: slide', 'runner.sign.wall': 'Jump wall to wall', 'runner.sign.hook': 'Hold [C]: swing on the balloon', 'runner.sign.dash': '[B] in the air: dash',
   'runner.finished': '{name} finished {ord}!', 'runner.solo': 'What a run!', 'runner.sub': 'Rooftop speedrun', 'runner.left': '{n} m to go',
   'space.intro': 'Fly through the rings! The stick steers',
@@ -214,7 +214,7 @@ const no = {
 
   'hockey.goalie': 'Målvaktbot', 'hockey.shots': '{n} skudd', 'hockey.steals': '{n} taklinger',
 
-  'runner.intro': 'Løp over takene! [A]: hopp (også fra vegger) · pinne ned: skli · [B]: spurt · hold [C] ved en ballong: sving',
+  'runner.intro': 'Løp over takene! [A]: hopp. Skiltene sier resten',
   'runner.sign.run': 'Løp!', 'runner.sign.slide': 'Ned: skli', 'runner.sign.wall': 'Hopp fra vegg til vegg', 'runner.sign.hook': 'Hold [C]: sving i ballongen', 'runner.sign.dash': '[B] i lufta: spurt',
   'runner.finished': '{name} kom på {ord} plass!', 'runner.solo': 'For et løp!', 'runner.sub': 'Speedrun over takene', 'runner.left': '{n} m igjen',
   'space.intro': 'Fly gjennom ringene! Pinnen styrer',

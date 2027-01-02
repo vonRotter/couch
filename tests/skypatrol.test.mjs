@@ -99,6 +99,16 @@ await test('free for all ends, and the next match flies somewhere else', async (
   assert(r.s === 'results' && r.next === 'night', JSON.stringify(r));
 });
 
+await test('hints: boost, paint when somebody is in front of you, roll when they are behind, and the runway to get clean', async () => {
+  await at({ mode: 'ffa', length: 90, place: 'field' });
+  const r = await page.evaluate(() => {
+    const k = window.game.current; window.begin(); const [e, o, ...rest] = k.ents, out = [], see = () => out.push(k.hintFor(e)); for (const x of rest) x.state = 'gone';
+    window.air(e, 0, 15); window.air(o, -60, 15); e.hits = 0; see(); e.boostedT = 1; see(); window.air(o, 12, 15); see(); window.air(o, -10, 15); e.hits = 2; see(); e.rolled = e.shot = true; see(); e.washed = true; see();
+    return out.join();
+  });
+  assert(r === 'dogfight.h.boost,,dogfight.h.paint,dogfight.h.roll,dogfight.h.wash,', r);
+});
+
 await sim(page, 0.3);
 await test('no console errors', async () => { assert(!page.errors.length, page.errors.slice(0, 5).join('\n')); });
 await close(page);

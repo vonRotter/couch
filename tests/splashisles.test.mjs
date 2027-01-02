@@ -69,6 +69,16 @@ await test('robots play whole matches on each island; the last two turns count d
   }
 });
 
+await test('hints on your turn: aim, throw, jump when stuck, and after a throw another tool', async () => {
+  await at({ island: 'cookie' });
+  const r = await page.evaluate(() => {
+    const k = window.game.current, u = k.units.find((x) => x.ctrl.p), c = u.ctrl, out = []; k.state = 'play'; k.active = u; k.phase = 'aim'; u.charging = false; u.pushT = 0; c.tool = 0; const see = () => out.push(k.hintFor(u));
+    see(); c.aimedT = 1; see(); u.pushT = 1; see(); c.jumped = true; c.thrown = true; see(); c.changed = true; see(); k.active = null; c.changed = false; see();
+    return out.join();
+  });
+  assert(r === 'splash.h.aim,splash.h.throw,splash.h.jump,splash.h.tool,,', r);
+});
+
 await sim(page, 0.3);
 await test('no console errors', async () => { assert(!page.errors.length, page.errors.slice(0, 5).join('\n')); });
 await close(page);
