@@ -361,5 +361,6 @@ export const TOYS = [
   { id: 'pads', make: pads, name: 'room.together', at: [-8.75, 0.86, 0.5], turn: Math.PI / 2, stand: [-7.45, 0.5], r: 1.0, top: 0.8, go: { together: true } },
 ];
 
-/** What is on the television: the classics, played in the island's Game Hall. */
+/** What is on the television: two games of Couch's own, and nine classics played in the island's Game Hall. */
+export const TV_GAMES = ['platformer', 'duckhunt'];
 export const OLD_GAMES = ['snake', 'blocks', 'maze', 'crates', 'simon', 'lights', 'bonk', 'pong', 'rocks'];

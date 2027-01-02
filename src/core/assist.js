@@ -1,14 +1,14 @@
 // "Help me play": the accessibility settings (assists). Accessible, not easy: the challenge stays, access widens.
 //
 // Saved per profile (profile.assist, the same in every game), so a child's settings follow them to their own
-// island and to the shared island. Guests, the shared island and the start screen use the device default
-// (localStorage 'couch-party.assist', editable from the shared island's menu). Everything is off by default;
+// island and to the couch. Guests, the couch and the start screen use the device default
+// (localStorage 'couch-party.assist', editable from the couch's menu). Everything is off by default;
 // profiles saved before this existed simply get the defaults.
 //
 // Per player (follow the player who plays): forgiving timing, aim help, hold to toggle, button remapping,
 // tutorials and tips (core/tutorial.js: on/off and which tutorials were done or skipped).
 // For the whole screen (one shared screen): game speed, text size, outlines, reduce flashing and shake. For one child that is
-// the profile's choice; on the shared island the most help anyone playing asked for (slowest speed, biggest
+// the profile's choice; on the couch the most help anyone playing asked for (slowest speed, biggest
 // text, outlines if anyone wants them), starting from the device default.
 //
 // Games ask with the helpers below: timingScale(p), aimLevel(p), aimAt(...), homeToward(...), gameSpeed(game)
@@ -63,7 +63,7 @@ let cache = new Map();
 let version = 0; // bumps on every change (main.js re-applies the screen-wide settings)
 export const assistVersion = () => version;
 
-/** The device default (guests, the shared island, the start screen). */
+/** The device default (guests, the couch, the start screen). */
 export function deviceSettings() {
   if (!cache.has('')) {
     let s = null;

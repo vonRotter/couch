@@ -1,6 +1,6 @@
 import { t, addStrings } from './i18n.js';
 
-// Rewards for playing together. Every player who joined the shared island as a profile gets something on their own
+// Rewards for playing together. Every player who joined the couch as a profile gets something on their own
 // island (the island repo) when a game is finished there (the results screen, not ending it from the pause menu):
 // - coins: COOP_COINS for each game, once per game per real day (so playing the same game ten times in a row is not
 //   ten rewards, but trying a different game is);

@@ -1,4 +1,4 @@
-// Games suite (coop3): runner cook hideseek snowball golf castle from the shared island with one and two keyboard players: each starts, plays 20 s
+// Games suite (coop3): runner cook hideseek snowball golf castle from the couch with one and two keyboard players: each starts, plays 20 s
 // of random-ish input with no console errors, and its pause menu works (Retry, End). See games.mjs.
 import { open, close, test, assert, done } from './helper.mjs';
 import { family } from './games.mjs';

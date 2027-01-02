@@ -1,7 +1,8 @@
 # Plan: Couch as a cosy hub, games in their own repos
 
-Status, 28 December 2026: the living room is built, and everything in steps 1 to 4 and 6 below has moved, apart from Knights &
-Builders. Party (the shared island and its games) is still in this repo.
+Status, 2 January 2027: the living room is built, and everything in steps 1 to 4 and 6 below has moved, apart from Knights &
+Builders. Party (the games for playing together) stays in this repo: a game night on the couch has replaced the shared island. Knights &
+Builders and Grumble Guides are next to move.
 
 Decided by the owner: the games move to their own repos. Couch becomes a cosy hub to reach them from: **a living room, where
 a child plays with toys, and the games are what the child imagines.** They share one profile. They do not need to look
@@ -22,7 +23,8 @@ child imagines. A menu and the mouse do the same without walking.
 
 - **Toys, not boxes or doors.** Toys are supposed to look different from each other, so the games can look however they like.
 - **The aquarium** is where you dive.
-- **The television** has the nine arcade classics.
+- **The television** has Sky Hop, Laser Ducks, and the nine arcade classics.
+- **The remotes on the couch** are for a game night: a row of games against each other, and one champion.
 - **The window** shows the time of day and the season. **The mirror** is where the child chooses how to look.
 - **Photos on the wall**, one for each game that is won. Only a won game gives something.
 - **The island** is a toy as well, with its farm, village, and fishing.
@@ -41,14 +43,14 @@ Lines of code are from before the move, without tests and shared basics.
 | Pillow Keep | the solo game, with the parts of the co-op keep it uses; the co-op keep stays with the party games | 12,700 | Medium |
 | Knights & Builders | Versus and the Golden Bean campaign | 7,200 | Medium |
 | Crystal Caves | the cave run for one; the co-op run stays with the party games | 3,600 | Easy |
-| Party | the shared island, all the party games, the co-op story, and the learning games | about 49,000 | Medium |
+| Party | all the party games, the co-op story, and the learning games | about 49,000 | Medium |
 | The Aquarium | the dive, as a game of its own | 6,000 | Medium: needed a start, a shop, and an ending |
 | The Island | farm, village, fishing, café, building | about 35,000 | Hard: last |
 
 - **The party games stay together.** The learning games use the party games' code, and choosing the next game as a group
   is part of the fun. Nineteen small repos would break that and be a lot of upkeep.
-- **Sky Hop, Grumble Guides, and Laser Ducks** (2,100 to 2,400 lines each) are small. They go to Party first, and get
-  repos of their own if they grow.
+- **Sky Hop and Laser Ducks** (2,100 to 2,400 lines each) are small, and are on the television. **Grumble Guides** gets a
+  repo of its own.
 - **The arcade classics** (4,600 lines) went with the island: its Game Hall and puzzle locks are built on them. The living
   room's television opens them there.
 - **Already in repos of their own:** Soulspire, Starhop, Foothold, Starlite, Beanopocene, and Tachyon. Only the link back
@@ -95,7 +97,7 @@ and `p.<profile>.time.<game>` (`{ v: 1, days: { 'YYYY-MM-DD': seconds } }`, play
 | 1 | The contract, and **Lighthouse Caves** as the test case | Large and clean: the only tie is one character model the island borrows. What is learned shapes the rest |
 | 2 | The new hub, next to today's island | Can be tried with the seven guest games and Lighthouse Caves before anything is replaced |
 | 3 | Pudding Island, Bean Brigade, Crystal Caves | The other easy ones |
-| 4 | Pillow Keep, Knights & Builders | Also played co-op from the shared island, so that link must move too |
+| 4 | Pillow Keep, Knights & Builders | Also played co-op from the couch, so that link must move too |
 | 5 | Party | Its rewards use the contract now (a mailbox), so it can move or stay. Not decided |
 | 6 | The Island | Most tangled. The hub must already stand without it |
 | 7 | Clean up Couch | Done for what has moved |

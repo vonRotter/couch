@@ -16,7 +16,7 @@ already), **mixed** (a good start, then too much at once), **all at once** (ever
 
 ## Top findings
 
-1. **The intro card is the whole manual in most co-op games.** Most of the shared island's games show
+1. **The intro card is the whole manual in most co-op games.** Most of the couch's games show
    every button on one card before play (Bonk Brawl, Snowball Fort, Paint Pilots, Splash Squad, Spacefall,
    Rooftop Rush, Crystal Caves, Knights & Builders, Pillow Keep, Kart Party, Snow Slalom...). Nothing in the
    first minute asks for one action alone. *Suggestion:* a shared "first 30 seconds" pattern in `MiniGame`:
@@ -69,7 +69,7 @@ already), **mixed** (a good start, then too much at once), **all at once** (ever
 
 ## Per game: findings and suggestions
 
-### Shared island (co-op)
+### On the couch (co-op)
 
 - **Bubble Buddies.** Blow bubbles, pop trapped grumbles, bounce on empty bubbles, escape a bubble, free a
   friend: the card names two, the rest are discovered. *Suggestion:* wave 1 with one slow grumble and the hint
@@ -117,7 +117,7 @@ Every tutorial or onboarding part can be skipped and is never forced (`core/tuto
 buttons; it closes when everyone has voted or after 30 s (no vote counts as "Show me how"); if anyone wants it,
 it plays, with the steps only for those who chose "Show me how" (the others are marked skipped). And the
 pause menu has "Skip the tutorial" while one runs. Remembered per profile (`profile.assist.tutorials`,
-`tutSeen`, `tutSkipped`; guests and the shared island use the device default; old saves get "on, nothing
+`tutSeen`, `tutSkipped`; guests and the couch use the device default; old saves get "on, nothing
 seen"). **Turning them back on:** Help me play → "Tutorials and tips" (off skips them all; on again shows
 every tutorial again). The parent page lists "Tutorials and tips: off" and how many were skipped.
 

@@ -18,7 +18,7 @@ import { timePhrase, spokenTime, randomTime, shiftTime, clockSVG } from './klokk
 // A sleepy grumble leans on the hand and pushes it the wrong way until somebody runs at him.
 
 const S = {
-  'tower.title': 'Tårnklokka', 'tower.hint': 'Klokka i byen har stoppet! Dytt den lange viseren rundt til klokka er det som står på tårnet. Trykk hopp for å ringe.',
+  'clocktower.title': 'Tårnklokka', 'clocktower.hint': 'Klokka i byen har stoppet! Dytt den lange viseren rundt til klokka er det som står på tårnet. Trykk hopp for å ringe.',
   'tower.ask': 'Klokka skal være', 'tower.ring': 'Trykk hopp: ring!', 'tower.now': 'Nå er klokka {now}!',
   'tower.short': 'Se på den korte viseren!', 'tower.push': 'Dytt den lange viseren!',
   'tower.sleepy': 'Trøtte-Truls dytter klokka feil vei! Løp på ham!', 'tower.shoo': 'Takk!',
@@ -130,8 +130,8 @@ export class ClockTower extends Finale {
     this.ents.forEach((e, i) => { const a = 2.2 + i * 0.55; e.x = Math.sin(a) * 4.4; e.z = -Math.cos(a) * 4.4; });
   }
 
-  get title() { return t('tower.title'); }
-  get hint() { return t('tower.hint'); }
+  get title() { return t('clocktower.title'); }
+  get hint() { return t('clocktower.hint'); }
 
   howto() {
     return `<div style="display:flex;gap:18px;justify-content:center;align-items:center;margin:8px 0"><div style="width:96px">${clockSVG(3, 30, '#7a4fd0', '96px')}</div>

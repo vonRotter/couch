@@ -9,7 +9,7 @@ import { ProfilePicker, listProfiles } from '../core/profiles.js';
 
 // The start screen: "Who is playing?" over a little island with everyone's beans. Any keyboard or gamepad
 // steers the picker. The last player is chosen already: [A] goes home to that child's living room
-// (Game.enterSolo); "New player" makes a profile, and "Play together" opens the shared island for a group
+// (Game.enterSolo); "New player" makes a profile, and "Play together" opens the couch for a group
 // (Game.openTogether), where everyone joins as a profile or a guest.
 
 addStrings({

@@ -3,7 +3,7 @@ import { addStrings } from '../../core/i18n.js';
 addStrings({
   en: {
     'game.room': 'The living room',
-    'room.dive': 'The aquarium', 'room.arcade': 'The old games', 'room.island': 'The island', 'room.together': 'Play together',
+    'room.dive': 'The aquarium', 'room.arcade': 'The television', 'room.island': 'The island', 'room.together': 'Play together',
     'room.play': '[OK]: play', 'room.pet': '[OK]: pet the cat', 'room.look': '[OK]: look in the mirror', 'room.cat': 'Biscuit', 'room.mirror': 'The mirror',
     'room.hint': '[MOVE]: walk · go to a toy to play with it · [MENU]: menu',
     'room.hintPad': 'Left stick: walk · go to a toy to play with it · [MENU]: menu',
@@ -40,7 +40,7 @@ addStrings({
   },
   no: {
     'game.room': 'Stua',
-    'room.dive': 'Akvariet', 'room.arcade': 'De gamle spillene', 'room.island': 'Øya', 'room.together': 'Spill sammen',
+    'room.dive': 'Akvariet', 'room.arcade': 'Fjernsynet', 'room.island': 'Øya', 'room.together': 'Spill sammen',
     'room.play': '[OK]: lek', 'room.pet': '[OK]: klapp katten', 'room.look': '[OK]: se i speilet', 'room.cat': 'Kjeks', 'room.mirror': 'Speilet',
     'room.hint': '[MOVE]: gå · gå bort til en leke for å leke med den · [MENU]: meny',
     'room.hintPad': 'Venstre pinne: gå · gå bort til en leke for å leke med den · [MENU]: meny',

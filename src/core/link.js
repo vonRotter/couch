@@ -1,6 +1,6 @@
 // The links into Couch from the games that live elsewhere on our site (the island, mostly):
 //   #solo                                         back in the living room, as the child who left it
-//   ?together=<id>                                the shared island, with that child as player 1
+//   ?together=<id>                                the couch, with that child as player 1
 //   ?play=<game>&opts=<json>&profile=<id>&return=<url>   one of Couch's own games for that child, and back again after it
 
 /** Only send players back to our own site (or a local dev server). */

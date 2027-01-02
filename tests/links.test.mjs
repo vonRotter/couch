@@ -50,9 +50,9 @@ await test('a way back to another site is refused: the game ends in the living r
   }
 });
 
-await test('?together= is the shared island with that child in it, and the ferry home goes to their own island', async () => {
+await test('?together= is the couch with that child in it, and getting up leads to their own island', async () => {
   await page.goto(`${BASE}?together=${id}`);
-  await waitScene('HubScene');
+  await waitScene('NightScene');
   await sim(page, 0.5);
   const r = await page.evaluate(() => { const G = window.game; return { who: G.roster.players.map((p) => p.profileId), solo: G.solo, store: G.roster.storeKey, url: location.search }; });
   assert(r.who.join() === id && !r.solo && r.store === 'couch-party.v1' && !r.url, JSON.stringify(r));

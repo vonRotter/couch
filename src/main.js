@@ -4,14 +4,14 @@ import '@fontsource/fredoka/600.css';
 import '@fontsource/fredoka/700.css';
 import './style.css';
 
-import { Input, buttonLabel, setPadLayout } from './core/input.js';
+import { Input, buttonLabel } from './core/input.js';
 import { PLAYER_COLORS } from './core/palette.js';
 import { Roster } from './core/roster.js';
 import { AudioEngine } from './core/audio.js';
 import { UI } from './core/ui.js';
 import { t, tFor, setLang, getLang, setButtonSource, stringKeys } from './core/i18n.js';
 import { esc } from './core/ui.js';
-import { HubScene } from './scenes/hub.js';
+import { NightScene } from './scenes/night/night.js';
 import { RoomScene } from './scenes/room/room.js';
 import { BubbleScene } from './scenes/bubble.js';
 import { PlatformerScene } from './scenes/platformer.js';
@@ -45,7 +45,6 @@ import { StoryScene, STORY_GAMES } from './scenes/story.js';
 import { activateProfile, activeProfileId, updateProfile, soloSaveKey, getProfile } from './core/profiles.js';
 import { StartScene } from './scenes/start.js';
 import { coopReward, nameList } from './core/coop.js';
-import { winCrate } from './core/place.js';
 import { setVoice, voiceOn, hasVoice, say, setBabble, babbleMode, setVoiceAudio, voiceLog } from './core/voice.js';
 import * as assist from './core/assist.js';
 import { settingsFor, deviceSettings, screenSettings, assistVersion, TEXT_SIZES, setCalm } from './core/assist.js';
@@ -111,7 +110,7 @@ class Game {
     setLang(this.roster.progress.lang || 'en');
     setVoice(this.roster.progress.voice === true);
     setBabble(this.roster.progress.babble === true);
-    // { profile } while one child plays from the living room, else null (the start screen, the shared island)
+    // { profile } while one child plays from the living room, else null (the start screen, the couch)
     this.solo = null;
     setButtonSource((b, only) => {
       let devs = only ? [this.input.get(only)].filter(Boolean) : this.roster.players.map((p) => this.input.get(p.deviceId)).filter(Boolean);
@@ -135,6 +134,7 @@ class Game {
     this.switching = false;
     // Story campaign: the stage being played ({ id, opts, stats }), or null in free play.
     this.campaign = null;
+    this.night = null; // a game night that is on (scenes/night/series.js)
     this.last = performance.now();
 
     window.addEventListener('resize', () => this.resize());
@@ -154,9 +154,9 @@ class Game {
       this.setScene(() => new GAMES[link.play].Scene(this, { key: link.play, ...link.opts }));
     } else if (link.together && prof) {
       this.playAs(prof, 'kb0');
-      this.fromIsland = true; // (the ferry home goes there)
+      this.fromIsland = true; // (getting up from the couch leads back there)
       this.backToShared();
-      this.setScene(() => new HubScene(this, { fromGame: 'ferry' }));
+      this.setScene(() => new NightScene(this));
     } else {
       this.setScene(() => new StartScene(this));
       if (link.home && prof) this.enterSolo(prof, 'kb0'); // straight home, not through the picker again
@@ -265,7 +265,7 @@ class Game {
 
   /**
    * The "Help me play" page. For one child: that profile's settings. Elsewhere: the device default
-   * (guests and the shared island) and every profile playing. onClose: where to go back to.
+   * (guests and the couch) and every profile playing. onClose: where to go back to.
    */
   openAssist(onClose = null) {
     if (this.assistMenu) return;
@@ -314,11 +314,11 @@ class Game {
     this.ui.wipe(() => this.setScene(make)).then(() => { this.switching = false; });
   }
 
-  /** Back from a game: to the living room or the shared island (the story is a place there), or to the page that asked for it. */
+  /** Back from a game: to the living room or the couch (the story is a place there), or to the page that asked for it. */
   goHub(fromGame = null) {
     if (this.campaign) { this.backToStory(); return; }
     if (this.linkBack) { this.leaveTo(this.linkBack); return; }
-    this.transition(() => (this.solo ? new RoomScene(this, { fromGame }) : new HubScene(this, { fromGame })));
+    this.transition(() => (this.solo ? new RoomScene(this, { fromGame }) : new NightScene(this, { fromGame })));
   }
 
   // ---------- story campaign ----------
@@ -361,7 +361,7 @@ class Game {
     setBabble(profile.babble === true);
   }
 
-  /** Home to the living room as a profile. fromGame: where to appear ('ferry': back from the shared island). */
+  /** Home to the living room as a profile. fromGame: where to appear ('couch': back from playing together). */
   enterSolo(profile, deviceId, { fromGame = null } = {}) {
     this.playAs(profile, deviceId);
     if (profile.voice) say(t('solo.welcome', { name: profile.name }), 'narrator');
@@ -369,7 +369,7 @@ class Game {
   }
 
   /**
-   * Give a player a profile's name, color and hat (default: the solo profile). On the shared island
+   * Give a player a profile's name, color and hat (default: the solo profile). On the couch
    * (shared = true) the profile's color is used only if nobody else has it (else the free color stays).
    */
   applyProfile(player, prof = this.solo?.profile, { shared = false } = {}) {
@@ -381,34 +381,36 @@ class Game {
     player.hat = prof.hat ?? 1;
   }
 
-  /** "Play together" from the living room: the shared island, with that player already joined as player 1. */
+  /** "Play together" from the living room: the couch, with that player already joined as player 1. */
   goTogether() {
     this.backToShared();
-    this.transition(() => new HubScene(this, { fromGame: 'ferry' }));
+    this.transition(() => new NightScene(this));
   }
 
   /** From one child's own game to the shared one (its saves, its voice setting); the player stays who they are. */
   backToShared() {
+    this.night = null;
     this.solo = null;
     this.roster.useSave();
     setVoice(this.roster.progress.voice === true);
     setBabble(this.roster.progress.babble === true);
   }
 
-  /** The start screen's "Play together": the shared island, and the device that chose it picks who it is. */
+  /** The start screen's "Play together": the couch, and the device that chose it picks who it is. */
   openTogether(deviceId = null) {
     for (const p of [...this.roster.players]) this.roster.leave(p);
     this.backToShared();
-    this.transition(() => new HubScene(this, { joinDevice: deviceId }));
+    this.transition(() => new NightScene(this, { joinDevice: deviceId }));
   }
 
-  /** The shared island's ferry home: player 1's living room (or island, if they came from there), or the player picker for a guest. */
+  /** The couch's ferry home: player 1's living room (or island, if they came from there), or the player picker for a guest. */
   goHome() {
+    this.night = null;
     const first = this.roster.first();
     const prof = first?.profileId ? getProfile(first.profileId) : null;
     if (!prof) { this.openStart(); return; }
     if (this.fromIsland) { this.playAs(prof, first.deviceId); this.launchGuest('island', { from: 'ferry' }); return; }
-    this.enterSolo(prof, first.deviceId, { fromGame: 'ferry' });
+    this.enterSolo(prof, first.deviceId, { fromGame: 'couch' });
   }
 
   /** The player picker (the start screen). */
@@ -420,12 +422,11 @@ class Game {
   }
 
   /**
-   * A co-op game on the shared island was finished (MiniGame.finish): every player who joined as a profile
+   * A co-op game on the couch was finished (MiniGame.finish): every player who joined as a profile
    * gets coins and maybe a badge on their own island (core/coop.js). Games one child plays alone do not count.
    */
   coopFinished(scene) {
     if (this.solo || !scene.key) return;
-    if (!this.campaign && scene.wonIt) scene.crateWon = winCrate(this.roster, scene.key); // Our place (a story stage: story.js)
     const key = this.campaign ? 'story' : scene.key; // the story's stages and bosses count as the Story
     const got = [];
     for (const p of this.roster.players) {
@@ -505,8 +506,8 @@ class Game {
 
   /** The pause menu's items now ("Skip the tutorial" only while one runs). */
   pauseItems() {
-    if (!this.current?.tutorialActive?.()) return PAUSE_ITEMS;
-    const items = [...PAUSE_ITEMS];
+    const items = this.night ? PAUSE_ITEMS.filter((k) => k !== 'retry') : [...PAUSE_ITEMS]; // (a game night: lost is lost)
+    if (!this.current?.tutorialActive?.()) return items;
     items.splice(items.indexOf('end'), 0, 'skiptut');
     return items;
   }
@@ -608,7 +609,7 @@ class Game {
     if (!cur) return null;
     if (cur.schoolId) return 'school';
     if (this.campaign) return 'story';
-    return cur.key || (cur instanceof HubScene ? 'hub' : null);
+    return cur.key || (cur instanceof NightScene ? 'hub' : null);
   }
 
   /** A help offer was taken (assistmenu.js OfferCard): the parent page lists them. */
@@ -663,7 +664,6 @@ class Game {
     // play time (real seconds; not while idle for a few minutes, nor on the start screen where nobody plays)
     if (!this.parentPage) tickPlayTime(this, dt, { key: this.playKey, idle: (performance.now() - this.lastActivity) / 1000 });
     this.applyDeviceSettings();
-    setPadLayout(this.current?.padLayout || 'default');
     this.input.update();
     if (this.anyDevice) this.takeOver();
     this.updateHoldChips();

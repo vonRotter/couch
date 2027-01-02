@@ -1,4 +1,4 @@
-// Games suite (story): the Story campaign map and the Grumble King's four boss games, from the shared island with
+// Games suite (story): the Story campaign map and the Grumble King's four boss games, from the couch with
 // one and two keyboard players: each starts, plays 20 s of random-ish input with no console errors, and its pause
 // menu works (Retry, End). The bosses are also played as story stages (the map's way in). See games.mjs.
 import { open, close, test, assert, done, sim } from './helper.mjs';

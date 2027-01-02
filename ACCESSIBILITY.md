@@ -14,7 +14,7 @@ games), **game speed** in every game (MiniGame), **instant retry** from the
 pause menu (Retry restarts the same game or level with a quick title and countdown), **reduce flashing and
 shake** (every fast blink: a soft glow on beans, a pulse under 3 Hz elsewhere; no camera shake), **symbols
 for players and teams** (a shape next to every colour: chips, results, name tags, pickers, scoreboards,
-Paint Party's bars), the **Help me play** page in every pause menu, in the living room, and on the shared island, and **pause any
+Paint Party's bars), the **Help me play** page in every pause menu, in the living room, and on the couch, and **pause any
 time**: Start (`Esc`) freezes every game.
 
 | Game | Timing | Aim help | Hold to toggle | Offers after tries | Skip | Checkpoint / retry near the failure |
@@ -35,9 +35,9 @@ time**: Start (`Esc`) freezes every game.
 | Rooftop Rush | – | – | balloon swing | – | – | – |
 | Kitchen (cook) | – | – | chopping | – | – | – |
 | Mattejakt, Bokstavballonger, learning rounds and their master tests | more time to answer; rafts sink slower | – | – | – | – | – |
-| Party Mix: quiz, Spot the Difference | more time | – | – | – | – | – |
-| Party Mix: Count the Critters | – | – | – | – | – | – (now shapes as well as colours) |
-| Other games (Bubble Buddies, Paint Party, Bonk Brawl, Kart, Mega Ball, Slalom, Hide & Seek, Cave, other Party Mix rounds; Dig and Paint by Numbers: hold to toggle) | – | – | – | – | – | pause menu Retry; the games' own (Cave: fresh cave) |
+| Party rounds: quiz, Spot the Difference | more time | – | – | – | – | – |
+| Party rounds: Count the Critters | – | – | – | – | – | – (now shapes as well as colours) |
+| Other games (Bubble Buddies, Paint Party, Bonk Brawl, Kart, Mega Ball, Slalom, Hide & Seek, Cave, other Party rounds rounds; Dig and Paint by Numbers: hold to toggle) | – | – | – | – | – | pause menu Retry; the games' own (Cave: fresh cave) |
 
 ## How help is offered
 
@@ -90,12 +90,12 @@ level's restarts and reset when you leave the game.
    player and team (like Portal Pals' portal symbols) on rings and paint, shown with strong outlines on.
 5. **Hold to toggle where a button is both tapped and held.** *Done (owner's decision): a quick double tap
    holds such a button (the taps stay), the next tap lets go; Portal Pals also resets with hold C.* Snowball Fort (tap throw / hold scoop), the
-   Castle knight and archer (tap / hold to charge), the shared island's "hold B to leave", Portal Pals' "hold both to
+   Castle knight and archer (tap / hold to charge), the couch's "hold B to leave", Portal Pals' "hold both to
    reset".
    A plain latch would break the taps; each needs its own alternative (a menu item, a second button, or
    "double tap to hold").
 6. **Skipping in story games.** *Done (owner's decision): the Story's bosses can be skipped, see above.*
-7. **Time pressure in party games.** Most Party Mix rounds and co-op games are 30-60 s timed and Sky Hop
+7. **Time pressure in party games.** Most Party rounds rounds and co-op games are 30-60 s timed and Sky Hop
    closes the flag 12 s after the first player. Game speed stretches them, but a "no timer" or "longer
    rounds" choice per game would help the youngest.
 8. **Movement remapping and one hand.** Remapping covers the three buttons, not the stick keys, and there is
@@ -105,5 +105,5 @@ level's restarts and reset when you leave the game.
 10. **Outlines per game.** Strong outlines cover players, grumbles, ducks and Spacefall's aliens. Other
     games' own enemies, targets, interactables and platform edges need `markA11y()` calls one by one
     (Sky Hop's edges, say).
-11. **Shared screen settings.** *Kept (owner's decision): the most help anyone playing asked for.* On the shared island the screen-wide assists take the most help anyone
+11. **Shared screen settings.** *Kept (owner's decision): the most help anyone playing asked for.* On the couch the screen-wide assists take the most help anyone
     playing asked for (one child at 50 % slows everyone). The alternative is the device default only.

@@ -1,6 +1,6 @@
 // The "Help me play" page (the accessibility settings, core/assist.js) and the gentle offer card.
 // Both are main.js modals like the pause menu: the game waits behind them (game time frozen).
-// Opened from the pause menu in every game, the living room's menu and the shared island's menu.
+// Opened from the pause menu in every game, the living room's menu and the couch's menu.
 // Controls as in every menu: stick up/down picks a row, left/right (or [OK]) changes it, [BACK] (Esc / B) closes.
 // A gamepad's B never picks. Read aloud: each row is read when the cursor reaches it.
 
@@ -15,7 +15,6 @@ import { simpleGraphics, setSimpleGraphics } from './gfx.js';
 
 addStrings({
   en: {
-    'mode.assist': 'Help me play', 'mode.assist.sub': 'Speed, timing, aim help, text, buttons…',
     'assist.title': 'Help me play', 'assist.for': 'Settings for', 'assist.everyone': 'Everyone (guests)',
     'assist.hint': 'Stick up/down: choose · left/right or [OK]: change · [BACK]: done',
     'assist.speed': 'Game speed', 'assist.speed.d': 'Slows the game down. Menus, music and voices stay the same.',
@@ -52,7 +51,6 @@ addStrings({
     'assist.skipped': 'skipped',
   },
   no: {
-    'mode.assist': 'Hjelp meg å spille', 'mode.assist.sub': 'Fart, timing, siktehjelp, tekst, knapper…',
     'assist.title': 'Hjelp meg å spille', 'assist.for': 'Innstillinger for', 'assist.everyone': 'Alle (gjester)',
     'assist.hint': 'Pinne opp/ned: velg · venstre/høyre eller [OK]: endre · [BACK]: ferdig',
     'assist.speed': 'Spillfart', 'assist.speed.d': 'Gjør spillet saktere. Menyer, musikk og stemmer er som før.',

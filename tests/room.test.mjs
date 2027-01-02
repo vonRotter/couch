@@ -79,7 +79,7 @@ const tests = {
       G.launchGuest = keep.guest; G.startGame = keep.start; G.goTogether = keep.tog;
       return log;
     });
-    assert.deepEqual(res, ['guest pillowkeep', 'guest lighthousecaves', 'guest puddingisland', 'guest soulspire', 'guest beanopocene', 'guest crystalcaves', 'guest aquarium', 'tv 9', 'game castle campaign', 'guest beanbrigade', 'guest island', 'guest starhop', 'guest tachyon', 'guest foothold', 'guest starlite', 'guest tenning', 'together']);
+    assert.deepEqual(res, ['guest pillowkeep', 'guest lighthousecaves', 'guest puddingisland', 'guest soulspire', 'guest beanopocene', 'guest crystalcaves', 'guest aquarium', 'tv 11', 'game castle campaign', 'guest beanbrigade', 'guest island', 'guest starhop', 'guest tachyon', 'guest foothold', 'guest starlite', 'guest tenning', 'together']);
   },
 
   async 'play: E by a toy starts it, and its game comes home to it'(page) {
@@ -135,12 +135,21 @@ const tests = {
     assert.deepEqual(await page.evaluate(() => window.__went), { guest: 'tenning' });
   },
 
-  async 'television: choose one of nine; it is played in the island\'s Game Hall'(page) {
+  async 'television: two games of Couch\'s own, and nine classics played in the island\'s Game Hall'(page) {
     await home(page);
     await R(page, (r) => { r.pos.set(...r.toy('tv').stand); r.launch = (go) => { window.__went = go; }; });
     await sim(page, 0.3);
     await press(page, 'KeyE');
-    assert.equal(await R(page, (r) => r.list.rows().length), 9);
+    assert.equal(await R(page, (r) => r.list.rows().length), 11);
+    await sim(page, 0.3);
+    await press(page, 'KeyE');
+    await sim(page, 2.4);
+    assert.equal((await page.evaluate(() => window.__went)).game, 'platformer');
+    await R(page, (r, G) => { G.goHub(); });
+    await at(page, 'RoomScene');
+    await R(page, (r) => { r.pos.set(...r.toy('tv').stand); r.launch = (go) => { window.__went = go; }; });
+    await sim(page, 0.3);
+    await press(page, 'KeyE');
     await sim(page, 0.3);
     await press(page, 'KeyS'); await press(page, 'KeyE');
     await sim(page, 2.4);

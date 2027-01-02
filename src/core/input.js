@@ -44,26 +44,17 @@ export const PAD_LABELS = {
 
 /**
  * Which gamepad buttons are the game buttons A / B / C (the first one names it in text).
- * 'default' (every co-op game): A jump/confirm, B the "use" button, X the third one.
- * 'walk' (the shared island): 'default' without Y as a second A, so Y opens the
- * emote wheel there (core/emotes.js); menus still pick with A.
+ * A jump/confirm, B the "use" button, X the third one.
  */
-const PAD_LAYOUTS = {
-  default: { a: ['a', 'y'], b: ['b', 'rb', 'rt'], c: ['x', 'lb', 'lt'] },
-  walk: { a: ['a'], b: ['b', 'rb', 'rt'], c: ['x', 'lb', 'lt'] },
-};
-let layoutNow = 'default';
-/** The scene's gamepad layout ('default' | 'walk'): main.js sets it every frame from scene.padLayout. */
-export function setPadLayout(name) { layoutNow = PAD_LAYOUTS[name] ? name : 'default'; }
+const PAD_LAYOUT = { a: ['a', 'y'], b: ['b', 'rb', 'rt'], c: ['x', 'lb', 'lt'] };
 
-// Extra things a hint can name ([OK], [BACK], [MENU], [EMOTE] in text, see i18n.js).
+// Extra things a hint can name ([OK], [BACK], [MENU] in text, see i18n.js).
 // [OK] is what picks in a menu: the use key on a keyboard (Space works too), A on a gamepad.
 // [BACK] closes the pause menu: Esc on a keyboard, B on a gamepad. [MENU] opens the menu (Esc / Start).
-// [EMOTE] opens the emote wheel (G / Y: △ on a PlayStation pad, X on a Nintendo one; core/emotes.js).
-const KEY_EXTRA = { back: 'Esc', menu: 'Esc', emote: 'G' };
-const PAD_EXTRA = { ok: 'a', back: 'b', menu: 'start', emote: 'y' };
+const KEY_EXTRA = { back: 'Esc', menu: 'Esc' };
+const PAD_EXTRA = { ok: 'a', back: 'b', menu: 'start' };
 
-/** What a player presses for 'a' | 'b' | 'c' (or 'ok', 'back', 'menu', 'emote') on this device. */
+/** What a player presses for 'a' | 'b' | 'c' (or 'ok', 'back', 'menu') on this device. */
 export function buttonLabel(device, btn) {
   if (device.type === 'keyboard') {
     const k = device.keys || device.scheme; // remapped keys ("Help me play"), else the scheme's
@@ -71,7 +62,7 @@ export function buttonLabel(device, btn) {
     return KEY_EXTRA[btn] ?? keyName(k[btn][0]);
   }
   const names = PAD_LABELS[device.kind] || PAD_LABELS.xbox;
-  const b = PAD_EXTRA[btn] ?? PAD_LAYOUTS[layoutNow][btn]?.[0];
+  const b = PAD_EXTRA[btn] ?? PAD_LAYOUT[btn]?.[0];
   // a remapped pad: the game's button X is done by the physical button padMap[X]
   return b && names[b] ? names[device.padMap?.[b] || b] : btn.toUpperCase();
 }
@@ -200,7 +191,7 @@ export class Input {
       }
       d.connected = true;
       if (d.padId !== gp.id) { d.padId = gp.id; d.kind = padKind(gp.id); }
-      const L = PAD_LAYOUTS[layoutNow];
+      const L = PAD_LAYOUT;
       // every button by name, and which ones went down this frame
       for (const [name, n] of Object.entries(PAD_BUTTONS)) {
         const on = !!gp.buttons[n]?.pressed;

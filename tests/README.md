@@ -15,13 +15,13 @@ Playwright comes from `require('playwright')` (a global install), else the repo'
 ## What is where
 
 - `helper.mjs`: `open()` a page, `child(page)` (one child at home in the living room), `sim(page, seconds)`, `press`,
-  `setTime`, and the little test runner. `games.mjs`: the shared island with n players, playing a game with random-ish keys.
+  `setTime`, and the little test runner. `games.mjs`: the couch with n players, playing a game with random-ish keys.
 - `smoke`, `strings`: every place opens; every text has English and Norwegian.
 - `room`: the living room: walking, every toy, coming home, the menu, television, mirror, cat, and photos.
 - `links`: the addresses that lead into Couch and out of it, gifts for playing together, and the page for Tenning.
-- `menus`, `gamepad`: the shared island's menu, simple graphics, and that a gamepad's B never picks anything.
-- `together`: what the group does on the shared island. `story`: the campaign and its bosses.
-- `coop1` to `coop4`, `learning`: every game from the shared island with one and two players, 20 s of random-ish keys, and
+- `menus`, `gamepad`: the couch's menu, simple graphics, and that a gamepad's B never picks anything.
+- `night`: sitting down, the shelf, and a whole game night; every big game starts without a vote. `story`: the campaign and its bosses.
+- `coop1` to `coop4`, `learning`: every game from the couch with one and two players, 20 s of random-ish keys, and
   its pause menu.
 - The rest are one game each. `keepbot`, `cookbot`, and `portal-solver` are players and solvers they use.
 

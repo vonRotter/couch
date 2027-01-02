@@ -133,7 +133,7 @@ export class ParentPage {
     const days = withMovedTime(prof.id, lastDays(P, 14));
     const max = Math.max(600, ...days.map((d) => d.s));
     const bars = days.map((d) => {
-      const top = Object.entries(d.g).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, s]) => `${k === 'island' || k === 'hub' ? k : gameName(k)} ${fmtTime(s)}`).join(', ');
+      const top = Object.entries(d.g).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, s]) => `${k === 'hub' ? t('prof.together') : k === 'island' ? t('room.island') : gameName(k)} ${fmtTime(s)}`).join(', ');
       return `<div title="${esc(top)}"><b>${d.s >= 60 ? Math.round(d.s / 60) : d.s > 0 ? '<1' : ''}</b><i style="height:${((d.s / max) * 100).toFixed(1)}%"></i><small>${esc(d.date.toLocaleDateString(locale(), { weekday: 'narrow' }))}${d.date.getDate()}</small></div>`;
     }).join('');
     const total = days.reduce((a, d) => a + d.s, 0);

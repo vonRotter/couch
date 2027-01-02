@@ -273,7 +273,7 @@ await test('Quizløpet in the school house: six of eight right passes and gives 
   assert(out[1].title === 'Not passed yet' && out[1].stars === 0 && out[1].best === 6, JSON.stringify(out));
 });
 
-await test('four on the shared island: everybody has to get over the river, one more heart, and three stars for trying', async () => {
+await test('four on the couch: everybody has to get over the river, one more heart, and three stars for trying', async () => {
   await hub(page, 4);
   await begin('rimord', 0);
   const r = await page.evaluate(() => {

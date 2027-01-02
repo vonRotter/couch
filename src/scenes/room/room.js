@@ -13,12 +13,12 @@ import './strings.js';
 import { ROOM, shell, view, furniture, mirror, cat, lamps } from './furniture.js';
 import { Child } from './child.js';
 import { LISTS, lookOf, nextOf } from './look.js';
-import { TOYS, OLD_GAMES } from './toys.js';
+import { TOYS, TV_GAMES, OLD_GAMES } from './toys.js';
 
 // The living room: where Couch begins and where every game comes home to. A child walks about at home; every toy is a
 // game (toys.js), and playing with it is imagining it: the child sits down, the room goes dark, the toy comes alive, and
-// then we are in there. The aquarium is the dive, the television the nine arcade classics, and the controllers on the
-// couch are for playing together. The mirror changes how the child looks, and the cat may be petted.
+// then we are in there. The aquarium is the dive, the television eleven games to play alone, and the controllers on the
+// couch are for playing together (scenes/night). The mirror changes how the child looks, and the cat may be petted.
 //
 // The hour in the window is the real one. A photo of a toy goes up on the wall when its whole game is won.
 
@@ -78,7 +78,7 @@ export class RoomScene extends BaseScene {
     this.pos = new THREE.Vector2(-1.2, 4.6);
     this.child.face(0, 1);
     // coming home: next to the toy we were in
-    const from = fromGame === 'ferry' ? this.toy('pads') : this.toy(this.save.last);
+    const from = fromGame === 'couch' ? this.toy('pads') : this.toy(this.save.last);
     if (from && fromGame !== 'start') { this.pos.set(...from.stand); this.child.sitting = true; this.child.sit = 1; this.getUp = 0.7; this.lookAt(from); this.child.yaw = this.child.want; this.near = from; }
     this.cam = new THREE.Vector3(this.pos.x, 0.8, 0);
     this.camera.fov = 30;
@@ -400,7 +400,8 @@ export class RoomScene extends BaseScene {
     const tv = this.toy('tv');
     this.openList({
       title: () => t('room.tv'), two: true,
-      rows: () => OLD_GAMES.map((play) => ({ text: t(`game.${play}`), on: () => { this.closeList(); this.imagine(tv, () => this.launch({ guest: 'island', more: { play } })); } })),
+      rows: () => [...TV_GAMES.map((game) => [game, { game }]), ...OLD_GAMES.map((play) => [play, { guest: 'island', more: { play } }])]
+        .map(([k, go]) => ({ text: t(`game.${k}`), on: () => { this.closeList(); this.imagine(tv, () => this.launch(go)); } })),
     });
   }
 

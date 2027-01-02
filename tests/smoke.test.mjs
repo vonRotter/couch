@@ -1,4 +1,4 @@
-// Quick smoke test: the start screen, the shared island (hub), the living room, and a few games open
+// Quick smoke test: the start screen, the couch, the living room, and a few games open
 // and run for a moment with no console errors. Needs the dev server (see tests/README.md).
 import { open, close, child, sim, test, assert, done } from './helper.mjs';
 
@@ -11,10 +11,10 @@ await test('start screen', async () => {
   assert(await sceneName(), 'a scene');
 });
 
-await test('shared island (hub) with a player', async () => {
+await test('the couch with a player', async () => {
   await page.evaluate(() => { window.game.openTogether(); });
-  await waitScene('HubScene');
-  await page.evaluate(() => { const g = window.game; if (!g.roster.players.length) g.roster.join(g.input.get('kb0')); });
+  await waitScene('NightScene');
+  await page.evaluate(() => { const g = window.game; if (!g.current.players.length) g.current.join(g.input.get('kb0'), null); });
   await sim(page, 2);
 });
 

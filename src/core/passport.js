@@ -58,7 +58,7 @@ export const GENRES = [
 
 /** Every game -> { genre, skills, name? }. name: a text key for what is not a game with a name ('game.<key>') of its own. */
 export const GAMES = {
-  // the living room's toys, and games on the shared island
+  // the living room's toys, and games on the couch
   platformer: { genre: 'platformer', skills: ['timing', 'steering'] },
   lighthouse: { genre: 'adventure', skills: ['exploring', 'puzzles', 'reading'] },
   adventure: { genre: 'pointclick', skills: ['puzzles', 'exploring'] },
@@ -99,7 +99,7 @@ export const GAMES = {
   islplay: { genre: 'party', skills: ['exploring', 'aiming'], name: 'pp.g.islplay' },
   sneak: { genre: 'stealth', skills: ['reading', 'steering'], name: 'pp.g.sneak' },
   magicball: { genre: 'shooter', skills: ['aiming', 'planning'], name: 'pp.g.magicball' },
-  // the shared island
+  // the couch
   bubble: { genre: 'platformer', skills: ['timing', 'teamwork', 'reading'] },
   runner: { genre: 'platformer', skills: ['timing', 'steering'] },
   portal: { genre: 'puzzle', skills: ['puzzles', 'teamwork'] },
@@ -371,7 +371,7 @@ const IDLE_AFTER = 180; // seconds without a button press: not counted as playin
 
 /**
  * main.js calls this every frame with real seconds: time counts for the profiles playing (the solo profile, or
- * every profile joined on the shared island), by what is on screen (scene key).
+ * every profile joined on the couch), by what is on screen (scene key).
  * Written to storage every 20 seconds and on flushPlayTime().
  */
 export function tickPlayTime(game, dt, { key = null, idle = 0 } = {}) {

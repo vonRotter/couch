@@ -7,24 +7,25 @@ import { makeGrumble } from '../../core/critters.js';
 import { timingScale } from '../../core/assist.js';
 import { addStrings, t } from '../../core/i18n.js';
 
-// Party Mix's last round, the Cake Dash: a run along the top of a long cake. Everybody meets the same things at the
+// The end of a game night, the Cake Dash: a run along the top of a long cake. Everybody meets the same things at the
 // same time: a wafer roll to jump, a candy arch to duck under, and cream on one half of the lane. The points from the
-// rounds before give a head start, and whoever is first at the candle wins the party. Alone you race two grumbles.
+// rounds before give a head start, and whoever is first at the candle wins the night. Alone you race two grumbles.
 
 addStrings({
   en: {
-    'finale.title': 'The Cake Dash', 'finale.hint': 'First to the candle wins the party! [A]: jump the rolls · hold [B] or stick down: duck under the arches · stick left and right: around the cream',
+    'finale.title': 'The Cake Dash', 'finale.hint': 'First to the candle wins the night! [A]: jump the rolls · hold [B] or stick down: duck under the arches · stick left and right: around the cream',
     'finale.head': 'Your points give you a head start', 'finale.solo': 'Beat both grumbles!', 'finale.place': 'Number {n}', 'finale.grumble': 'Grumble',
-    'party.pick': '{name} picks the next game', 'party.pickHow': 'Left and right, then [A]', 'party.pickWhy': 'Last place gets to choose', 'party.golden': 'Golden round: double points!', 'party.finale': 'The grand finale', 'party.soloWin': 'You beat the grumbles!', 'party.soloLose': 'The grumbles were faster this time',
+    'party.golden': 'Golden round: double points!', 'party.finale': 'The grand finale', 'party.soloWin': 'You beat the grumbles!', 'party.soloLose': 'The grumbles were faster this time',
   },
   no: {
-    'finale.title': 'Kakeløpet', 'finale.hint': 'Første til lyset vinner festen! [A]: hopp over rullene · hold [B] eller pinnen ned: dukk under buene · pinnen til sidene: rundt kremen',
+    'finale.title': 'Kakeløpet', 'finale.hint': 'Første til lyset vinner kvelden! [A]: hopp over rullene · hold [B] eller pinnen ned: dukk under buene · pinnen til sidene: rundt kremen',
     'finale.head': 'Poengene dine gir deg et forsprang', 'finale.solo': 'Slå begge grumlingene!', 'finale.place': 'Nummer {n}', 'finale.grumble': 'Grumling',
-    'party.pick': '{name} velger neste lek', 'party.pickHow': 'Venstre og høyre, så [A]', 'party.pickWhy': 'Sisteplassen får velge', 'party.golden': 'Gullrunde: dobbelt så mange poeng!', 'party.finale': 'Den store finalen', 'party.soloWin': 'Du slo grumlingene!', 'party.soloLose': 'Grumlingene var raskere denne gangen',
+    'party.golden': 'Gullrunde: dobbelt så mange poeng!', 'party.finale': 'Den store finalen', 'party.soloWin': 'Du slo grumlingene!', 'party.soloLose': 'Grumlingene var raskere denne gangen',
   },
 });
 
-const LANE = 2.5, LEN = 250, FIRST = 30, GAP = 11.5, SPEED = 7.4, SPEED_END = 9.4, HEAD = 11;
+const LANE = 2.5, LEN = 250, FIRST = 30, GAP = 11.5, SPEED = 7.4, SPEED_END = 9.4;
+const HEAD = 1.3, HEAD_MAX = 16; // metres for each point ahead of the last one (a mistake costs about five)
 const mesh = (g, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = true; return o; };
 const geo = (k, fn) => sharedGeo(`pf-${k}`, fn);
 
@@ -34,7 +35,7 @@ export class FinaleRound extends Round {
 
   constructor(party) {
     super(party);
-    const totals = this.players.map((p) => party.totals.get(p)), lo = Math.min(...totals), hi = Math.max(...totals);
+    const points = this.players.map((p) => party.night?.points.get(p) || 0), lo = Math.min(...points);
     const solo = this.players.length === 1, list = [...this.players.map((p) => ({ p })), ...(solo ? [{ miss: 0.2 }, { miss: 0.3 }] : [])];
     this.solo = solo;
     this.width = list.length * LANE;
@@ -42,7 +43,7 @@ export class FinaleRound extends Round {
     this.ents = list.map((o, i) => {
       const p = o.p, ch = p ? this.bean(p) : { group: new THREE.Group(), squash() {}, update() {} };
       if (!p) { const g = makeGrumble(i === 1 ? 0x7b6cf6 : 0x3ddc97); g.scale.setScalar(1.35); g.rotation.y = Math.PI; ch.group.add(g); ch.body = g; this.group.add(ch.group); } else { ch.face(0, -1); ch.yaw = ch.targetYaw; }
-      const e = { ...o, i, ch, lane: (i - (list.length - 1) / 2) * LANE, side: 0, want: 0, z: hi > lo ? ((totals[i] - lo) / (hi - lo)) * HEAD : 0, y: 0, vy: 0, duck: 0, slow: 0, fast: 0, row: 0, place: 0, tag: this.label('label player-tag') };
+      const e = { ...o, i, ch, lane: (i - (list.length - 1) / 2) * LANE, side: 0, want: 0, z: p ? Math.min(HEAD_MAX, (points[i] - lo) * HEAD) : 0, y: 0, vy: 0, duck: 0, slow: 0, fast: 0, row: 0, place: 0, tag: this.label('label player-tag') };
       e.start = e.z;
       return e;
     });

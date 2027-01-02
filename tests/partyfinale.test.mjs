@@ -1,4 +1,4 @@
-// Party Mix in free play: last place picks, the golden round, and the Cake Dash at the end.
+// The Cake Dash, and the short rounds in a row that the story and the school house play (the game night: night.test.mjs).
 import { open, close, sim, test, assert, done } from './helper.mjs';
 import { hub } from './games.mjs';
 
@@ -22,34 +22,15 @@ const begin = async (opts) => {
   });
 };
 
-await test('the player in last place picks the next round from three, and none comes twice', async () => {
-  await begin({ size: 3 });
+await test('points are a head start in the Cake Dash, and whoever is first at the candle wins', async () => {
+  await page.evaluate(() => { const G = window.game, P = G.roster.players; G.night = { card: { key: 'party', finale: true }, points: new Map([[P[0], 30], [P[1], 12], [P[2], 10]]), report() {}, sync() {} }; });
+  await begin({ rounds: ['finale'] });
   const r = await page.evaluate(() => {
-    const k = window.game.current, out = { state: k.state, offers: [], who: [], golden: [] };
-    for (let n = 0; n < 3; n++) {
-      k.players.forEach((p, i) => k.totals.set(p, n === 0 ? 0 : [[], [5, 1, 3], [2, 7, 9]][n][i]));
-      k.panelEl?.remove(); k.round?.dispose(); k.round = null; k.index = n - 1; k.nextRound();
-      out.who.push(k.players.indexOf(k.picker1)); out.golden.push(k.golden); out.offers.push(k.offer.map((R) => R.key));
-      k.stateT = 1; k.input = (p) => (p === k.picker1 ? { ...window.none, stepX: 1 } : { ...window.none, stepX: -1, aPressed: true }); k.updatePick(1 / 60); const wait = k.state === 'pick' && k.offerAt === 2;
-      k.input = (p) => (p === k.picker1 ? { ...window.none, aPressed: true } : window.none); k.updatePick(1 / 60); out.offers.at(-1).push(wait, k.round.constructor.key, k.state); k.input = () => window.none;
-    }
-    out.order = k.order.map((R) => R.key); return out;
+    const k = window.game.current, f = k.round, start = f.ents.map((e) => +e.start.toFixed(1)); k.panelEl?.remove(); window.dash([1, 0, 0.5]); let fin; k.finish = (o) => { fin = o; k.state = 'x'; }; const s = window.run(90, () => fin);
+    return { name: f.constructor.key, start, s: Math.round(s), title: fin?.title, crown: fin?.rows.findIndex((q) => q.crown), two: k.players[1].name, places: f.ents.map((e) => e.place).join(), rows: fin?.rows.map((q) => q.place).join() };
   });
-  assert(r.state === 'pick' && r.who[1] === 1 && r.who[2] === 0 && r.golden.join() === 'false,false,true', JSON.stringify(r));
-  assert(r.offers.every((o) => o[3] === true && o[4] === o[2] && o[5] === 'howto') && r.order.length === 4 && r.order[3] === 'finale' && new Set(r.order).size === 4, JSON.stringify(r));
-});
-
-await test('the golden round gives double points', async () => {
-  const r = await page.evaluate(() => { const k = window.game.current; k.players.forEach((p) => k.totals.set(p, 0)); k.round.score = (p) => 5 - k.players.indexOf(p); k.round.detail = () => ''; k.roundOver(); return k.players.map((p) => k.totals.get(p)).join(); });
-  assert(r === '8,6,4', r);
-});
-
-await test('points are a head start in the Cake Dash, and its winner wins the party', async () => {
-  const r = await page.evaluate(() => {
-    const k = window.game.current; k.nextRound(); const f = k.round, start = f.ents.map((e) => Math.round(e.start)), name = f.constructor.key; k.panelEl?.remove(); window.dash([1, 0, 0.5]); let fin; k.finish = (o) => { fin = o; k.state = 'x'; }; const s = window.run(90, () => fin);
-    return { name, start, s: Math.round(s), title: fin?.title, crown: fin?.rows.findIndex((q) => q.crown), two: k.players[1].name, places: f.ents.map((e) => e.place).join() };
-  });
-  assert(r.name === 'finale' && r.start[0] === 11 && r.start[2] === 0 && r.title.includes(r.two) && r.crown === 0 && r.places === '3,1,2', JSON.stringify(r));
+  assert(r.name === 'finale' && r.start.join() === '16,2.6,0' && r.title.includes(r.two) && r.crown === 0 && r.places === '3,1,2' && r.rows === '1,2,3', JSON.stringify(r));
+  await page.evaluate(() => { window.game.night = null; });
 });
 
 await test('every hindrance can be passed and every one can be hit', async () => {
@@ -66,10 +47,10 @@ await test('every hindrance can be passed and every one can be hit', async () =>
   assert(JSON.stringify(r) === '{"roll":["jump"],"arch":["duck"],"creamL":["right"],"creamR":["left"]}', JSON.stringify(r));
 });
 
-await test('story and school mixes keep their fixed rounds and have no finale', async () => {
+await test('story and school play their own rounds, one after the other', async () => {
   await begin({ campaign: true, rounds: ['keepy', 'tower'] });
-  const r = await page.evaluate(() => { const k = window.game.current; return [k.order.map((R) => R.key).join(), k.state, k.golden]; });
-  assert(r[0] === 'keepy,tower' && r[1] === 'howto' && r[2] === false, JSON.stringify(r));
+  const r = await page.evaluate(() => { const k = window.game.current; return [k.order.map((R) => R.key).join(), k.state]; });
+  assert(r[0] === 'keepy,tower' && r[1] === 'howto', JSON.stringify(r));
 });
 const errors = [...page.errors];
 await close(page);
@@ -78,8 +59,8 @@ page = await open();
 await hub(page, 1);
 await test('alone you race two grumbles: a clean run wins five stars, a poor one does not', async () => {
   const play = async (miss) => {
-    await begin({ size: 1 });
-    return page.evaluate((miss) => { const k = window.game.current; k.panelEl?.remove(); k.index = 0; k.nextRound(); k.panelEl?.remove(); window.dash([miss]); let fin; k.finish = (o) => { fin = o; k.state = 'x'; }; window.run(90, () => fin); return { stars: fin?.stars, n: k.round.ents.length }; }, miss);
+    await begin({ rounds: ['finale'] });
+    return page.evaluate((miss) => { const k = window.game.current; k.panelEl?.remove(); window.dash([miss]); let fin; k.finish = (o) => { fin = o; k.state = 'x'; }; window.run(90, () => fin); return { stars: fin?.stars, n: k.round.ents.length }; }, miss);
   };
   const good = await play(0), bad = await play(1);
   assert(good.stars === 5 && good.n === 3 && bad.stars === 3, JSON.stringify([good, bad]));

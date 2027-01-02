@@ -2,7 +2,7 @@ import { getLang } from './i18n.js';
 import { pickVoices, voiceFor, speakerInfo } from './voices.js';
 import { babble, stopBabble } from './babble.js';
 
-// Read-aloud for game text, using the browser's own voices. Off by default on the shared island, on
+// Read-aloud for game text, using the browser's own voices. Off by default on the couch, on
 // by default for new profiles; V toggles it. Stays quiet when the device has no voice for the
 // current language: an English voice reading Norwegian is worse than silence.
 //

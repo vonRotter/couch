@@ -12,7 +12,7 @@
 //   - the pause menu has "Skip the tutorial" while one runs;
 //   - "Help me play" has "Tutorials and tips": off skips them all, turning it on again brings every one back.
 // Remembered per profile like the other assists (profile.assist.tutorials / tutSeen / tutSkipped, core/assist.js);
-// guests and the shared island use the device default. A tutorial done or skipped is not shown again.
+// guests and the couch use the device default. A tutorial done or skipped is not shown again.
 // Skipping never holds anything back: whatever a tutorial gives that progress needs is given anyway (each game
 // does that in its own skip handler).
 

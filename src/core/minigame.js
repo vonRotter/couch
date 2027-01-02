@@ -5,7 +5,7 @@ import { say } from './voice.js';
 import { recordSchool } from './edu.js';
 import { report as passportReport } from './passport.js';
 
-/** Shared flow for every game: intro -> countdown -> play -> results -> back to the island. */
+/** Shared flow for every game: intro -> countdown -> play -> results -> back to the couch. */
 export class MiniGame extends BaseScene {
   constructor(game, opts = {}) {
     super(game);
@@ -46,7 +46,8 @@ export class MiniGame extends BaseScene {
     if (this.campaign) this.game.reportStage?.(this);
     if (this.schoolId && this.game.solo) recordSchool(this.game.roster, this.schoolId, this.schoolScore?.() ?? parseInt(rows[0]?.value, 10));
     this.game.roster.addStars(stars);
-    this.game.coopFinished?.(this); // the shared island: rewards on the players' own islands (main.js)
+    this.game.night?.report(this, rows); // a game night: who came where (scenes/night/series.js)
+    this.game.coopFinished?.(this); // the couch: gifts on the children's own islands (main.js)
     // the genre passport (core/passport.js): a finished game counts as played properly (passportStats() can say
     // more: a level cleared or not, falls, stars...); school games count as the School House
     passportReport(this, 'finish', { key: this.schoolId && this.game.solo ? 'school' : this.key, n: this.players.length, ...(this.passportStats?.() || {}) });
@@ -58,7 +59,7 @@ export class MiniGame extends BaseScene {
       title,
       subtitle,
       rows,
-      footer: `${this.crateWon ? `📦 ${t('place.won')} · ` : ''}${stars ? `<span class="star-icon"></span> ${t('footer.stars', { n: stars })} · ` : ''}<span class="blink">${action}</span>`,
+      footer: `${stars ? `<span class="star-icon"></span> ${t('footer.stars', { n: stars })} · ` : ''}<span class="blink">${action}</span>`,
     });
     if (stars) this.celebrate();
   }

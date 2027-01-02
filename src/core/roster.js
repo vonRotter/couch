@@ -46,7 +46,7 @@ export class Roster {
   }
 
   /**
-   * Switch to another save slot (a solo profile's, or back to the shared island's with no key).
+   * Switch to another save slot (a solo profile's, or back to the couch's with no key).
    * Stars, hats and every game's progress follow the slot; the language choice carries over.
    */
   useSave(key = STORE_KEY) {

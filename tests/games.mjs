@@ -1,19 +1,19 @@
-// Helpers for the games' tests: every game in main.js GAMES starts from the shared island (the hub) with keyboard
+// Helpers for the games' tests: every game in main.js GAMES starts from the couch with keyboard
 // players, runs with random-ish input, and its pause menu works (Resume, Retry, End).
 import { sim, child, press } from './helper.mjs';
 
 export const sceneName = (page) => page.evaluate(() => window.game.current?.constructor?.name);
 const waitIdle = (page) => page.waitForFunction(() => !window.game.switching && !!window.game.current, null, { timeout: 30000 });
 
-/** The shared island with n keyboard players joined (kb0, kb1...). */
+/** The couch with n keyboard players joined (kb0, kb1...). */
 export async function hub(page, n = 1) {
   await page.evaluate(() => { window.game.audio.ensure(); window.game.openTogether(); });
-  await page.waitForFunction(() => window.game.current?.constructor?.name === 'HubScene' && !window.game.switching, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.game.current?.constructor?.name === 'NightScene' && !window.game.switching, null, { timeout: 30000 });
   await page.evaluate((n) => {
     const g = window.game;
-    g.campaign = null; // (a story stage the random keys walked into and the test left by switching scenes)
-    for (const p of [...g.roster.players]) g.roster.leave(p);
-    for (let i = 0; i < n; i++) g.roster.join(g.input.get(`kb${i}`));
+    g.campaign = g.night = null; // (a story stage the random keys walked into and the test left by switching scenes)
+    for (const p of [...g.current.players]) g.current.getUp(p);
+    for (let i = 0; i < n; i++) g.current.join(g.input.get(`kb${i}`), null);
   }, n);
   await sim(page, 0.5);
 }
@@ -108,7 +108,7 @@ export async function retry(page, key) {
 export async function end(page) {
   await pause(page);
   await pick(page, 'end');
-  await page.waitForFunction(() => ['HubScene', 'RoomScene', 'StoryScene'].includes(window.game.current?.constructor?.name) && !window.game.switching, null, { timeout: 30000 });
+  await page.waitForFunction(() => ['NightScene', 'RoomScene', 'StoryScene'].includes(window.game.current?.constructor?.name) && !window.game.switching, null, { timeout: 30000 });
   await sim(page, 0.3);
   return sceneName(page);
 }
@@ -119,12 +119,12 @@ export { waitIdle };
  * The tests for a family of games (one file per family): per game, with 1 and 2 keyboard players (`players`), it
  * starts, 20 s of random-ish play without console errors (a tutorial's card answered "I know how to play": the
  * tutorial is off), and once (with the first player count) the pause menu: Esc opens it, Retry restarts the game,
- * End goes back to the shared island.
+ * End goes back to the couch.
  */
 export async function family(page, keys, { players = [1, 2], test, assert } = {}) {
   for (const key of keys) {
     for (const [i, n] of players.entries()) {
-      await test(`${key}: ${n} player${n > 1 ? 's' : ''}: starts from the shared island, 20 s of play, no console errors${i === 0 ? '; the pause menu: Retry restarts, End returns' : ''}`, async () => {
+      await test(`${key}: ${n} player${n > 1 ? 's' : ''}: starts from the couch, 20 s of play, no console errors${i === 0 ? '; the pause menu: Retry restarts, End returns' : ''}`, async () => {
         const e0 = page.errors.length;
         await hub(page, n);
         const r = await play(page, key, { seconds: 20, seed: 11 * n + key.length });
@@ -132,12 +132,12 @@ export async function family(page, keys, { players = [1, 2], test, assert } = {}
         // random keys may leave the game through its own menus (a card's Retry, a picker's Back, a story stage): fine
         // when it went somewhere it may go; then it starts again for the pause menu
         if (!r.same) {
-          assert(['HubScene', 'StoryScene'].includes(r.scene) || r.key === key || (key === 'story' && r.key), `left to a place it may go: ${JSON.stringify(r)}`);
+          assert(['NightScene', 'StoryScene'].includes(r.scene) || r.key === key || (key === 'story' && r.key), `left to a place it may go: ${JSON.stringify(r)}`);
           await page.waitForFunction(() => !window.game.switching, null, { timeout: 30000 });
           if (i === 0) {
-            if (key !== 'story' && r.key !== key && r.scene !== 'HubScene') await hub(page, n);
+            if (key !== 'story' && r.key !== key && r.scene !== 'NightScene') await hub(page, n);
             if (r.key !== key || r.scene === 'StoryScene') {
-              if (key === 'story' && r.scene !== 'HubScene') await hub(page, n);
+              if (key === 'story' && r.scene !== 'NightScene') await hub(page, n);
               await page.evaluate((k) => window.game.startGame(k), key);
               await page.waitForFunction((k) => window.game.current?.key === k && !window.game.switching, key, { timeout: 30000 });
               await sim(page, 0.5);
@@ -156,7 +156,7 @@ export async function family(page, keys, { players = [1, 2], test, assert } = {}
           assert(sc, 'retried');
           await sim(page, 1);
           const back = await end(page);
-          assert(back === 'HubScene' || (key.startsWith('boss') && back === 'StoryScene'), `End: back to ${back}`);
+          assert(back === 'NightScene' || (key.startsWith('boss') && back === 'StoryScene'), `End: back to ${back}`);
           assert(page.errors.length === e0, page.errors.slice(e0).join('\n'));
         } else {
           await page.evaluate(() => { const G = window.game; if (G.pause) G.closePause(); });

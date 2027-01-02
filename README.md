@@ -8,9 +8,10 @@ the games for the whole family on one screen.
 - **The living room** (`src/scenes/room/`): walk to a toy and play, or choose from the menu or with the mouse. The window
   follows the time of day and the season. Photos of games that are won hang on the wall, the mirror is where a child
   chooses how to look, and there is a cat.
-- **The games on the couch**: the remotes lead to the shared island, where 1 to 6 players on one screen join with their
-  own controllers or keyboards, roam about, and walk onto a pad together to start a game. Children who join as themselves
-  get a gift on their own island for the games they finish.
+- **Game night** (`src/scenes/night/`): the remotes on the couch are for playing together. 1 to 6 players on one screen sit
+  down with their own controllers or keyboards, and play a row of games against each other until somebody gets the paper
+  crown, or just one game, or the story. Children who join as themselves get a gift on their own island for the games they
+  finish.
 
 English and Norwegian (bokmål), with optional read-aloud. Built with three.js.
 
@@ -23,7 +24,7 @@ English and Norwegian (bokmål), with optional read-aloud. Built with three.js.
 | Globe | [Beanopocene](https://vonrotter.github.io/beanopocene/) |
 | Box of crystals | [Crystal Caves](https://vonrotter.github.io/crystalcaves/) |
 | Aquarium | [The Aquarium](https://vonrotter.github.io/aquarium/) |
-| Television | the nine classics in the island's Game Hall |
+| Television | Sky Hop and Laser Ducks (here), and the nine classics in the island's Game Hall |
 | Building blocks | Knights & Builders: The Golden Bean (here) |
 | Tin robots | [Bean Brigade](https://vonrotter.github.io/beanbrigade/) |
 | Little island | [The Island](https://vonrotter.github.io/island/) |
@@ -38,7 +39,7 @@ English and Norwegian (bokmål), with optional read-aloud. Built with three.js.
 
 **Who is playing?** The last player is already chosen, and any keyboard or gamepad steers: [A] goes to the living room as
 that child, **New player** makes one (a name on a letter grid, and a colour), and [C] switches read-aloud (on, babble,
-off). **Play together** goes straight to the shared island, where everyone joins as a profile or a guest.
+off). **Play together** goes straight to the couch, where everyone joins as a profile or a guest.
 
 ## Accessible, not simple (the owner's rule for all the games)
 
@@ -72,7 +73,7 @@ PlayStation symbols, or Nintendo letters. Each game shows its own controls befor
 
 | Device | Move | A (jump) | B (use) | C (third) |
 | --- | --- | --- | --- | --- |
-| Gamepad 1–4 | Left stick / D-pad | A / Y (✕ / △; Y opens the emote wheel where you walk about) | B, RB, RT (○) | X, LB, LT (□) |
+| Gamepad 1–4 | Left stick / D-pad | A / Y (✕ / △) | B, RB, RT (○) | X, LB, LT (□) |
 | Keyboard 1 | W A S D | Space | E | Q |
 | Keyboard 2 | Arrow keys | Enter | Right Shift | Right Ctrl |
 | Keyboard 3 | I J K L | U | O | P |
@@ -80,21 +81,20 @@ PlayStation symbols, or Nintendo letters. Each game shows its own controls befor
 
 - **Menus:** A picks, B goes back. A gamepad's B never picks anything. A keyboard also picks with E where it does in the
   pause menu, and `Esc` goes back.
-- **`Esc` / Start** pauses every game: Resume, Retry, Help me play, End. In the living room and on the shared island it
-  opens the menu there.
-- **Emotes** on the shared island: Y, or G on a keyboard, opens a small wheel (heart, wave, dance, laugh).
+- **`Esc` / Start** pauses every game: Resume, Retry, Help me play, End. In the living room and on the couch it
+  opens the menu there. On a game night there is no Retry.
 - `M` sound, `N` language, `V` read-aloud, `B` babble instead of speech.
-- **Joining the shared island:** A on any device, up to 6 players. With profiles in this browser a card asks who you are: a
-  profile (each only once at a time) or a guest. Hold B, carrying nothing, to leave.
+- **Sitting down on the couch:** A on any device, up to 6 players. With profiles in this browser a card asks who you are: a
+  profile (each only once at a time) or a guest. C changes colour, and holding B gets up again.
 - Browsers built on Chromium report at most 4 gamepads, so 5 or 6 players need a keyboard. Some keyboards drop keys when
   many are held at once.
 
 ## Help me play
 
 The assists widen access and leave the challenge alone. All are off by default, except the snowball fight's aim help,
-which starts at "a little". They are in every pause menu, in the living room's menu, and in the shared island's menu, and
+which starts at "a little". They are in every pause menu, in the living room's menu, and in the couch's menu, and
 every row is read aloud. They are saved per profile (`profile.assist`) and follow the child into the other games; guests use
-the device's own. For the whole screen, the shared island takes the most help anyone playing asked for.
+the device's own. For the whole screen, the couch takes the most help anyone playing asked for.
 
 - **Game speed** (100 to 50 %): game time only, not menus, music, or voices.
 - **Forgiving timing:** later jumps after an edge, earlier presses before landing, more time to answer, longer warnings.
@@ -116,51 +116,33 @@ against "teach one action at a time": [ONBOARDING.md](ONBOARDING.md).
 **The parents' page** (hold View + Start, or H, for 3 seconds in a menu) shows play time per day and game, the skills practised, and
 the help that was taken, for this browser only.
 
-## The shared island
+## Game night
 
-**Island hub** (the shared island). The game pads sit in a ring along the shore, each with a floating 3D icon
-of its game. A game starts when at least half the players stand on its pad. Two more pads stand
-off the ring: the **Story** (a golden book pad on the meadow) and the **Ferry home** on the south
-beach, with the Party Pier ferry waiting at its dock: it takes player 1 (who joined first) home to
-the living room, or to their island if they came from there, or back to the player picker when player 1 is a guest.
-Arriving by ferry, you appear just up the beach from it. The middle of the island is a playground:
+**The couch in the evening** (`src/scenes/night/night.js`), seen from the television. Everybody who presses A sits down: four on the
+couch, and two on the cushions in front of it. Then the group chooses:
 
-- four throwable balls, a basketball hoop (baskets are counted and saved) and a bowling lane
-  with six pins (knock them all down within 3 seconds for a strike);
-- a trampoline, a bouncy mushroom, a stump staircase and two swings (walk onto a seat to
-  ride, A to let go and fly);
-- a kickable beach ball and 16 stars to hunt. Each island star can be collected once; collected
-  stars are saved and never come back (more stars come from finishing games).
+- **Game night** (two or more): 4, 6, or 9 games. Before each one, three boxes stand on the table, and whoever is in last
+  place chooses one. Nothing comes twice in a night. A night has short rounds of a minute or two, and, if it is not a short
+  one, two or four big games that start without a vote.
+  - Points: 4, 3, 2, then 1 for everyone else; ties share the better place. Two teams: 4 for winning, 2 for a draw, 1 for
+    losing. A big game counts double, and so does the last, golden one.
+  - It ends with the **Cake Dash**, where every point is a head start, up to a limit: whoever is first at the candle is the champion.
+  - The champion wears a **paper crown**, on this couch, until somebody else wins. The list on the wall counts the nights
+    each of them has won (`progress.night`, `champions.js`).
+  - A game that is ended from the menu gives no points and does not count as one of the night's. Somebody who sits down in
+    the middle of it starts with as many points as the one in last place.
+- **Just one game**: the shelf with everything there is, against each other, together, for learning, and the small ones.
+- **The story**, or **get up** and go home.
 
-**Together on the shared island** (`src/scenes/hub/`). What the group does with each other:
-
-- **Towers and lifting** (`together.js`): land on a friend's head and you ride along; the one below jumps and tosses
-  everybody up. Tap B by a friend to lift them, let go of B to throw. The one held is always free to jump out. A throw
-  toward the trampoline or another head finds it. The tallest tower is saved.
-- **Answered emotes**: do the same emote as a friend within five seconds and they become one thing: a high five, a hug,
-  a ring dance (more can join), a giggle fit.
-- **Our place** (`place.js`, `core/place.js`, saved as `progress.place`): a game *won* by two or more gives one crate of
-  materials (`finish({ won })`; Story chapters need two stars). It waits north of the plaza. Two carry it at full speed, one alone is slow.
-  Where it is set down decides what is built, and then everybody hammers (B). Nothing is lost and nothing has a deadline.
-  - **Campfire** (`fire.js`, 1 crate): when all the players sit, evening falls and the fire tells what the group has
-    really done (from the saved log). Marshmallows: hold B, golden for a moment, then burnt; B toward a friend gives it.
-  - **Stage** (`stage.js`, 2 crates): six instruments, the stick picks the note, every note fits. Two or more playing fill
-    the meadow with listeners; hammering away does not.
-  - **Treehouse** (`treehouse.js`, 3 crates): a friend winds the lift up; water balloons, and a rope slide to the trampoline.
-  - **Bridge** (`cannon.js`, 3 crates): to an islet with a cannon. One sits in it, one aims; the flyer steers a little.
-  When all four stand, a crate is a party crate: fireworks. `tests/together.test.mjs`.
-
-The settings corner south of the plaza has the paint pots, the color swap pads, the hat
-stand, the learning-games button and the language flag. Stars (from the island and from
-finishing games) unlock hats: party hat, flower, bunny ears, propeller cap, top hat and
-crown. Stand by the hat stand and press B to try on the next unlocked hat (bumping into it also
-changes hat once).
+`series.js` is the rules (the deck, the points, who chooses) without any drawing, `boxes.js` the boxes and the crown, `what.js` one
+line about each game. Every game reports its result rows through `MiniGame.finish()`. Rounds that everybody plays for one
+score (Keepy-Uppy, Bean Tower, Paint by Numbers) are on the shelf and never on a game night. `tests/night.test.mjs`.
 
 **Votes before a game.** Several games start with a quick vote: everyone moves to an option
 with the stick and taps jump. Most votes wins; a tie, or a winning "Random", picks at random.
 Space Race and Kart Party vote on laps (1, 2, 3 or 5), Mega Ball, Ice Hockey and Snowball Fort
-on match length (1:30, 2:30 or 4:00), Party Mix on rounds (3, 5 or 7) and Bean Golf on the course.
-Retry from the pause menu keeps the choice.
+on match length (1:30, 2:30 or 4:00) and Bean Golf on the course.
+Retry from the pause menu keeps the choice. A game night never asks: the box decides.
 
 ## The games
 
@@ -445,22 +427,19 @@ hides a key and, well away from it, a locked chest with a piece of gear in it. U
 take it, and the goo rises. The way up is a shaft put together from hand-made pieces (every pair is tested to fit), with
 rocks coming down and the goo at your heels.
 
-**Story** (co-op campaign, a place on the shared island: the golden book pad). A map of four floating lands
+**Story** (co-op campaign, from the couch). A map of four floating lands
 (Sunny Meadow, Frosty Peaks, Castle Kitchen and Starry Space). Each land has three stages built from
-the island games with a co-op goal (for example "together, paint a share of the floor" or "everyone reaches the flag") and
+the couch's games with a co-op goal (for example "together, paint a share of the floor" or "everyone reaches the flag") and
 one to three stars, then a Grumble King boss: bounce on him when he is dizzy, ring the bells on his
 snow fort, serve him the right cakes, and fly through his bubble rings. He always ends up dizzy and
 giggling, never hurt. Stick left/right picks any unlocked node, A starts it, and hold B to go back
-to the island. Progress is saved; retry from the pause menu keeps the stage settings.
+to the couch. Progress is saved; retry from the pause menu keeps the stage settings.
 
-**Party Mix** (3, 5 or 7 short rounds by vote, from a pool of 20). A running scoreboard follows
-each round. Before each round a card explains it and everyone taps jump when ready.
-Each round gives placement points (4, 3, 2, then 1 for everyone else, ties share the higher
-number). Nobody is ever knocked out of a round.
-In free play whoever is in last place picks the next round from three, the last ordinary round is golden (double points), and the party
-ends with the **Cake Dash** (`src/scenes/party/finale.js`): a race along the top of a cake (jump the rolls, duck under the arches, go around
-the cream) where the points are a head start and the first one at the candle wins. Alone you race two grumbles for up to five stars.
-The story and the school keep their fixed rounds and have no finale. `tests/partyfinale.test.mjs`.
+**The short rounds** (`src/scenes/party.js`, a pool of 20). A game night plays them one at a time, and the story and the
+school house a few in a row with a running scoreboard. Before each round a card explains it and everyone taps jump when
+ready. Nobody is ever knocked out of a round.
+The **Cake Dash** (`src/scenes/party/finale.js`) is a race along the top of a cake (jump the rolls, duck under the arches, go around
+the cream). Alone you race two grumbles for up to five stars. `tests/partyfinale.test.mjs`.
 
 - **Count the Critters**: grumbles run past; count only the color on the sign, then dial in
   your guess with the stick. Closest wins.
@@ -531,9 +510,8 @@ no help (6 of 6, measured before the first rounds were changed).
 
 ## Learning games (LÆRING)
 
-Three educational games in Norwegian (bokmål), marked with a green **LÆRING** badge on the
-shared island. The School House on the island opens them too (plus the quiz), for one child with their own level and progress. Jump on the green book button in the settings corner to show or hide them;
-the choice is saved. Before each round every player picks their own level (Lett, Middels,
+Three educational games in Norwegian (bokmål), on a shelf of
+their own. The School House on the island opens them too (plus the quiz), for one child with their own level and progress. Before each round every player picks their own level (Lett, Middels,
 Vanskelig), so younger and older kids can play together. A mistake never takes a point away.
 
 They all grow while you play: **three right in a row** gives a bonus point and trickier tasks (a mistake breaks the row
@@ -570,7 +548,7 @@ simply the newest thing to appear.
 one thing together, with 3 hearts (4 from three players on) and a time limit, and a loss says exactly what was wrong. It has **three
 grades**: a win makes the next test of that game at that level a grade harder, a loss never takes a grade away. Passed grades are
 kept per profile in `progress.school.wins` (`{ klokka0: 2 }` is game + level; missing in older saves, which then start at
-grade 1) and shown as three medals in the island's School House; on the shared island they last for the session.
+grade 1) and shown as three medals in the island's School House; on the couch they last for the session.
 
 | Test | What you do | What it teaches | Grades 1 / 2 / 3 |
 |---|---|---|---|
@@ -582,7 +560,7 @@ Every task is checked by its maker, so it can always be done. In the shopping tr
 the river a wrong raft is gone and you are back where you hopped from; a bell stroke before anybody moved the hand is free.
 After a loss, jump starts the same test again at once with new things to do (only a win gives stars then), and [B] goes home.
 Forgiving timing (Help me play) gives more time and slower sinking. **Stars:** 5 for winning a learning game's last act (also the king and
-the airship); for a child on their own a loss gives none, on the shared island 3 (`actStars` in `learn/more.js`).
+the airship); for a child on their own a loss gives none, on the couch 3 (`actStars` in `learn/more.js`).
 
 Measured with simulated players (not people), 20 tests per cell, grade 1, levels Lett / Middels / Vanskelig, tests won: *practised*
 (thinks about 1 s per thing, 95-97 % right) and *newcomer* (about 3 s, 70 % right, in the shop 55 %), *random buttons*:
@@ -610,8 +588,8 @@ Everything under `vonrotter.github.io` shares the browser's storage. That is the
 - **Play time:** `p.<id>.time.<game>` = `{ v: 1, days: { 'YYYY-MM-DD': seconds } }`, for the parents' page.
 - **Playing together:** `p.<id>.coop` is a mailbox. Couch puts in coins, badges, and decorations for games finished
   together, once per game and day (`core/coop.js`), and the island takes them out.
-- **Coming back** (`core/link.js`): `#solo` is the living room as the last child; `?together=<id>` is the shared island with
-  that child, and its ferry goes back to the island; `?play=<game>&opts=<json>&profile=<id>&return=<url>` is one of Couch's
+- **Coming back** (`core/link.js`): `#solo` is the living room as the last child; `?together=<id>` is the couch with
+  that child, and getting up goes back to the island; `?play=<game>&opts=<json>&profile=<id>&return=<url>` is one of Couch's
   own games for one child, and then back. A `return` to another site is refused.
 - **Games by other makers** (`OUTSIDE` in `core/guestlink.js`) open in `visit.html`, our own page with the game in a frame
   and a bar that leads back. Their site is told nothing about the child.
@@ -635,23 +613,23 @@ src/
     passport.js      genres and skills played, play time; parentpage.js shows them
     voice.js  voices.js  babble.js   read-aloud and the voices
     audio.js         sound effects and music, all synthesised
-    emotes.js        the emote wheel
-    place.js         what the group builds on the shared island
     character.js  palette.js  world.js  critters.js  particles.js  outline.js  gfx.js   how things look
     scene.js  minigame.js  teams.js  vote.js  travel.js  racecup.js  physics2d.js  edu.js   shared by the games
     ui.js  i18n.js   overlays; texts (modules add their own with addStrings)
   scenes/
     start.js         Who is playing?
     room/            the living room: toys.js says what each toy starts, room.js is the scene
-    hub.js  hub/     the shared island: pads, playground, and the place the group builds
+    night/           playing together: the couch, the shelf, and the game night
+    game-icons.js    a little model of each game, for the boxes and the story's map
     <game>.js  <game>/   one game each; party.js with party/ has one file per round, learnmix.js with learn/ the
                      learning rounds, castle-campaign.js the Golden Bean, keep.js the co-op Pillow Keep
 ```
 
-- **A new game together:** subclass `MiniGame`, register it in `GAMES` in `main.js`, and give it a pad in `PADS` in
-  `scenes/hub.js` and an icon in `scenes/hub-icons.js`.
-- **A new Party Mix round:** subclass `Round` from `scenes/party/common.js` (set `done` when it ends, return a
-  higher-is-better `score(p)`), and add it to `ROUNDS` in `scenes/party.js`.
+- **A new game together:** subclass `MiniGame`, register it in `GAMES` in `main.js`, and put it on the
+  shelf in `scenes/night/night.js`. If it has a winner, add it to `BIG` in `night/series.js` with what it would otherwise
+  vote on, a line in `night/what.js`, and a model in `scenes/game-icons.js`.
+- **A new short round:** subclass `Round` from `scenes/party/common.js` (set `done` when it ends, return a
+  higher-is-better `score(p)`), and add it to `ROUNDS` in `scenes/party.js`, with a line in `night/what.js` and a model in `night/boxes.js`.
 - **A new toy:** add it to `scenes/room/toys.js`.
 - `window.game.simulate(seconds)` runs the game in fixed steps without drawing, for the tests.
 

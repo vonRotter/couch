@@ -37,11 +37,11 @@ async function bNeverPicks(label) {
   return items;
 }
 
-await test('a co-op game on the shared island (the pad as player 1): Start pauses, B never picks (on End), A picks Resume', async () => {
+await test('a co-op game on the couch (the pad as player 1): Start pauses, B never picks (on End), A picks Resume', async () => {
   await page.evaluate(() => { window.__pad.on = true; window.game.audio.ensure(); window.game.openTogether(); });
-  await waitScene('HubScene');
+  await waitScene('NightScene');
   await sim(page, 0.3);
-  await page.evaluate(() => { const g = window.game; for (const p of [...g.roster.players]) g.roster.leave(p); g.input.update(); g.roster.join(g.input.get('gp0')); });
+  await page.evaluate(() => { const g = window.game; for (const p of [...g.current.players]) g.current.getUp(p); g.input.update(); g.current.join(g.input.get('gp0'), null); });
   await sim(page, 0.3);
   await page.evaluate(() => window.game.startGame('bubble'));
   await page.waitForFunction(() => window.game.current?.key === 'bubble' && !window.game.switching && window.game.current.state === 'play', null, { timeout: 30000, polling: 100 }).catch(() => {});
@@ -63,18 +63,18 @@ await test('a co-op game on the shared island (the pad as player 1): Start pause
   await tap('start');
   await pauseOn('end');
   await tap('a');
-  await waitScene('HubScene');
+  await waitScene('NightScene');
 });
 
-await test('the shared island itself: Start opens its menu, B closes it and picks nothing', async () => {
+await test('the couch itself: Start opens its menu, B closes it and picks nothing', async () => {
   await sim(page, 0.5);
   await tap('start');
   await sim(page, 0.4);
-  const menu = () => page.evaluate(() => !!window.game.current.modeEl);
+  const menu = () => page.evaluate(() => !!window.game.current.menu);
   assert(!(await paused()) && await menu(), 'its menu');
   await tap('b');
   await sim(page, 0.5);
-  assert(!(await menu()) && (await scene()).name === 'HubScene' && !(await scene()).switching, 'closed, and still here');
+  assert(!(await menu()) && (await scene()).name === 'NightScene' && !(await scene()).switching, 'closed, and still here');
 });
 
 await test('the living room: Start opens the menu, B closes it; in Help me play B steps back', async () => {

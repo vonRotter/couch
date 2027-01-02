@@ -26,7 +26,7 @@ addStrings({
     'prof.colorTitle': 'Pick your color', 'prof.colorHint': 'Stick left/right · [A]: done',
     'prof.created': 'Welcome, {name}!',
     'prof.hintStart': 'Stick: choose · [A]: play · [C]: voice on, babble or off',
-    'prof.together': 'Play together', 'prof.togetherSub': 'the Party Island: everyone joins',
+    'prof.together': 'Play together', 'prof.togetherSub': 'game night on the couch',
     'join.title': 'Who are you?', 'join.guest': 'Guest', 'join.guestSub': 'just play', 'join.playing': 'playing',
     'join.hint': '[A]: pick · [B]: back', 'join.taken': '{name} is already playing',
   },
@@ -37,7 +37,7 @@ addStrings({
     'prof.colorTitle': 'Velg farge', 'prof.colorHint': 'Pinne venstre/høyre · [A]: ferdig',
     'prof.created': 'Velkommen, {name}!',
     'prof.hintStart': 'Pinne: velg · [A]: spill · [C]: stemme på, babling eller av',
-    'prof.together': 'Spill sammen', 'prof.togetherSub': 'Festøya: alle blir med',
+    'prof.together': 'Spill sammen', 'prof.togetherSub': 'spillkveld i sofaen',
     'join.title': 'Hvem er du?', 'join.guest': 'Gjest', 'join.guestSub': 'bare spill', 'join.playing': 'spiller',
     'join.hint': '[A]: velg · [B]: tilbake', 'join.taken': '{name} spiller allerede',
   },
@@ -261,7 +261,7 @@ export class ProfilePicker {
 }
 
 /**
- * Joining on the shared island: a small card for one device (several can be open side by side in a tray).
+ * Joining on the couch: a small card for one device (several can be open side by side in a tray).
  * The list is the profiles and "Guest"; a profile that is already playing cannot be picked. [A] picks
  * (onDone(profile or null for a guest)), [B] goes back (onCancel). taken() is the set of profile ids playing.
  */
