@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ownHint } from '../core/hints.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { MiniGame } from '../core/minigame.js';
 import { t, addStrings } from '../core/i18n.js';
@@ -23,7 +24,8 @@ import { H, sph, cyl, rbox, dome, mesh, wholeMesh, choppedMesh, partMesh, plateM
 addStrings({
   en: {
     'game.cook': 'Cook-Off',
-    'cook.intro': '[A] picks up and puts down. Hold [B] at a board to chop. Fry in pans, boil soup in pots, plate it and serve at the hatch!',
+    'cook.h.go': 'Walk up to a box of food', 'cook.h.take': '[A]: pick up', 'cook.h.put': '[A]: put down', 'cook.h.chop': 'Hold [B]: chop', 'cook.h.cook': '[A]: in it goes', 'cook.h.plate': '[A]: onto the plate', 'cook.h.serve': '[A]: serve!', 'cook.h.throw': '[C]: throw it',
+    'cook.intro': 'Cook what the orders ask for, put it on a plate, and serve it at the hatch!',
     'cook.menu': "Today's menu",
     'cook.crates': "Today's crates",
     'cook.l.chop': 'chop: hold [B]', 'cook.l.fry': 'fry in a pan', 'cook.l.pot': '3 in a pot = soup', 'cook.l.serve': 'plate it, serve at the hatch',
@@ -53,7 +55,8 @@ addStrings({
   },
   no: {
     'game.cook': 'Kokkekamp',
-    'cook.intro': '[A] tar opp og setter fra deg. Hold [B] ved en fjøl for å kutte. Stek i panna, kok suppe i gryta, legg på tallerken og server i luka!',
+    'cook.h.go': 'Gå bort til en matkasse', 'cook.h.take': '[A]: ta opp', 'cook.h.put': '[A]: sett ned', 'cook.h.chop': 'Hold [B]: kutt', 'cook.h.cook': '[A]: oppi med den', 'cook.h.plate': '[A]: opp på tallerkenen', 'cook.h.serve': '[A]: server!', 'cook.h.throw': '[C]: kast den',
+    'cook.intro': 'Lag det bestillingene viser, legg det på en tallerken, og server det i luka!',
     'cook.menu': 'Dagens meny',
     'cook.crates': 'Dagens råvarer',
     'cook.l.chop': 'kutt: hold [B]', 'cook.l.fry': 'stek i panna', 'cook.l.pot': '3 i gryta = suppe', 'cook.l.serve': 'legg på tallerken, server i luka',
@@ -599,7 +602,7 @@ export class CookScene extends MiniGame {
         p, ch, carry, hands, knife, ring, hl, hint, hintT: 0,
         x, z, vx: 0, vz: 0, fx: 0, fz: 1,
         held: null, target: null, chopping: false, chopSfx: 0,
-        served: 0, chopped: 0, cooked: 0,
+        served: 0, chopped: 0, cooked: 0, knows: new Set(),
       };
     });
   }
@@ -681,8 +684,8 @@ export class CookScene extends MiniGame {
   hint(e, key) {
     this.game.audio.play('bump');
     e.ch.squash(0.85);
-    if (e.hintT > 0 && e.hintKey === key) return;
-    e.hintKey = key;
+    if (e.hintT > 0 && e.noKey === key) return;
+    e.noKey = key;
     e.hintT = 1.8;
     e.hint.textContent = t(key);
   }
@@ -713,6 +716,29 @@ export class CookScene extends MiniGame {
     this.refresh(plate);
     this.game.audio.play('pop');
     return true;
+  }
+
+  /** What the button does here and now, for this cook with these things in hand; null when it does nothing useful. */
+  stepFor(e) {
+    const st = e.target, h = e.held, food = h && h.kind !== 'plate';
+    const raw = (it) => it && it.kind !== 'plate' && it.state === 'raw' && ING[it.kind].chop;
+    if (!st) return h ? (this.extras && e.knows.has('cook.h.serve') ? 'cook.h.throw' : null) : 'cook.h.go';
+    if (st.type === 'board' && (raw(st.item) || (!st.item && raw(h)))) return 'cook.h.chop';
+    if (st.type === 'hatch') return h && this.dishOf(h) ? 'cook.h.serve' : null;
+    if (st.type === 'pot') {
+      if (food) return h.state === 'chopped' && st.pot.count < POT_NEED && (!st.pot.kind || st.pot.kind === h.kind) && this.menu.some((d) => d.soup === h.kind) ? 'cook.h.cook' : null;
+      return h && st.pot.ready && !h.soup && !h.parts.length ? 'cook.h.plate' : null;
+    }
+    if (st.type === 'pan' && food) return !st.item && ING[h.kind].fry && this.friesToday(h.kind) && (ING[h.kind].fry !== 'chopped' || h.state !== 'raw') ? 'cook.h.cook' : null;
+    if (h && st.item && food !== (st.item.kind !== 'plate') && (st.type !== 'pan' || st.item.state === 'fried')) return 'cook.h.plate';
+    if (!h) return st.type === 'crate' || st.type === 'plates' || st.item ? 'cook.h.take' : null;
+    return !st.item && (st.type === 'counter' || st.type === 'board') ? 'cook.h.put' : null;
+  }
+
+  /** The same, until they have done it once themselves. */
+  hintFor(e) {
+    const key = this.state === 'play' && !e.chopping && !(e.hintT > 0) ? this.stepFor(e) : null;
+    return e.knows.has(key) ? null : key;
   }
 
   interact(e, st) {
@@ -1022,14 +1048,16 @@ export class CookScene extends MiniGame {
           audio.play('pop');
           this.puffs.burst(new THREE.Vector3(st.x, st.surf + 0.2, st.z), ING[it.kind].color, { count: 8, size: 0.16, speed: 3, up: 3, life: 0.5 });
           // Everyone chopping this board when it finishes gets the credit.
-          for (const o of this.ents) if (o.target === st && o.chopping) o.chopped++;
+          for (const o of this.ents) if (o.target === st && o.chopping) { o.chopped++; o.knows.add('cook.h.chop'); }
         }
         e.fx = st.x - e.x; e.fz = st.z - e.z;
         const fl = Math.hypot(e.fx, e.fz) || 1;
         e.fx /= fl; e.fz /= fl;
       } else if (st && inp.aPressed) {
+        const step = this.stepFor(e);
         this.interact(e, st);
-      } else if (this.extras && inp.cPressed && e.held) this.throwItem(e);
+        if (step && !(e.hintT > 0)) { e.knows.add(step); if (step === 'cook.h.take') e.knows.add('cook.h.go'); }
+      } else if (this.extras && inp.cPressed && e.held) { e.knows.add('cook.h.throw'); this.throwItem(e); }
 
       // Movement with a little acceleration, then slide along counters.
       const acc = 40 * dt;
@@ -1055,6 +1083,7 @@ export class CookScene extends MiniGame {
       const st = e.target;
       e.hl.visible = !!st && this.state === 'play';
       if (st) e.hl.position.set(st.x, (st.type === 'bin' ? H + 0.06 : st.surf) + 0.02, st.z);
+      ownHint(this, e, this.hintFor(e), new THREE.Vector3(e.x, 2.5, e.z));
       if (e.hintT > 0) {
         e.hintT -= dt;
         this.game.ui.place(e.hint, new THREE.Vector3(e.x, 2.5, e.z), this.camera);

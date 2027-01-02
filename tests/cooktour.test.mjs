@@ -94,6 +94,18 @@ await test('the story kitchen has no vote, throwing, golden guests, or streak', 
   assert(!r.ex && !r.pick && r.t === 180, JSON.stringify(r));
 });
 
+await test('hints at the station you face: a robot cook that plays a while has met and done them all; each is told once', async () => {
+  await at(0);
+  const r = await page.evaluate(() => {
+    const k = window.game.current, e = k.ents[0], told = new Set(), after = new Set(); window.bot({});
+    window.run(100, () => { const key = k.hintFor(e); if (key) { if (e.knows.has(key)) after.add(key); told.add(key); } return e.served > 1; });
+    const board = k.stations.find((s) => s.type === 'board'), kind = k.ings.find((i) => k.constructor.ING[i].chop); e.target = board; e.chopping = false; e.hintT = 0; e.knows.clear(); board.item = null; e.held = window.part(kind, 'raw');
+    const out = [k.hintFor(e)]; e.held = null; e.target = null; out.push(k.hintFor(e)); k.state = 'results'; out.push(k.hintFor(e));
+    return { told: [...told].sort().join(), after: after.size, served: e.served, out: out.join() };
+  });
+  assert(/cook.h.chop/.test(r.told) && /cook.h.cook|cook.h.plate/.test(r.told) && /cook.h.serve/.test(r.told) && /cook.h.take/.test(r.told) && !r.after && r.served > 1 && r.out === 'cook.h.chop,cook.h.go,', JSON.stringify(r));
+});
+
 await sim(page, 0.3);
 await test('no console errors', async () => { assert(!page.errors.length, page.errors.slice(0, 5).join('\n')); });
 await close(page);
