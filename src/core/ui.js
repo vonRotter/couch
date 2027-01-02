@@ -115,6 +115,7 @@ export class UI {
     const room = window.innerHeight * 0.96, want = this.textScale || 1;
     for (const el of this.center.children) {
       if (el.style.display === 'none' || !el.offsetParent) continue;
+      if (el.classList.contains('list')) { el.style.zoom = ''; continue; } // (the start screen's: as big as the window)
       const cur = parseFloat(el.style.zoom) || want;
       const natural = el.offsetHeight; // (the height at zoom 1, without the pop-in animation's scale)
       if (!natural) continue;

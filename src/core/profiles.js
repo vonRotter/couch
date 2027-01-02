@@ -120,7 +120,18 @@ export class ProfilePicker {
     this.color = 0;
     this.time = 0;
     this.el = scene.game.ui.panel('', `panel picker prof-panel ${className}`);
+    this.el.addEventListener('click', (e) => this.click(e.target));
     this.render();
+  }
+
+  /** With the mouse: a card, a letter, or a colour is chosen and pressed in one. */
+  click(el) {
+    const box = el.closest?.('.prof-card, .kbd-key, .prof-swatch');
+    if (!box || this.time < 0.25) return;
+    const i = [...box.parentNode.children].indexOf(box), press = { aPressed: true, stepX: 0, stepY: 0 };
+    this.scene.game.input.onActivity?.();
+    this.lastId ||= 'kb0';
+    if (this.mode === 'list') { this.index = i; this.updateList(press); } else if (this.mode === 'name') { this.cursor = i; this.updateName(press); } else { this.color = i; this.updateColor(press); }
   }
 
   get inputs() {
@@ -137,20 +148,17 @@ export class ProfilePicker {
   }
 
   render() {
+    this.el.classList.toggle('list', this.mode === 'list');
     if (this.mode === 'list') {
       const cards = this.cards.map((c, i) => {
         const on = i === this.index ? 'on' : '';
-        if (c.isNew) return `<div class="prof-card new ${on}"><div class="prof-plus">+</div><b>${t('prof.new')}</b></div>`;
-        if (c.together) {
-          const beans = [0, 2, 4].map((k) => `<i style="--c:${PLAYER_COLORS[k].css}"></i>`).join('');
-          return `<div class="prof-card together ${on}"><div class="prof-group">${beans}</div><b>${t('prof.together')}</b><small>${t('prof.togetherSub')}</small></div>`;
-        }
+        if (c.isNew) return `<div class="prof-card new ${on}"><b>+ ${t('prof.new')}</b></div>`;
+        if (c.together) return `<div class="prof-card together ${on}"><b>${t('prof.together')}</b><small>${t('prof.togetherSub')}</small></div>`;
         const p = c.prof;
         const col = PLAYER_COLORS[p.colorIndex] || PLAYER_COLORS[0];
-        return `<div class="prof-card ${on}" style="--c:${col.css}">
-          <div class="prof-bean"></div><b>${esc(p.name)}</b><small>${p.voice ? (p.babble ? '💬' : '🔊') : '🔇'} ${t(p.voice ? (p.babble ? 'prof.voiceBabble' : 'prof.voiceOn') : 'prof.voiceOff')}</small></div>`;
+        return `<div class="prof-card ${on}" style="--c:${col.css}"><b>${esc(p.name)}</b><small>${p.voice ? (p.babble ? '💬' : '🔊') : '🔇'} ${t(p.voice ? (p.babble ? 'prof.voiceBabble' : 'prof.voiceOn') : 'prof.voiceOff')}</small></div>`;
       });
-      this.el.innerHTML = `${this.header}<div class="results-title">${t('prof.title')}</div>
+      this.el.innerHTML = `<div class="prof-top">${this.header}<div class="results-title">${t('prof.title')}</div></div>
         <div class="prof-row">${cards.join('')}</div>
         <div class="results-footer">${t(this.onCancel ? 'prof.hint' : 'prof.hintStart')}</div>`;
     } else if (this.mode === 'name') {
@@ -168,7 +176,7 @@ export class ProfilePicker {
     }
   }
 
-  /** The card under the cursor ({ prof } | { isNew } | { together }), for the start screen's beans. */
+  /** The card under the cursor ({ prof } | { isNew } | { together }), for the start screen. */
   get current() {
     return this.mode === 'list' ? this.cards[this.index] || null : null;
   }

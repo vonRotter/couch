@@ -169,3 +169,20 @@ export function lamps() {
   g.add(shade, fire, wire, ...bulbs);
   return { g, shade, fire, bulbs };
 }
+
+/** The light of the room: from the window by day, from the lamp and the fire in the evening. */
+export function daylight(s, day, simple) {
+  const hemi = new THREE.HemisphereLight(new THREE.Color(0xffc48a).lerp(new THREE.Color(0xfff0dc), day), 0x6a4030, 0.72 + 0.58 * day);
+  // one light throws the shadows: from up in the front left, like a ceiling lamp off to the side
+  const sun = new THREE.DirectionalLight(new THREE.Color(0xffb874).lerp(new THREE.Color(0xffe9cc), day), 0.95 + 1.05 * day);
+  sun.position.set(-7, 13, 9);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 9, bottom: -9, near: 1, far: 34 });
+  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; sun.shadow.radius = 5;
+  const dim = 1 - 0.55 * day;
+  const lampL = new THREE.PointLight(0xffb060, 26 * dim, 9, 1.6); lampL.position.set(-8.7, 2.5, -1.3);
+  const fireL = new THREE.PointLight(0xff7a30, 14 * dim, 6, 1.6); fireL.position.set(6.05, 0.9, -3.8);
+  s.add(hemi, sun, lampL, ...(simple ? [] : [fireL]));
+  return { hemi, sun, lampL, fireL };
+}

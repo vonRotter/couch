@@ -352,9 +352,7 @@ html, body {
 .prof-card.on { border-color: var(--c, #ff8c42); background: #fff; transform: scale(1.07); }
 .prof-card b { font-size: clamp(16px, 1.6vw, 24px); }
 .prof-card small { font-size: clamp(12px, 1vw, 15px); opacity: 0.85; }
-.prof-bean { width: 46px; height: 58px; border-radius: 50% 50% 44% 44%; background: var(--c); box-shadow: inset -6px -6px 0 rgba(0,0,0,0.12); }
-.prof-plus { width: 52px; height: 52px; border-radius: 50%; background: #e3dbff; font-size: 38px; line-height: 52px; font-weight: 700; color: #8a45e0; }
-.prof-card.new.on { border-color: #8a45e0; }
+.prof-card.new { --c: #8a45e0; }
 .prof-name { font-size: clamp(26px, 3vw, 46px); font-weight: 700; min-height: 1.3em; margin: 6px 0; }
 .kbd-grid { display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: 6px; max-width: min(640px, 92vw); margin: 8px auto; }
 .kbd-key { background: #f4efff; border-radius: 12px; padding: 8px 0; font-weight: 700; font-size: clamp(16px, 1.8vw, 26px); border: 3px solid transparent; }
@@ -363,15 +361,19 @@ html, body {
 .prof-swatch { width: 54px; height: 54px; border-radius: 50%; background: var(--c); border: 5px solid transparent; }
 .prof-swatch.on { border-color: #2b2340; transform: scale(1.12); }
 
-/* Start screen: the player picker over the little island (scenes/start.js) */
-.prof-panel.start-panel { margin-bottom: 18vh; padding-top: clamp(12px, 2vw, 26px); padding-bottom: clamp(12px, 2vw, 26px); }
-.start-logo { font-size: clamp(34px, 5.2vw, 84px); }
-.start-sub { font-weight: 600; font-size: clamp(13px, 1.4vw, 21px); opacity: 0.75; margin: 4px 0 6px; }
-.prof-card.together { background: #fff3e6; }
-.prof-card.together.on { border-color: #ff8c42; }
-.prof-group { height: 58px; display: flex; align-items: flex-end; justify-content: center; }
-.prof-group i { width: 30px; height: 40px; margin: 0 -4px; border-radius: 50% 50% 44% 44%; background: var(--c); box-shadow: inset -4px -4px 0 rgba(0,0,0,0.12), 0 0 0 3px #fff3e6; }
-.prof-group i:nth-child(2) { height: 48px; z-index: 1; }
+/* Start screen (scenes/start.js): the title over the living room, and a card under everyone on the rug */
+.prof-panel.start-panel { pointer-events: auto; }
+.prof-panel .prof-card, .prof-panel .kbd-key, .prof-panel .prof-swatch { cursor: pointer; }
+.start-logo { font-size: clamp(30px, 4.6vw, 76px); filter: drop-shadow(0 3px 0 rgba(58, 36, 24, 0.55)); }
+.prof-panel.start-panel.list { position: absolute; inset: 0; max-width: none; background: none; box-shadow: none; border-radius: 0; padding: 3vh 2vw 2.4vh; display: flex; flex-direction: column; animation: none; }
+.start-panel.list .prof-top { flex: 1; }
+.start-panel.list .results-title { display: inline-block; background: #fff6e6; color: #3a2418; border-radius: 999px; padding: 4px 30px 6px; margin-top: 12px; font-size: clamp(20px, 2.5vw, 38px); box-shadow: 0 5px 0 rgba(58, 36, 24, 0.35); }
+.start-panel.list .prof-row { flex-wrap: nowrap; gap: clamp(6px, 1vw, 16px); margin: 0 0 1.6vh; }
+.start-panel.list .prof-card { flex: 0 1 clamp(110px, 13vw, 210px); min-width: 0; width: auto; box-sizing: border-box; justify-content: center; gap: 2px; padding: 10px 6px; background: #fff6e6; color: #3a2418; box-shadow: 0 5px 0 rgba(58, 36, 24, 0.35); border-bottom: 8px solid var(--c, #cdb08c); }
+.start-panel.list .prof-card.on { background: #fff; border-color: var(--c, #ff8c42); transform: translateY(-6px) scale(1.05); }
+.start-panel.list .prof-card b { overflow-wrap: anywhere; line-height: 1.1; }
+.start-panel.list .results-footer { align-self: center; margin: 0; background: rgba(58, 36, 24, 0.82); color: #fff4e0; border-radius: 999px; padding: 5px 20px; }
+.prof-card.together { --c: #ff8c42; }
 
 /* Joining on the couch: who are you? (core/profiles.js JoinPicker) */
 .join-tray { position: absolute; left: 0; right: 0; bottom: clamp(64px, 9vh, 96px); display: flex; gap: 12px; justify-content: center; align-items: flex-end; flex-wrap: wrap; }

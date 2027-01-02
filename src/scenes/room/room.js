@@ -10,7 +10,7 @@ import { guestWon } from '../../core/guestlink.js';
 import { simpleGraphics } from '../../core/gfx.js';
 import { hatName } from '../../core/roster.js';
 import './strings.js';
-import { ROOM, shell, view, furniture, mirror, cat, lamps } from './furniture.js';
+import { ROOM, shell, view, furniture, mirror, cat, lamps, daylight } from './furniture.js';
 import { Child } from './child.js';
 import { LISTS, lookOf, nextOf } from './look.js';
 import { TOYS, TV_GAMES, OLD_GAMES } from './toys.js';
@@ -61,6 +61,9 @@ function style() {
 const clock = () => new Date(Date.now() + (Number(window.__islandTimeOffset) || 0));
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 
+/** The music of the hour. */
+export const roomTune = (h) => (h >= 21 || h < 6 ? 'room.night' : h >= 17 ? 'room.evening' : h < 11 ? 'room.morning' : 'room.day');
+
 export class RoomScene extends BaseScene {
   constructor(game, { fromGame = null } = {}) {
     super(game);
@@ -96,8 +99,7 @@ export class RoomScene extends BaseScene {
     game.renderer.domElement.addEventListener('pointerdown', this.onPointer);
     game.renderer.domElement.addEventListener('pointermove', this.onHover);
     this.place(1);
-    const h = this.hour;
-    game.audio.playMusic(h >= 21 || h < 6 ? 'room.night' : h >= 17 ? 'room.evening' : h < 11 ? 'room.morning' : 'room.day');
+    game.audio.playMusic(roomTune(this.hour));
   }
 
   get player() { return this.players[0] || null; }
@@ -138,18 +140,7 @@ export class RoomScene extends BaseScene {
 
   lights() {
     const s = this.scene, day = this.sky.day, simple = simpleGraphics();
-    this.hemi = new THREE.HemisphereLight(new THREE.Color(0xffc48a).lerp(new THREE.Color(0xfff0dc), day), 0x6a4030, 0.72 + 0.58 * day);
-    // one light throws the shadows: from up in the front left, like a ceiling lamp off to the side
-    this.sun = new THREE.DirectionalLight(new THREE.Color(0xffb874).lerp(new THREE.Color(0xffe9cc), day), 0.95 + 1.05 * day);
-    this.sun.position.set(-7, 13, 9);
-    this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(2048, 2048);
-    Object.assign(this.sun.shadow.camera, { left: -13, right: 13, top: 9, bottom: -9, near: 1, far: 34 });
-    this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.03; this.sun.shadow.radius = 5;
-    const dim = 1 - 0.55 * day;
-    this.lampL = new THREE.PointLight(0xffb060, 26 * dim, 9, 1.6); this.lampL.position.set(-8.7, 2.5, -1.3);
-    this.fireL = new THREE.PointLight(0xff7a30, 14 * dim, 6, 1.6); this.fireL.position.set(6.05, 0.9, -3.8);
-    s.add(this.hemi, this.sun, this.lampL, ...(simple ? [] : [this.fireL]));
+    Object.assign(this, daylight(s, day, simple));
     this.spot = new THREE.SpotLight(0xffe2b0, 0, 14, 0.36, 0.7, 1.1);
     s.add(this.spot, this.spot.target);
     this.base = { hemi: this.hemi.intensity, sun: this.sun.intensity, lamp: this.lampL.intensity, fire: this.fireL.intensity };
