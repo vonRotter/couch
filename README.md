@@ -199,7 +199,7 @@ Buddy.
 
 **Bonk Brawl** (platform fighting). Tap B to punch, up+B for an uppercut, down+B to spin, hold B to charge a big one; C rolls
 out of the way (nothing hits you while you roll, once per jump in the air). The higher your number, the further you fly. With two or
-more players you vote: everyone for themselves on a stage of your choice (Sky Meadow, Twin Rocks with a lift in the gap,
+more players you vote: everyone for themselves on a stage of your choice (Sky Meadow with a windmill whose sails carry you round, Twin Rocks with a lift in the gap,
 or the Cloud Ship, where another ship fires across the deck after a red warning stripe), or together in the **Grumble Cup**:
 three fights on the three stages against the Beginner, the Bumble Twins, and the Champion. Alone it is always the cup. The grumbles
 draw their fist back before they hit, so you can see it coming (`brawl/bot.js`). A squeaky hammer (three huge swings), a

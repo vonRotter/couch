@@ -4,7 +4,7 @@ import { COLORS, toon, sharedGeo } from '../../core/palette.js';
 import { makeCloud, makeTree, makeRock, makeBush, makeMushroom, seeded, skyTexture } from '../../core/world.js';
 import { makeStripe } from '../learn/more.js';
 
-// Bonk Brawl's stages. Each builds a group and returns { group, solids, spots, sky, update(dt, scene) }.
+// Bonk Brawl's stages. Each builds a group and returns { group, solids, spots, sky, sun, update(dt, scene) }.
 // Moving platforms carry fighters through the solid's dx / dy (core/physics2d.js).
 
 export const STAGES = ['meadow', 'rocks', 'ship'];
@@ -76,25 +76,104 @@ function clouds(group, rand, n = 10) {
   }
 }
 
+/** A sheep that grazes, and hops when somebody is hit hard. */
+function sheep(x, z, side) {
+  const g = new THREE.Group(), wool = toon(0xfffaf0), dark = toon(0x4a3b52);
+  const ball = (m, r, px, py, pz) => { const o = new THREE.Mesh(sharedGeo('brWool', () => new THREE.SphereGeometry(1, 12, 9)), m); o.scale.setScalar(r); o.position.set(px, py, pz); o.castShadow = true; g.add(o); return o; };
+  for (const [a, b, c, r] of [[0, 0.72, 0, 0.5], [-0.38, 0.7, 0.08, 0.36], [0.36, 0.74, 0.05, 0.36], [0, 1.02, 0, 0.36]]) ball(wool, r, a, b, c);
+  for (const a of [-0.3, 0.3]) for (const c of [-0.2, 0.2]) ball(dark, 0.1, a, 0.12, c).scale.y = 0.28;
+  const head = new THREE.Group();
+  const face = ball(dark, 0.25, 0, 0, 0), tuft = ball(wool, 0.19, -0.06, 0.2, 0);
+  face.scale.set(0.3, 0.24, 0.22);
+  head.add(face, tuft);
+  for (const c of [-0.12, 0.12]) { const eye = ball(toon(COLORS.white), 0.06, 0.16, 0.06, c); head.add(eye); }
+  head.position.set(0.72, 0.9, 0.08);
+  g.add(head);
+  g.position.set(x, 1, z);
+  g.scale.set(side, 1, 1);
+  return { g, head, y: 0, v: 0, t: Math.abs(x) };
+}
+
+const MILL = { y: 6.7, r: 3.7, w: 3.1, turn: 0.33 }; // the hub, how long the sails are, how wide the boards are, and how fast it goes round
+
+/** A windmill whose sails carry boards round and round, always level. In the last seconds it turns faster. */
 function meadow() {
   const group = new THREE.Group(), solids = [], k = kit(group, solids), rand = seeded(77);
   k.isle(-10, 10, 1, COLORS.grass, COLORS.dirt, COLORS.dirtDark);
-  k.plat(-7, -2.5, 4.5, COLORS.candyBlue);
-  k.plat(2.5, 7, 4.5, COLORS.candyPink);
-  k.plat(-2.2, 2.2, 8, COLORS.candyYellow);
-  for (let i = 0; i < 5; i++) {
-    const tr = makeTree(rand, 0.7 + rand() * 0.3);
-    tr.position.set(-8 + i * 4 + rand(), 1, -2.3);
+  // the hill behind, and the mill on it
+  k.mesh(sharedGeo('brKnoll', () => new THREE.CylinderGeometry(4.6, 3.4, 2.2, 20)), COLORS.grass, 0, -0.06, -5.2);
+  k.mesh(sharedGeo('brKnollUnder', () => new THREE.ConeGeometry(3.6, 4, 9).rotateX(Math.PI)), COLORS.dirt, 0, -3.1, -5.2);
+  k.mesh(sharedGeo('brMill', () => new THREE.CylinderGeometry(1.15, 1.9, 6, 10)), 0xfff3dc, 0, 4, -5);
+  k.mesh(sharedGeo('brMillFoot', () => new THREE.CylinderGeometry(1.95, 2.05, 0.8, 10)), 0xd98f6a, 0, 1.4, -5);
+  k.mesh(sharedGeo('brMillCap', () => new THREE.ConeGeometry(1.55, 1.9, 10)), 0xe8604c, 0, 7.9, -5);
+  k.mesh(box(0.95, 1.5, 0.2, 0.08), 0x8a5232, 0, 1.9, -3.2);
+  for (const y of [3.6, 5]) k.mesh(box(0.6, 0.65, 0.16, 0.08), 0xffd873, 0, y, -3.5 - (y - 3.6) * 0.14);
+  const axle = k.mesh(sharedGeo('brAxle', () => new THREE.CylinderGeometry(0.16, 0.16, 2.6, 10).rotateX(Math.PI / 2)), 0x8a5232, 0, MILL.y, -2.8);
+  axle.castShadow = false;
+  const wheel = new THREE.Group();
+  wheel.position.set(0, MILL.y, -1.6);
+  group.add(wheel);
+  const hub = new THREE.Mesh(sharedGeo('brHub', () => new THREE.SphereGeometry(0.42, 16, 12)), toon(COLORS.gold));
+  wheel.add(hub);
+  const boards = [COLORS.candyBlue, COLORS.candyPink, COLORS.candyYellow, 0x8fdc9a].map((color, i) => {
+    const arm = new THREE.Group();
+    arm.rotation.z = (i * Math.PI) / 2;
+    const beam = new THREE.Mesh(sharedGeo('brBeam', () => new THREE.BoxGeometry(0.16, MILL.r, 0.14).translate(0, MILL.r / 2, 0)), toon(0x8a5232));
+    const cloth = new THREE.Mesh(sharedGeo('brCloth', () => new RoundedBoxGeometry(0.95, MILL.r - 1.1, 0.06, 2, 0.03).translate(0.55, MILL.r / 2 + 0.2, -0.06)), toon(color));
+    beam.castShadow = cloth.castShadow = true;
+    arm.add(beam, cloth);
+    for (let n = 0; n < 4; n++) { const bar = new THREE.Mesh(sharedGeo('brLath', () => new THREE.BoxGeometry(1.05, 0.08, 0.1)), toon(0xa8744c)); bar.position.set(0.52, 0.95 + n * 0.78, 0); arm.add(bar); }
+    wheel.add(arm);
+    return { ...k.plat(-MILL.w / 2, MILL.w / 2, MILL.y, color), at: (i * Math.PI) / 2 };
+  });
+  for (const [x, z, s] of [[-8.6, -2.2, 0.95], [-5.6, -2.5, 0.7], [8.4, -2.3, 0.9]]) {
+    const tr = makeTree(rand, s);
+    tr.position.set(x, 1, z);
     group.add(tr);
   }
-  const rock = makeRock(rand, 0.8);
-  rock.position.set(7.5, 1.2, 1.5);
-  const bush = makeBush(rand, 0.8);
-  bush.position.set(-8.4, 1, 1.7);
+  const rock = makeRock(rand, 0.6);
+  rock.position.set(9, 1.1, 1.6);
+  const bush = makeBush(rand, 0.7);
+  bush.position.set(-9, 1, 1.8);
   group.add(rock, bush);
+  for (let i = 0; i < 16; i++) { // flowers along the front edge and by the fence
+    const x = -8 + i * 1.07 + rand() * 0.5, z = i % 3 ? 2.2 : -2.1;
+    k.mesh(sharedGeo('brStalk', () => new THREE.CylinderGeometry(0.03, 0.03, 0.36, 5)), 0x3f9a4f, x, 1.22, z);
+    k.mesh(sharedGeo('brPetals', () => new THREE.SphereGeometry(0.13, 10, 8)), [0xff7eb6, 0xffd23f, 0xffffff, 0xb48cff][i % 4], x, 1.42, z);
+  }
+  for (let i = 0; i < 6; i++) k.mesh(box(0.13, 0.8, 0.13, 0.03), 0xfff3dc, 3.4 + i * 0.85, 1.4, -2.45);
+  for (const y of [1.35, 1.62]) k.mesh(box(4.5, 0.1, 0.07, 0.02), 0xfff3dc, 5.5, y, -2.4);
+  const flock = [sheep(-3.6, -2.1, 1), sheep(4.6, -1.9, -1)];
+  for (const s of flock) group.add(s.g);
   farIsles(group, rand, COLORS.grass, COLORS.dirt);
   clouds(group, rand);
-  return { group, solids, spots: [-6, 6, -2.5, 2.5, -4, 4], sky: ['#7fb8ff', '#ffe0f0'] };
+  let time = 0, at = Math.PI / 4;
+  const turn = (dt) => {
+    wheel.rotation.z = at;
+    for (const b of boards) {
+      const x = -Math.sin(at + b.at) * MILL.r - MILL.w / 2, y = MILL.y + Math.cos(at + b.at) * MILL.r - 0.4;
+      b.solid.dx = dt > 0 ? x - b.solid.x : 0;
+      b.solid.dy = dt > 0 ? y - b.solid.y : 0;
+      b.solid.x = x; b.solid.y = y;
+      b.g.position.set(x + MILL.w / 2, y + 0.4, 0);
+    }
+  };
+  turn(0);
+  return {
+    group, solids, spots: [-6, 6, -2.5, 2.5, -4, 4], sky: ['#63b4ff', '#fff0d8'], sun: [0xfff3da, 2.3],
+    update(dt, scene) {
+      time += dt;
+      at += dt * MILL.turn * (scene.wild > 1 ? 1.9 : 1);
+      turn(dt);
+      for (const s of flock) {
+        s.head.position.y = 0.72 + Math.sin(time * 0.9 + s.t) * 0.22;
+        if (scene.shake > 0.2 && s.y <= 0) s.v = 4.5;
+        s.v -= 16 * dt;
+        s.y = Math.max(0, s.y + s.v * dt);
+        s.g.position.y = 1 + s.y;
+      }
+    },
+  };
 }
 
 /** Two rocks with a hole between them, and a lift that goes up and down in the hole. */
@@ -129,7 +208,7 @@ function rocks() {
   clouds(group, rand, 7);
   let time = 0;
   return {
-    group, solids, spots: [-7, 7, -5, 5, -9, 9], sky: ['#ff9e7d', '#ffe9b8'],
+    group, solids, spots: [-7, 7, -5, 5, -9, 9], sky: ['#ff8f78', '#ffe3a6'], sun: [0xffd9a8, 2.3],
     update(dt) {
       time += dt;
       const y = 3.2 - Math.cos(time * 0.8) * 3.4; // from below the edge to above the platforms
@@ -189,7 +268,7 @@ function ship() {
   let time = 0, wait = 7;
   const balls = [];
   return {
-    group, solids, spots: [-6, 6, -2.5, 2.5, -8, 8], sky: ['#5aa9e6', '#dff3ff'],
+    group, solids, spots: [-6, 6, -2.5, 2.5, -8, 8], sky: ['#5aa9e6', '#dff3ff'], sun: [0xffffff, 2.2],
     balls,
     clear() { for (const b of balls) { b.stripe.removeFromParent(); b.stripe.geometry.dispose(); b.stripe.material.dispose(); b.mesh.removeFromParent(); } balls.length = 0; },
     update(dt, scene, playing) {

@@ -10,6 +10,7 @@ import { moveBody, approach } from '../core/physics2d.js';
 import { esc } from '../core/ui.js';
 import { invulnBlink, shakeScale } from '../core/assist.js';
 import { VotePicker } from '../core/vote.js';
+import { ownHint } from '../core/hints.js';
 import { STAGES, buildStage } from './brawl/stages.js';
 import { BotBrain } from './brawl/bot.js';
 import { Items } from './brawl/items.js';
@@ -99,7 +100,6 @@ export class BrawlScene extends MiniGame {
   }
 
   onStart() {
-    this.game.ui.toast(t('brawl.roll'), 3200);
     if (this.mode === 'team') this.game.ui.banner(this.foeName(), t(`brawl.foeSub.${this.round}`), 1800);
   }
 
@@ -115,6 +115,8 @@ export class BrawlScene extends MiniGame {
     this.stage = buildStage(id);
     this.scene.add(this.stage.group);
     this.scene.background = this.stage.background;
+    this.lights.sun.color.set(this.stage.sun[0]);
+    this.lights.sun.intensity = this.stage.sun[1];
     for (const r of this.respawnClouds) this.scene.remove(r.cloud);
     this.respawnClouds = [];
     this.items.clear();
@@ -183,6 +185,15 @@ export class BrawlScene extends MiniGame {
     });
   }
 
+  /** What somebody new to it needs now: a jump back when they fall, then a punch, a big one, and how to get away. */
+  hintFor(e) {
+    if (this.state !== 'play' || this.over || e.state !== 'play') return null;
+    if (!e.flew && !e.body.grounded && e.body.y < 0.5) return 'brawl.h.back';
+    if (!e.bonks) return 'brawl.h.punch';
+    if (!e.smashed) return e.bonks > 2 ? 'brawl.h.smash' : null;
+    return !e.rolled && e.damage > 30 ? 'brawl.h.roll' : null;
+  }
+
   /** A word that pops up over a fighter. */
   pop(e, text, color = '#ff3b6b') {
     const el = this.game.ui.label('label');
@@ -235,6 +246,7 @@ export class BrawlScene extends MiniGame {
     e.atkT = e.brain ? -(0.22 - 0.16 * e.brain.skill) : 0; // the grumbles draw their fist back first, so you can see it coming
     e.hitSet = new Set();
     if (kind === 'smash') {
+      e.smashed = true;
       const k = Math.min(1, e.charge);
       e.attackPower = { dmg: 10 + 12 * k, base: 7 + 5 * k, scale: 0.12 + 0.03 * k };
     } else {
@@ -383,6 +395,7 @@ export class BrawlScene extends MiniGame {
     if (b.grounded) e.airRoll = true;
     if (playing && inp.cPressed && e.hitstun <= 0 && e.rollCd <= 0 && !e.attack && (b.grounded || e.airRoll)) {
       e.safe = ROLL.time;
+      e.rolled = true;
       e.rollCd = ROLL.cd;
       e.rollDir = Math.abs(inp.x) > 0.3 ? Math.sign(inp.x) : e.facing;
       e.charging = false;
@@ -411,7 +424,7 @@ export class BrawlScene extends MiniGame {
         } else if (e.coyote > 0) {
           b.vy = PHYS.jump; e.coyote = 0; e.ch.squash(1.3); this.game.audio.play('jump');
         } else if (e.airJumps > 0) {
-          e.airJumps--; b.vy = PHYS.jump2; e.ch.squash(1.3); this.game.audio.play('doubleJump');
+          e.airJumps--; e.flew = true; b.vy = PHYS.jump2; e.ch.squash(1.3); this.game.audio.play('doubleJump');
         }
       }
       // Holding jump while falling floats a little: easier recovery.
@@ -499,14 +512,16 @@ export class BrawlScene extends MiniGame {
 
   updateCamera(dt) {
     const pts = this.ents.filter((e) => e.state === 'play' || e.state === 'ghost').map((e) => e.body);
-    let minX = -9, maxX = 9, minY = -1, maxY = 9;
+    // closer when they are near each other (not with Calm screen on: then it always shows all of the stage)
+    const near = shakeScale() > 0 && this.state === 'play' && pts.length;
+    let [minX, maxX, minY, maxY] = near ? [99, -99, 0.4, 5.5] : [-9, 9, -1, 9];
     for (const b of pts) {
-      minX = Math.min(minX, b.x - 2); maxX = Math.max(maxX, b.x + 2);
+      minX = Math.min(minX, b.x - (near ? 3.5 : 2)); maxX = Math.max(maxX, b.x + (near ? 3.5 : 2));
       minY = Math.min(minY, b.y - 1); maxY = Math.max(maxY, b.y + 2.5);
     }
     minX = Math.max(minX, BLAST.left + 2); maxX = Math.min(maxX, BLAST.right - 2);
     minY = Math.max(minY, BLAST.bottom + 2); maxY = Math.min(maxY, BLAST.top - 2);
-    const d = THREE.MathUtils.clamp(this.fitDistance(maxX - minX + 4, maxY - minY + 6), 18, 46);
+    const d = THREE.MathUtils.clamp(this.fitDistance(maxX - minX + 4, maxY - minY + 6), near ? 14 : 18, 46);
     const target = new THREE.Vector3((minX + maxX) / 2, (minY + maxY) / 2 + 0.5, d);
     const k = Math.min(1, dt * 2.5);
     this.camPos.lerp(target, k);
@@ -581,6 +596,7 @@ export class BrawlScene extends MiniGame {
     this.updateCamera(dt);
 
     for (const e of this.ents) {
+      if (e.p) ownHint(this, e, this.hintFor(e), new THREE.Vector3(e.body.x, e.body.y + 3.3, 0));
       const show = (e.state === 'play' || e.state === 'ghost') && this.state !== 'results';
       e.tag.style.display = show ? '' : 'none';
       if (!show) continue;

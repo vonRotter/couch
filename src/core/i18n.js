@@ -59,7 +59,7 @@ const en = {
   'paint.solo': 'What a masterpiece!', 'paint.sub': 'The floor is {n}% painted', 'paint.top': 'Top painter',
 
 
-  'brawl.intro': '[B]: punch (hold to charge) · up+[B]: uppercut · down+[B]: spin · knock friends off the stage!',
+  'brawl.intro': 'Knock the others off! The higher the number, the further they fly.',
   'brawl.bot': 'Bonk Bot', 'brawl.ghostToast': '{name} is a bubble ghost now!',
   'brawl.botWins': 'Bonk Bot wins this time!', 'brawl.sub': 'Last one on the island',
   'brawl.left': '{n} left', 'brawl.ghost': 'Ghost', 'brawl.ghostTag': 'ghost', 'brawl.detail': '{k} bonks · {f} falls',
@@ -179,7 +179,7 @@ const no = {
   'paint.solo': 'For et mesterverk!', 'paint.sub': 'Gulvet er {n} % malt', 'paint.top': 'Beste maler',
 
 
-  'brawl.intro': '[B]: slag (hold for å lade) · opp+[B]: oppstøt · ned+[B]: snurr · dunk vennene av øya!',
+  'brawl.intro': 'Dunk de andre av øya! Jo høyere tall, jo lenger flyr de.',
   'brawl.bot': 'Dunkebot', 'brawl.ghostToast': '{name} er et boblespøkelse nå!',
   'brawl.botWins': 'Dunkebot vant denne gangen!', 'brawl.sub': 'Sist igjen på øya',
   'brawl.left': '{n} igjen', 'brawl.ghost': 'Spøkelse', 'brawl.ghostTag': 'spøkelse', 'brawl.detail': '{k} dunk · {f} fall',

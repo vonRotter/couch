@@ -121,6 +121,34 @@ await test('Twin Rocks: the lift carries a fighter; Cloud Ship: a cannonball is 
   assert(r.hit && r.warned > 1.2, JSON.stringify(r));
 });
 
+await test('Sky Meadow: the sails carry you round on a level board, and they turn faster in the last seconds', async () => {
+  const r = await page.evaluate(() => {
+    const k = window.game.current; k.removeFoes(); k.setStage('meadow'); k.state = 'play'; k.over = true; k.wild = 1;
+    const e = k.ents[0], board = k.solids.filter((s) => s.oneWay).sort((a, b) => a.y - b.y)[0];
+    k.input = () => ({ x: 0, y: 0 });
+    Object.assign(e, { state: 'play', hitstun: 0, attack: null }); Object.assign(e.body, { x: board.x + board.w / 2, y: board.y + board.h, vx: 0, vy: 0 });
+    const from = [e.body.x, e.body.y], step = () => { const x = board.x, y = board.y; k.time += 1 / 60; k.update(1 / 60); return Math.hypot(board.x - x, board.y - y); };
+    let slow = 0; for (let t = 0; t < 240; t++) slow = step();
+    const rode = e.body.ground === board; k.wild = 1.45; const fast = step(); k.wild = 1; delete k.input;
+    return { rode, went: Math.hypot(e.body.x - from[0], e.body.y - from[1]), faster: fast / slow };
+  });
+  assert(r.rode && r.went > 3 && r.faster > 1.5, JSON.stringify(r));
+});
+
+await test('hints over your own head: a punch first, a big one after three hits, a roll when you are hurt, and how to get back when you fall', async () => {
+  const r = await page.evaluate(() => {
+    const k = window.game.current, e = k.ents[0]; k.over = false; k.state = 'play';
+    Object.assign(e, { state: 'play', bonks: 0, smashed: false, rolled: false, flew: false, damage: 0 }); Object.assign(e.body, { y: 1, grounded: true });
+    const out = [k.hintFor(e)];
+    e.bonks = 3; out.push(k.hintFor(e));
+    e.smashed = true; e.damage = 40; out.push(k.hintFor(e));
+    Object.assign(e.body, { y: -1, grounded: false }); out.push(k.hintFor(e));
+    e.flew = e.rolled = true; out.push(k.hintFor(e));
+    return out.join();
+  });
+  assert(r === 'brawl.h.punch,brawl.h.smash,brawl.h.roll,brawl.h.back,', r);
+});
+
 await test('two players: vote for a way to fight and a stage; everyone for themselves ends with one left', async () => {
   await hub(page, 2);
   await start({});
