@@ -38,11 +38,6 @@ addStrings({
 
 const AIM = { '>': [1, 0], '<': [-1, 0], '^': [0, -1], v: [0, 1], '}': [1, 0], '{': [-1, 0], i: [0, -1], '!': [0, 1] };
 const HOT = '}{i!';
-export const LOOK = [
-  { sky: ['#b9a7ff', '#ffe6f4'], sea: 0xd8ccff, floor: [0xf3ecff, 0xe6dcff], wall: 0x8a7bc4 },
-  { sky: ['#7fd8e6', '#f2fbe4'], sea: 0xbfeae6, floor: [0xf2fbfa, 0xd9f0ee], wall: 0x4f8f9c },
-  { sky: ['#2b2a55', '#a0688f'], sea: 0x4a3f74, floor: [0xcbbfd6, 0xb9abc8], wall: 0x5a4a6e },
-];
 /** A door, its button, and its lamp share a color. */
 export const LETTER = { A: 0xff5d73, B: 0x3a86ff, C: 0x9b5de5, D: 0xff8c42 };
 const M = (geo, color, x, y, z, o) => { const m = new THREE.Mesh(geo, toon(color, o)); m.position.set(x, y, z); return m; };

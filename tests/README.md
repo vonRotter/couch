@@ -21,7 +21,7 @@ Playwright comes from `require('playwright')` (a global install), else the repo'
 - `links`: the addresses that lead into Couch and out of it, gifts for playing together, and the page for Tenning.
 - `menus`, `gamepad`: the couch's menu, simple graphics, and that a gamepad's B never picks anything.
 - `night`: sitting down, the shelf, and a whole game night; every big game starts without a vote. `story`: the campaign and its bosses.
-- `coop1` to `coop4`, `learning`: every game from the couch with one and two players, 20 s of random-ish keys, and
+- `coop1` to `coop5`, `learning`: every game from the couch with one and two players, 20 s of random-ish keys, and
   its pause menu.
 - The rest are one game each. `keepbot`, `cookbot`, and `portal-solver` are players and solvers they use.
 

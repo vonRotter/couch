@@ -51,7 +51,7 @@ already), **mixed** (a good start, then too much at once), **all at once** (ever
 | Ice Hockey | co-op | good | one thing at a time over your own head: get the puck, shoot (hold), pass, steal |
 | Moving Day | co-op | good | one thing at a time over your own head (lift, where to, put it down) until something is home; then throwing and shoving, when there is use for them |
 | Snow Slalom | co-op | mixed | steering is enough at first; tuck, brake, jump and push-off are all on the card |
-| Portal Pals | co-op | mixed | room 1 needs two portals right away; one portal colour first would help |
+| Portal Pals | co-op | mixed | room 1 needs two portals right away; beside each player it says which button comes next, until they have walked through one |
 | Space Race | co-op | good | steer and boost; the slide is optional |
 | Rooftop Rush | co-op | good | signs teach slide, wall jump, hook and dash one at a time |
 | Cook-Off | co-op | good | starts with the easiest dish; the others unlock during the match |
@@ -85,8 +85,8 @@ already), **mixed** (a good start, then too much at once), **all at once** (ever
   shot) first, then the header, the sprint, the pass, and the steal, each when there is use for it.
 - **Snow Slalom.** Steering through gates is enough at first; tuck, brake, jump and push-off are on the card.
   *Suggestion:* name steering only; the ramp's orange bars could carry the "[A] jump" prompt.
-- **Portal Pals.** Room 1 already needs both portals. *Suggestion:* a room before it where one portal colour
-  (and a fixed exit portal) is enough.
+- **Portal Pals.** Room 1 already needs both portals. Beside each player it says one thing at a time: the one button, the other
+  button, and to walk through.
 - **Space Race.** Steer and boost; the slide is optional. Good.
 - **Rooftop Rush.** Good: signs name slide, wall jump, hook and dash the first time each is needed, in that
   order.

@@ -94,6 +94,16 @@ await test('the story rooms: the first two, no vote', async () => {
 });
 
 await sim(page, 0.3);
+await test('each wing is a place of its own, and somebody new is told the one button, the other button, and to walk through', async () => {
+  const r = await page.evaluate(() => {
+    const k = window.game.current, grounds = [0, 4, 8].map((i) => { k.loadRoom(i); return k.around.group.children[1].material.color.getHexString(); });
+    k.loadRoom(0); k.state = 'play'; const e = k.ents[0]; e.through = false;
+    const out = [k.hintFor(e)]; e.slots[0] = {}; out.push(k.hintFor(e)); e.slots[1] = {}; out.push(k.hintFor(e)); e.through = true; out.push(k.hintFor(e)); e.slots = [null, null];
+    return { places: new Set(grounds).size, hints: out.join() };
+  });
+  assert(r.places === 3 && r.hints === 'portal.h.0,portal.h.1,portal.h.go,', JSON.stringify(r));
+});
+
 await test('no console errors', async () => { assert(!page.errors.length, page.errors.slice(0, 5).join('\n')); });
 await close(page);
 done();
