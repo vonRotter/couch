@@ -26,19 +26,27 @@ function lighthouse() {
   return { g: grp(b.mesh(), lamp, turn), live(dt, k) { turn.rotation.y += dt * (0.6 + k); beam.material.opacity = 0.3 * k; lamp.material.emissiveIntensity = 0.5 + 2.4 * k; } };
 }
 
-/** The pirate ship beside it: Pudding Island. */
+/** The Sea Post's boat beside it, which used to be a bath, with the first parcel on board: Pudding Island. */
 function ship() {
-  const b = new Build(), wood = 0xa8683a, dark = 0x7a4826;
-  b.box(1.0, 0.1, 0.34, dark, 0, 0, 0).box(0.1, 0.16, 0.4, dark, -0.3, 0, 0).box(0.1, 0.16, 0.4, dark, 0.3, 0, 0);
-  b.sph(0.5, wood, 0, 0.44, 0, { s: [1.5, 0.62, 0.56] }).box(1.3, 0.06, 0.46, 0xd19a62, 0, 0.53, 0).box(1.44, 0.07, 0.54, dark, 0, 0.46, 0, { round: 0.03 });
-  b.box(0.36, 0.22, 0.46, wood, -0.5, 0.56, 0).box(0.4, 0.05, 0.5, dark, -0.5, 0.78, 0);
-  b.cyl(0.035, 0.04, 1.15, dark, 0.08, 0.55, 0).cyl(0.02, 0.025, 0.5, dark, 0.86, 0.5, 0, { r: [0, 0, -1.05] });
-  b.box(0.05, 0.05, 0.86, dark, 0.08, 1.5, 0).box(0.05, 0.05, 0.98, dark, 0.08, 0.82, 0);
-  b.box(0.18, 0.12, 0.04, 0x2b2340, 0.2, 1.62, 0, { round: 0.01 }).sph(0.028, 0xffffff, 0.19, 1.69, 0.02);
-  for (const x of [-0.3, 0.02, 0.34]) b.cyl(0.045, 0.045, 0.05, 0x3a3450, x, 0.36, 0.26, { r: [Math.PI / 2, 0, 0] });
-  const sail = new Build().add(new THREE.SphereGeometry(0.62, 16, 10, 0, Math.PI, 0.9, 1.35), 0xfff3d8, 0, 0, 0, { r: [0, Math.PI / 2, 0], s: [0.45, 0.62, 0.72] }).mesh();
-  const boat = grp(b.mesh(), at(sail, 0.05, 1.13, 0));
-  return { g: grp(boat), live(dt, k, t) { boat.rotation.z = Math.sin(t * 1.6) * 0.09 * k; boat.position.y = Math.abs(Math.sin(t * 0.8)) * 0.1 * k; sail.scale.x = 1 + Math.sin(t * 2.3) * 0.08 * k; } };
+  const b = new Build(), tub = 0xf4f1ea, dark = 0x7a4826, brass = 0xd9a441;
+  b.box(1.0, 0.1, 0.34, dark, 0, 0, 0).box(0.1, 0.17, 0.44, dark, -0.34, 0, 0).box(0.1, 0.17, 0.44, dark, 0.34, 0, 0); // the stand
+  const side = [[0.3, 0], [0.42, 0.05], [0.5, 0.17], [0.55, 0.36], [0.6, 0.4], [0.585, 0.43], [0.52, 0.4], [0.47, 0.2], [0.001, 0.12]]; // (a bath, long and narrow)
+  b.turn(side, tub, 0, 0.14, 0, { s: [1.35, 1, 0.66] });
+  b.turn([[0.512, 0.2], [0.53, 0.2], [0.555, 0.3], [0.53, 0.3]], 0xd86a5c, 0, 0.14, 0, { s: [1.35, 1, 0.66] }); // a red stripe
+  b.cyl(0.03, 0.03, 0.16, brass, -0.68, 0.54, 0).cyl(0.022, 0.022, 0.14, brass, -0.62, 0.69, 0, { r: [0, 0, Math.PI / 2] }).sph(0.045, brass, -0.68, 0.7, 0.07).sph(0.045, brass, -0.68, 0.7, -0.07); // the taps
+  b.cyl(0.028, 0.034, 1.2, dark, 0.1, 0.28, 0).box(0.045, 0.045, 0.8, dark, 0.1, 1.38, 0).sph(0.045, brass, 0.1, 1.5, 0); // the mast
+  b.box(0.3, 0.24, 0.26, 0xc98f55, -0.26, 0.42, 0.02, { r: [0, 0.3, 0], round: 0.015 }).box(0.31, 0.25, 0.05, 0xd8433b, -0.26, 0.415, 0.02, { r: [0, 0.3, 0], round: 0.005 }).box(0.05, 0.25, 0.27, 0xd8433b, -0.26, 0.415, 0.02, { r: [0, 0.3, 0], round: 0.005 }).sph(0.045, 0xd8433b, -0.3, 0.69, 0.03, { s: [1.3, 0.6, 0.8] }).sph(0.045, 0xd8433b, -0.21, 0.69, 0.0, { s: [1.3, 0.6, 0.8] }); // the parcel
+  const sheet = picture(0.74, 0.82, (x, w, h) => { // the sail: a sheet with an envelope on it
+    x.fillStyle = '#fff6e0'; x.fillRect(0, 0, w, h); x.fillStyle = '#5f8fc4'; x.fillRect(0, h * 0.86, w, h * 0.07); x.fillRect(0, h * 0.07, w, h * 0.07);
+    const a = w * 0.22, c = h * 0.34, W = w * 0.56, H = h * 0.32;
+    x.fillStyle = '#e9b44c'; x.fillRect(a, c, W, H); x.strokeStyle = '#7a4826'; x.lineWidth = w * 0.025; x.lineJoin = 'round'; x.strokeRect(a, c, W, H); x.beginPath(); x.moveTo(a, c); x.lineTo(a + W / 2, c + H * 0.58); x.lineTo(a + W, c); x.stroke();
+  });
+  sheet.material.side = THREE.DoubleSide;
+  const sail = new THREE.PlaneGeometry(0.74, 0.82, 10, 6), P = sail.attributes.position;
+  for (let i = 0; i < P.count; i++) P.setZ(i, 0.14 * Math.cos(P.getX(i) * 3.6) * Math.cos(P.getY(i) * 2.9));
+  sail.computeVertexNormals(); sheet.geometry = sail; sheet.castShadow = true; sheet.rotation.y = 0.5;
+  const boat = grp(b.mesh(), at(sheet, 0.12, 0.96, 0.03));
+  return { g: grp(boat), live(dt, k, t) { boat.rotation.z = Math.sin(t * 1.6) * 0.09 * k; boat.position.y = Math.abs(Math.sin(t * 0.8)) * 0.1 * k; sheet.scale.z = 1 + Math.sin(t * 2.3) * 0.3 * k; } };
 }
 
 /** A snow globe with a dark spire in it: Soulspire. */

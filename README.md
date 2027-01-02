@@ -19,7 +19,7 @@ English and Norwegian (bokmål), with optional read-aloud. Built with three.js.
 | --- | --- |
 | Pillow fort | [Pillow Keep](https://vonrotter.github.io/pillowkeep/) |
 | Lighthouse | [Lighthouse Caves](https://vonrotter.github.io/lighthousecaves/) |
-| Pirate ship | [Pudding Island](https://vonrotter.github.io/puddingisland/) |
+| Mail boat (it used to be a bath) | [Pudding Island](https://vonrotter.github.io/puddingisland/) |
 | Snow globe | [Soulspire](https://vonrotter.github.io/soulspire/) |
 | Globe | [Beanopocene](https://vonrotter.github.io/beanopocene/) |
 | Box of crystals | [Crystal Caves](https://vonrotter.github.io/crystalcaves/) |
