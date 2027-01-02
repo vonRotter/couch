@@ -123,7 +123,7 @@ await test('Twin Rocks: the lift carries a fighter; Cloud Ship: a cannonball is 
 
 await test('Sky Meadow: the sails carry you round on a level board, and they turn faster in the last seconds', async () => {
   const r = await page.evaluate(() => {
-    const k = window.game.current; k.removeFoes(); k.setStage('meadow'); k.state = 'play'; k.over = true; k.wild = 1;
+    const k = window.game.current; k.removeFoes(); k.setStage('meadow'); k.state = 'play'; k.over = true; k.wild = 1; k.fightT = 0;
     const e = k.ents[0], board = k.solids.filter((s) => s.oneWay).sort((a, b) => a.y - b.y)[0];
     k.input = () => ({ x: 0, y: 0 });
     Object.assign(e, { state: 'play', hitstun: 0, attack: null }); Object.assign(e.body, { x: board.x + board.w / 2, y: board.y + board.h, vx: 0, vy: 0 });

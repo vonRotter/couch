@@ -38,6 +38,16 @@ await test('free play is the tower: eight floors, hearts, and every room has a w
   assert(r.tower && r.hearts === 6 && !r.bad.length, JSON.stringify(r));
 });
 
+await test('hints over your own head: blow a bubble, jump into the one with a grumble in it, and wriggle out of your own', async () => {
+  const r = await page.evaluate(() => {
+    const k = window.game.current, e = k.ents[0], was = [k.state, k.bubbles]; k.state = 'play'; k.bubbles = [];
+    const out = [k.hintFor(e)]; e.blown = true; out.push(k.hintFor(e)); k.bubbles = [{ trapped: {} }]; out.push(k.hintFor(e)); e.popped = true; out.push(k.hintFor(e));
+    e.state = 'bubbled'; out.push(k.hintFor(e)); e.state = 'play'; [k.state, k.bubbles] = was;
+    return out.join();
+  });
+  assert(r === 'bub.h.blow,,bub.h.pop,,bub.h.out', r);
+});
+
 await test('hoppers crouch, then leap at you; flyers go through the platforms and stay inside', async () => {
   const r = await page.evaluate(() => {
     const k = window.game.current; window.floor(2, 0); k.ents[0].body.x = 9; k.ents[0].body.y = 0; k.ents[0].invuln = 99;

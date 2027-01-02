@@ -6,6 +6,7 @@ import { makeGrumble } from '../../core/critters.js';
 import { makeStar, makeCloud, skyTexture, seeded } from '../../core/world.js';
 import { markA11y } from '../../core/outline.js';
 import { VotePicker } from '../../core/vote.js';
+import { Build, toonMesh } from '../room/build.js';
 import { timingScale, blinkOn, shakeScale, struggle, overcame } from '../../core/assist.js';
 import { moveBody, approach } from '../../core/physics2d.js';
 
@@ -17,7 +18,8 @@ import { moveBody, approach } from '../../core/physics2d.js';
 
 addStrings({
   en: {
-    'bub.intro': 'Climb the Bubble Tower! [B]: blow bubbles · pop trapped grumbles · pop several at once for treats',
+    'bub.intro': 'Climb the Bubble Tower! Pop several grumbles at once for treats.',
+    'bub.h.blow': '[B]: blow a bubble', 'bub.h.pop': 'Jump into the bubble!', 'bub.h.out': '[A]: wriggle out',
     'bub.start': 'Where do you start?', 'bub.bottom': 'From the bottom', 'bub.from': 'Floor {n}',
     'bub.floor': 'Floor {n}', 'bub.hud': 'Floor {n}/{m}',
     'bub.room.0': 'The Candy Kitchen', 'bub.room.1': 'The Treehouse', 'bub.room.2': 'The Ice Cellar', 'bub.room.3': 'The Starry Roof',
@@ -31,7 +33,8 @@ addStrings({
     'bub.win': 'You popped the Grumble King!', 'bub.lose': 'You reached floor {n} of {m}', 'bub.again': 'Next time you can start from floor {n}',
   },
   no: {
-    'bub.intro': 'Klatre opp Bobletårnet! [B]: blås bobler · sprekk fangede grumlinger · sprekk flere på én gang for godbiter',
+    'bub.intro': 'Klatre opp Bobletårnet! Sprekk flere grumlinger på én gang for godbiter.',
+    'bub.h.blow': '[B]: blås en boble', 'bub.h.pop': 'Hopp inn i boblen!', 'bub.h.out': '[A]: vri deg løs',
     'bub.start': 'Hvor begynner dere?', 'bub.bottom': 'Helt nederst', 'bub.from': 'Etasje {n}',
     'bub.floor': 'Etasje {n}', 'bub.hud': 'Etasje {n}/{m}',
     'bub.room.0': 'Godterikjøkkenet', 'bub.room.1': 'Trehytta', 'bub.room.2': 'Iskjelleren', 'bub.room.3': 'Stjernetaket',
@@ -84,6 +87,46 @@ const mesh = (geo, color, x, y, z, o) => { const m = new THREE.Mesh(geo, toon(co
 const TREATS = { far: 0x4cc9f0, quick: 0xff5d73, shoes: 0x3ddc97 };
 const MAGIC = { bolt: 0xffe14d, flood: 0x4cc9f0, burst: 0xff8ae2 };
 
+/** The Candy Kitchen's back wall, in pale colours so that everybody in front of it stands out: tiles, a big oven, a window, jars in cupboards, and things on hooks. */
+function kitchen() {
+  const b = new Build(), W = 0xffe9f2, D = 0xf6cfe0, rim = 0xf2b8cf, z = -1.36;
+  const disc = (r, color, x, y, dz = 0.02) => b.add(new THREE.CircleGeometry(r, 32), color, x, y, z + dz);
+  for (let x = -12.5; x < 13; x += 1) for (let y = 0.5; y < 3; y += 1) if ((Math.round(x - 0.5) + Math.round(y - 0.5)) % 2 === 0) b.box(0.94, 0.94, 0.03, 0xffdfeb, x, y - 0.47, z, { round: 0 });
+  b.box(26, 0.22, 0.1, rim, 0, 3.02, z, { round: 0.03 });
+  // the oven, with a cake rising in it
+  b.box(6.4, 5.6, 0.16, 0xd9e6f7, -8.2, 0, z, { round: 0.08 }); b.box(6.4, 0.9, 0.2, 0xc3d6ee, -8.2, 4.7, z, { round: 0.08 });
+  b.box(4.9, 2.9, 0.2, 0xb9cbe6, -8.2, 0.9, z, { round: 0.08 }); b.box(4.3, 2.3, 0.22, 0xffdf9e, -8.2, 1.2, z, { round: 0.06 });
+  b.box(2.6, 0.9, 0.24, 0xe9a86d, -8.2, 1.35, z, { round: 0.1 }); b.add(new THREE.CircleGeometry(1.35, 32, 0, Math.PI), 0xf6c08a, -8.2, 2.2, z + 0.13, { s: [1, 0.62, 1] });
+  b.box(4.4, 0.2, 0.34, 0x93a9cc, -8.2, 4.05, z, { round: 0.06 });
+  for (let k = 0; k < 4; k++) disc(0.27, [0xff9fb8, 0xffd98a, 0xa9e3c4, 0xb9cff6][k], -10.2 + k * 1.33, 5.15, 0.24);
+  // the window: hills of ice cream and a round sun, with curtains
+  b.box(6.6, 5.2, 0.1, 0xffffff, 0, 8.1, z, { round: 0.05 }); b.box(6, 4.6, 0.12, 0xc9ecff, 0, 8.4, z, { round: 0.02 });
+  disc(0.75, 0xffe7a0, 1.7, 11.8, 0.13);
+  for (const [x, r, c] of [[-1.7, 1.5, 0xffd1e2], [0.9, 1.9, 0xfff4cf], [2.3, 0.7, 0xd4f5df]]) b.add(new THREE.CircleGeometry(r, 32, 0, Math.PI), c, x, 8.42, z + 0.14);
+  b.box(0.18, 4.6, 0.2, 0xffffff, 0, 8.4, z, { round: 0.02 }); b.box(6, 0.18, 0.2, 0xffffff, 0, 10.6, z, { round: 0.02 });
+  for (const s of [-1, 1]) for (let k = 0; k < 3; k++) b.add(new THREE.CapsuleGeometry(0.34, 4.1, 4, 10), k % 2 ? 0xffb9cf : 0xffcbdc, s * (3.35 - k * 0.42), 10.7, z + 0.12, { s: [1, 1, 0.4], r: [0, 0, s * k * 0.05] });
+  // cupboards with jars of sweets
+  for (const [x, y, n] of [[8.6, 6.3, 4], [8.6, 3.7, 4], [-8.6, 8.6, 4], [8.6, 10.9, 4]]) {
+    b.box(6.5, 2.15, 0.05, rim, x, y - 0.1, z, { round: 0.02 }); b.box(6.1, 1.8, 0.07, 0xffdfeb, x, y + 0.08, z, { round: 0.02 }); b.box(0.16, 1.8, 0.2, rim, x, y + 0.08, z, { round: 0.02 }); // (a hung cupboard: an open shelf looked like something to stand on)
+    for (let k = 0; k < n; k++) {
+      const jx = x - 2.2 + k * (4.4 / (n - 1)), h = 1 + ((k * 7 + y * 3) % 3) * 0.22, c = [0xff9fb8, 0xffe08a, 0xa9e3c4, 0xb9cff6, 0xd9bdf5][(k + Math.round(y)) % 5];
+      b.box(0.94, h, 0.14, 0xf3fbff, jx, y + 0.2, z, { round: 0.06 }); b.box(0.74, h * 0.62, 0.17, c, jx, y + 0.26, z, { round: 0.06 }); b.box(0.72, 0.2, 0.18, 0xe3a07c, jx, y + 0.2 + h, z, { round: 0.05 });
+    }
+  }
+  // a rail with a whisk, a ladle, and a rolling pin
+  b.box(5, 0.12, 0.2, 0xd8a47c, -8.4, 13.4, z, { round: 0.03 });
+  b.box(0.16, 1.3, 0.14, 0xe7bd94, -10.2, 12, z); b.add(new THREE.TorusGeometry(0.34, 0.05, 6, 20), 0xc3d6ee, -10.2, 11.6, z + 0.06, { s: [1, 1.5, 1] }); b.add(new THREE.TorusGeometry(0.16, 0.05, 6, 20), 0xc3d6ee, -10.2, 11.6, z + 0.06, { s: [1, 3, 1] });
+  b.box(0.14, 1.6, 0.14, 0xc3d6ee, -8.5, 11.7, z); disc(0.42, 0xb0c6e4, -8.5, 11.5, 0.1);
+  b.box(0.62, 1.7, 0.2, 0xeec49b, -6.7, 11.2, z, { round: 0.1 }); b.box(0.2, 0.5, 0.16, 0xd8a47c, -6.7, 12.85, z); b.box(0.2, 0.4, 0.16, 0xd8a47c, -6.7, 10.85, z);
+  // a tall cake on its stand, under the window
+  b.box(0.5, 1.1, 0.1, W, 0, 0, z); b.box(4.2, 0.24, 0.16, rim, 0, 1.05, z, { round: 0.05 });
+  for (const [w, y, c] of [[3.4, 1.3, 0xffe9bd], [2.6, 2.5, 0xffc9da], [1.7, 3.7, 0xd5f2e1]]) { b.box(w, 1.2, 0.16, c, 0, y, z, { round: 0.06 }); for (let k = 0; k < w * 2; k++) disc(0.2, 0xffffff, -w / 2 + 0.25 + k * 0.5, y + 1.12, 0.17); }
+  disc(0.32, 0xff8fa8, 0, 5.25, 0.17); b.box(0.06, 0.5, 0.1, D, 0.1, 5.45, z);
+  const m = toonMesh(b);
+  m.castShadow = m.receiveShadow = false;
+  return m;
+}
+
 export const Tower = {
   // ---------- rooms ----------
 
@@ -118,7 +161,7 @@ export const Tower = {
     for (const [x0, x1, top, c] of R.plats) add(x0, top - 0.5, x1 - x0, 0.5, c, true);
     g.add(mesh(new THREE.PlaneGeometry(31, 18), R.wall, 0, 7, -1.4));
     const rand = seeded(17 + i);
-    for (let k = 0; k < 26; k++) {
+    for (let k = 0; k < (i ? 26 : 0); k++) {
       const d = mesh(sharedGeo('dot', () => new THREE.CircleGeometry(1, 24)), R.dots[k % R.dots.length], -14 + rand() * 28, rand() * 15, -1.38 + k * 0.001);
       d.scale.setScalar(0.4 + rand() * 1.2);
       g.add(d);
@@ -133,10 +176,11 @@ export const Tower = {
     return { g, solids, sky: skyTexture(...R.sky) };
   },
 
-  /** What hangs on the back wall: trunks and leaves, crystals, or the moon and the stars. */
+  /** What hangs on the back wall: a kitchen, trunks and leaves, crystals, or the moon and the stars. */
   decorate(g, i, rand) {
     const Z = -1.32, flat = (w, h) => new THREE.PlaneGeometry(w, h), disc = sharedGeo('dot', () => new THREE.CircleGeometry(1, 24));
-    if (i === 1) {
+    if (i === 0) g.add(kitchen());
+    else if (i === 1) {
       for (const [x, w] of [[-10.5, 1.5], [0, 2.4], [10.5, 1.5]]) {
         g.add(mesh(flat(w, 16), 0xb58a63, x, 7, Z), mesh(flat(w * 0.25, 16), 0xa57a55, x - w * 0.2, 7, Z + 0.005));
         for (let k = 0; k < 9; k++) {

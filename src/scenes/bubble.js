@@ -8,6 +8,7 @@ import { addLights, skyTexture, makeCloud, seeded } from '../core/world.js';
 import { makeGrumble } from '../core/critters.js';
 import { moveBody, platformerControl, solidAt, boxesTouch, approach } from '../core/physics2d.js';
 import { blinkOn, invulnBlink } from '../core/assist.js';
+import { ownHint } from '../core/hints.js';
 import { Tower, ROOMS } from './bubble/tower.js';
 
 // Arena: x in [-13, 13], y in [0, 15]. A gap in the floor wraps you to the top.
@@ -111,7 +112,7 @@ export class BubbleScene extends MiniGame {
       bubble.visible = false;
       this.scene.add(bubble);
       return {
-        p, ch, bubble,
+        p, ch, bubble, css: p.css,
         body: { x, y: 0, w: 0.7, h: 1.1, vx: 0, vy: 0, grounded: true },
         facing: x < 0 ? 1 : -1,
         state: 'play', bubbledT: 0, invuln: 0, shootCd: 0,
@@ -267,7 +268,7 @@ export class BubbleScene extends MiniGame {
       this.scene.remove(e.mesh);
       this.confetti.burst(pos, 0, { count: 18, speed: 6, colors: [0xff5d73, 0xffc93c, 0x3ddc97, 0x4cc9f0] });
       this.spawnFruit(bub.x, bub.y);
-      if (popper) this.addScore(popper, 50 + chain * 50);
+      if (popper) { popper.popped = true; this.addScore(popper, 50 + chain * 50); }
       // Chain reaction: nearby trapped bubbles pop too.
       if (chain === 0) this.chainN = 0;
       this.chainN++;
@@ -331,8 +332,18 @@ export class BubbleScene extends MiniGame {
     body.x = THREE.MathUtils.clamp(body.x, LEFT + body.w / 2, RIGHT - body.w / 2);
   }
 
+  /** What somebody new to it needs now: a bubble, into the one with a grumble in it, or out of their own. */
+  hintFor(ent) {
+    if (this.state !== 'play') return null;
+    if (ent.state === 'bubbled') return ent.wriggled ? null : 'bub.h.out';
+    if (ent.state !== 'play') return null;
+    if (!ent.blown) return 'bub.h.blow';
+    return !ent.popped && this.bubbles.some((b) => b.trapped && !b.dead) ? 'bub.h.pop' : null;
+  }
+
   updatePlayers(dt) {
     for (const ent of this.ents) {
+      ownHint(this, ent, this.hintFor(ent), new THREE.Vector3(ent.body.x, ent.body.y + 2.1, 0));
       const inp = this.input(ent.p) || { x: 0, y: 0, a: false, aPressed: false, bPressed: false };
       const b = ent.body;
       ent.invuln = Math.max(0, ent.invuln - dt);
@@ -342,7 +353,7 @@ export class BubbleScene extends MiniGame {
         ent.bubble.position.set(b.x, b.y + 0.55, 0);
       } else if (ent.state === 'bubbled') {
         ent.bubbledT -= dt;
-        if (inp.aPressed || inp.bPressed) ent.bubbledT -= 0.3;
+        if (inp.aPressed || inp.bPressed) { ent.bubbledT -= 0.3; ent.wriggled = true; }
         b.vx = approach(b.vx, inp.x * 2.5, 10 * dt);
         b.vy = approach(b.vy, 1.2, 5 * dt);
         b.x += b.vx * dt;
@@ -357,7 +368,7 @@ export class BubbleScene extends MiniGame {
         if (this.state === 'play') {
           const j = platformerControl(b, inp, dt, ent.shoes ? { ...this.phys, speed: PHYS.speed * 1.3 } : this.phys);
           if (j) { ent.ch.squash(1.3); this.game.audio.play(j === 2 ? 'doubleJump' : 'jump'); }
-          if (inp.bPressed && ent.shootCd <= 0) { this.shoot(ent); ent.shootCd = ent.quick ? 0.18 : 0.32; ent.ch.squash(0.8); }
+          if (inp.bPressed && ent.shootCd <= 0) { this.shoot(ent); ent.blown = true; ent.shootCd = ent.quick ? 0.18 : 0.32; ent.ch.squash(0.8); }
         } else {
           platformerControl(b, { x: 0, y: 0, a: false, aPressed: false }, dt, PHYS);
         }
