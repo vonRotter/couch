@@ -9,6 +9,7 @@ import { PLAYER_COLORS } from './core/palette.js';
 import { Roster } from './core/roster.js';
 import { AudioEngine } from './core/audio.js';
 import { UI } from './core/ui.js';
+import { portrait } from './core/portrait.js';
 import { t, tFor, setLang, getLang, setButtonSource, stringKeys } from './core/i18n.js';
 import { esc } from './core/ui.js';
 import { NightScene } from './scenes/night/night.js';
@@ -117,6 +118,7 @@ class Game {
     this.audio = new AudioEngine();
     setVoiceAudio(this.audio); // babble plays on the game's sound bus
     this.ui = new UI(document.getElementById('ui'));
+    this.ui.faceOf = (css) => portrait(this.renderer, this.roster.players.find((p) => p.css === css), css); // (the faces on the results cards)
     this.lastActivity = performance.now();
     this.input.onActivity = () => { this.audio.ensure(); this.lastActivity = performance.now(); };
     // play time per profile per day (core/passport.js, the parent page): written now and then and when leaving

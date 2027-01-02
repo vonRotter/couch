@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { aimLevel, struggle, overcame, blinkOn, invulnBlink, shakeScale } from '../core/assist.js';
+import { aimLevel, struggle, overcame, blinkOn, invulnBlink } from '../core/assist.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { MiniGame } from '../core/minigame.js';
 import { tipsOn } from '../core/tutorial.js';
@@ -8,10 +8,12 @@ import { makeGrumble } from '../core/critters.js';
 import { COLORS, toon, basic, sharedGeo, symbolOf } from '../core/palette.js';
 import { addLights, skyTexture, makeCloud, seeded } from '../core/world.js';
 import { t, tFor } from '../core/i18n.js';
+import { closeUp } from '../core/closeup.js';
+import { ownHint } from '../core/hints.js';
 import { TeamPicker, TEAM_COLORS, TEAM_CSS, helpersNeeded, TEAM_SYMBOLS } from '../core/teams.js';
 import { VotePicker, voteLength } from '../core/vote.js';
 import './snowball/strings.js';
-import { HX, HZ, STEP, MAPS, MAP_KEYS, Terrain, COVER_HP, COVER_REGROW } from './snowball/maps.js';
+import { HX, HZ, STEP, MAPS, MAP_KEYS, MOODS, Terrain, COVER_HP, COVER_REGROW } from './snowball/maps.js';
 import { BALL_R, ballGeo, roundedRect, makePine, makeFort, makePile, makeTarget, makeCtfFlag, powerIcon } from './snowball/props.js';
 import { botBrain } from './snowball/bots.js';
 import { Siege } from './snowball/siege.js';
@@ -127,6 +129,7 @@ export class SnowballScene extends MiniGame {
 
     this.ents = this.players.map((p, i) => this.makeEnt(p, i % 2));
     this.frame();
+    this.mood('meadow');
     game.audio.playMusic('party');
     this.state = 'teams';
 
@@ -176,9 +179,10 @@ export class SnowballScene extends MiniGame {
     this.picker?.render();
   }
 
-  /** Helper bots even out the teams, then the intro card. */
+  /** Helper bots even out the teams, two in each at least, then the intro card. */
   startMatch() {
-    if (this.mode !== 'siege') helpersNeeded(this.ents).forEach((need, team) => {
+    const few = (team) => (this.coop ? 0 : 2 - this.ents.filter((e) => e.team === team).length);
+    if (this.mode !== 'siege') helpersNeeded(this.ents).map((need, team) => Math.max(need, few(team))).forEach((need, team) => {
       for (let i = 0; i < need; i++) this.ents.push(this.makeEnt(null, team, i));
     });
     // Capture the Flag roles: the first bot of a team attacks, the second defends.
@@ -222,6 +226,7 @@ export class SnowballScene extends MiniGame {
       ch.group.add(critter);
       ch.critter = critter;
     }
+    ch.group.scale.setScalar(1.2);
     this.scene.add(ch.group);
 
     // The snowball in hand, shown while you carry snow.
@@ -307,7 +312,7 @@ export class SnowballScene extends MiniGame {
   // ---------- arena ----------
 
   frame() {
-    const tilt = THREE.MathUtils.degToRad(56);
+    const tilt = THREE.MathUtils.degToRad(49);
     const d = this.fitDistance(HX * 2 + 3, HZ * 2 * Math.sin(tilt) + 7);
     this.camBase = new THREE.Vector3(0, Math.sin(tilt) * d, Math.cos(tilt) * d + 1);
     this.camera.position.copy(this.camBase);
@@ -320,18 +325,35 @@ export class SnowballScene extends MiniGame {
     this.frame();
   }
 
-  snowTexture(mode) {
+  /** The light and colours of a map (maps.js). Hold the Fort has an evening of its own (siege.js). */
+  mood(id) {
+    const M = MOODS[id], { sun, hemi } = this.lights;
+    this.scene.background?.dispose?.();
+    this.scene.background = skyTexture(...M.sky);
+    sun.color.set(M.sun[0]); sun.intensity = M.sun[1];
+    hemi.color.set(M.hemi[0]); hemi.groundColor.set(M.hemi[1]); hemi.intensity = M.hemi[2];
+    this.bank.material = toon(M.bank);
+    this.ground.material = toon(M.far);
+    this.stars.visible = id === 'peaks';
+    this.clouds.forEach((c) => { c.visible = id !== 'peaks'; });
+    this.field.material.map?.dispose();
+    this.field.material.map = this.snowTexture(this.mode, M);
+    this.field.material.needsUpdate = true;
+  }
+
+  snowTexture(mode, { snow, teams }) {
     const c = document.createElement('canvas');
     c.width = 1024; c.height = 592;
     const g = c.getContext('2d');
-    g.fillStyle = '#f7fbff';
+    g.fillStyle = snow;
     g.fillRect(0, 0, 1024, 592);
-    // Each half is faintly tinted in its team color.
-    g.globalAlpha = 0.1;
-    g.fillStyle = TEAM_CSS[0];
-    g.fillRect(0, 0, 512, 592);
-    g.fillStyle = TEAM_CSS[1];
-    g.fillRect(512, 0, 512, 592);
+    // Each half is tinted in its team color, most at its own fort.
+    for (const team of [0, 1]) {
+      const grad = g.createLinearGradient(team ? 1024 : 0, 0, 512, 0);
+      grad.addColorStop(0, teams[team]); grad.addColorStop(1, `${teams[team]}30`);
+      g.globalAlpha = 0.85; g.fillStyle = grad;
+      g.fillRect(team ? 512 : 0, 0, 512, 592);
+    }
     g.globalAlpha = 1;
     const rand = seeded(9);
     for (let i = 0; i < 60; i++) {
@@ -375,14 +397,14 @@ export class SnowballScene extends MiniGame {
     const geo = new THREE.ShapeGeometry(roundedRect(HX, HZ, 1.4), 8);
     const pos = geo.attributes.position, uv = geo.attributes.uv;
     for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) + HX) / (HX * 2), (pos.getY(i) + HZ) / (HZ * 2));
-    this.field = new THREE.Mesh(geo, new THREE.MeshToonMaterial({ map: this.snowTexture(null), gradientMap: toon(0xffffff).gradientMap }));
+    this.field = new THREE.Mesh(geo, new THREE.MeshToonMaterial({ gradientMap: toon(0xffffff).gradientMap }));
     this.field.rotation.x = -Math.PI / 2;
     this.field.receiveShadow = true;
     s.add(this.field);
 
     const shape = roundedRect(HX + 0.7, HZ + 0.7, 2.1);
     shape.holes.push(roundedRect(HX, HZ, 1.4));
-    const bank = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.35, bevelEnabled: true, bevelThickness: 0.2, bevelSize: 0.2, bevelSegments: 3, curveSegments: 12 }), toon(0xeef6ff));
+    const bank = this.bank = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.35, bevelEnabled: true, bevelThickness: 0.2, bevelSize: 0.2, bevelSegments: 3, curveSegments: 12 }), toon(0xeef6ff));
     bank.rotation.x = -Math.PI / 2;
     bank.castShadow = bank.receiveShadow = true;
     s.add(bank);
@@ -393,7 +415,7 @@ export class SnowballScene extends MiniGame {
       s.add(fort);
     }
 
-    const ground = new THREE.Mesh(new THREE.CircleGeometry(90, 40), toon(0xeef6ff));
+    const ground = this.ground = new THREE.Mesh(new THREE.CircleGeometry(90, 40), toon(0xeef6ff));
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = -0.02;
     ground.receiveShadow = true;
@@ -421,17 +443,24 @@ export class SnowballScene extends MiniGame {
       tree.position.set(sx * (HX + 3 + rand() * 9), 0, -HZ + rand() * (HZ * 2 + 4));
       s.add(tree);
     }
+    this.clouds = [];
     for (let i = 0; i < 6; i++) {
       const cl = makeCloud(rand, 2.5 + rand());
       cl.position.set(-45 + i * 18, 14 + rand() * 6, -35);
       s.add(cl);
+      this.clouds.push(cl);
     }
+    const sp = new Float32Array(600), sg = new THREE.BufferGeometry();
+    for (let i = 0; i < 200; i++) sp.set([(rand() - 0.5) * 120, rand() * 40, -50 - rand() * 10], i * 3);
+    sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
+    this.stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xfff6d8, size: 0.4 }));
+    s.add(this.stars);
 
     const n = 450;
     const flakes = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
       flakes[i * 3] = (rand() - 0.5) * 60;
-      flakes[i * 3 + 1] = rand() * 20;
+      flakes[i * 3 + 1] = rand() * 11;
       flakes[i * 3 + 2] = (rand() - 0.5) * 40 - 4;
     }
     const fg = new THREE.BufferGeometry();
@@ -444,9 +473,7 @@ export class SnowballScene extends MiniGame {
   setup() {
     const T = this.terrain = new Terrain(this.mapKey);
     const def = MAPS[this.mapKey];
-    this.field.material.map.dispose();
-    this.field.material.map = this.snowTexture(this.mode);
-    this.field.material.needsUpdate = true;
+    this.mood(this.mode === 'siege' ? 'meadow' : this.mapKey);
     this.mapGroup = new THREE.Group();
     this.scene.add(this.mapGroup);
     T.build(this.mapGroup, this.mats);
@@ -805,6 +832,7 @@ export class SnowballScene extends MiniGame {
       return;
     }
     e.power = null;
+    e.gifts = (e.gifts || 0) + 1;
     if (e.powerMesh) { e.ch.group.remove(e.powerMesh); e.powerMesh = null; }
     if (type === 'giant' || type === 'freeze') this.throwBall(e, this.aimFor(e), type);
     else if (type === 'triple') e.triple = TRIPLE_TIME;
@@ -1309,7 +1337,7 @@ export class SnowballScene extends MiniGame {
           e.scoopT = 0.18;
           this.puffs.burst(new THREE.Vector3(e.x + e.dirX * 0.5, e.y + 0.15, e.z + e.dirZ * 0.5), 0xffffff, { count: 2, size: 0.25, life: 0.35, speed: 1.2 });
         }
-        if (Math.floor(e.snow) > before) { e.ch.squash(0.85); if (!e.bot) this.game.audio.play('select'); }
+        if (Math.floor(e.snow) > before) { e.scooped = true; e.ch.squash(0.85); if (!e.bot) this.game.audio.play('select'); }
         ix = iz = 0;
       } else if (e.snow < 2) {
         e.refill += dt;
@@ -1478,6 +1506,14 @@ export class SnowballScene extends MiniGame {
     }
   }
 
+  /** What somebody new to it needs to know now: throwing first, then scooping, the gift in your hand, and a wall. */
+  hintFor(e) {
+    if (e.power) return e.gifts ? null : 'snowball.h.gift';
+    if (!e.throws) return e.snow >= 1 ? 'snowball.h.throw' : 'snowball.h.scoop';
+    if (e.snow < 1 && !e.scooped) return 'snowball.h.scoop';
+    return !e.walls && e.scooped && e.throws > 5 && e.snow >= 3 ? 'snowball.h.wall' : null;
+  }
+
   /** Story campaign: the players' team score against the helper bots. */
   campaignStats() {
     return { team: this.score[0], bots: this.score[1] };
@@ -1530,10 +1566,6 @@ export class SnowballScene extends MiniGame {
       const who = o === 2 ? `<b style="color:#ff5d73">${t('snowball.hillContest')}</b>` : o >= 0 ? `<b style="color:${TEAM_CSS[o]}">${TEAM_SYMBOLS[o]} ${t(`ball.team.${o}`)}</b>` : t('snowball.hillFree');
       html += `<div class="pill">${t('snowball.hill')}: ${who}</div>`;
     }
-    // The controls stay up during the intro and the first 25 seconds.
-    if (this.state === 'intro' || (this.state === 'play' && this.time - this.playStart < 25)) {
-      html += `<div class="pill" style="font-size:clamp(12px,1.2vw,19px)">${t(`snowball.map.${this.mapKey}`)} · ${t('snowball.controls')}</div>`;
-    }
     return html;
   }
 
@@ -1541,7 +1573,7 @@ export class SnowballScene extends MiniGame {
     const pos = this.snow.geometry.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       let y = pos.getY(i) - dt * 1.1;
-      if (y < -1) y += 20;
+      if (y < -1) y += 12; // (not up by the camera, where a flake is as big as a player)
       pos.setY(i, y);
       pos.setX(i, pos.getX(i) + Math.sin(this.time + i) * dt * 0.3);
     }
@@ -1582,13 +1614,10 @@ export class SnowballScene extends MiniGame {
     this.updateFloaters(dt);
     this.updateAimAndLabels();
 
-    this.camera.position.copy(this.camBase);
-    if (this.shake > 0) {
-      this.shake -= dt;
-      this.camera.position.x += (Math.random() - 0.5) * this.shake * shakeScale();
-      this.camera.position.y += (Math.random() - 0.5) * this.shake * shakeScale();
-    }
-    this.camera.lookAt(this.camera.position.x, 0, 1);
+    // closer when everybody is near each other; not in Snow Targets or Hold the Fort, where you need to see all of it
+    const near = this.state === 'play' && (this.mode === 'koth' || this.mode === 'ctf');
+    closeUp(this, near ? [...this.ents.filter((e) => e.p), ...(this.mode === 'ctf' ? this.flags.filter((f) => f.state === 'carried').map((f) => f.carrier) : [])] : null, { hx: HX, hz: HZ }, dt, { closest: 0.72 });
+    for (const e of this.ents) if (e.p) ownHint(this, e, this.state === 'play' && e.slip <= 0 ? this.hintFor(e) : null, new THREE.Vector3(e.x, e.y + 3, e.z));
 
     if (this.updateResults(dt)) return;
     if (this.state === 'play' && !this.ending && this.mode !== 'siege') {

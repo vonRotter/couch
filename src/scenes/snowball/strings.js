@@ -5,7 +5,7 @@ import { addStrings } from '../../core/i18n.js';
 addStrings({
   en: {
     'game.snowball': 'Snowball Fort',
-    'snowball.controls': 'Tap [B]: throw · hold [B]: scoop snow · [A]: snow wall (3 snow) · [C]: use a gift',
+    'snowball.h.throw': 'Tap [B]: throw', 'snowball.h.scoop': 'Hold [B]: scoop snow', 'snowball.h.gift': '[C]: use your gift', 'snowball.h.wall': '[A]: build a snow wall',
     'snowball.bot': 'Snow Bot',
     'snowball.hits': '{n} hits', 'snowball.hit1': '1 hit',
     'snowball.walls': '{n} walls', 'snowball.wall1': '1 wall',
@@ -66,7 +66,7 @@ addStrings({
   },
   no: {
     'game.snowball': 'Snøballfestningen',
-    'snowball.controls': 'Trykk [B]: kast · hold [B]: samle snø · [A]: snømur (3 snø) · [C]: bruk en gave',
+    'snowball.h.throw': 'Trykk [B]: kast', 'snowball.h.scoop': 'Hold [B]: samle snø', 'snowball.h.gift': '[C]: bruk gaven', 'snowball.h.wall': '[A]: bygg en snømur',
     'snowball.bot': 'Snøbot',
     'snowball.hits': '{n} treff', 'snowball.hit1': '1 treff',
     'snowball.walls': '{n} murer', 'snowball.wall1': '1 mur',

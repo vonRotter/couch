@@ -3,7 +3,7 @@ import { COLORS, toon, sharedGeo } from '../../core/palette.js';
 import { addStrings, t } from '../../core/i18n.js';
 import { makeStar } from '../../core/world.js';
 import { markA11y } from '../../core/outline.js';
-import { shakeScale } from '../../core/assist.js';
+import { closeUp } from '../../core/closeup.js';
 import { TEAM_CSS, TEAM_SYMBOLS } from '../../core/teams.js';
 import { VotePicker } from '../../core/vote.js';
 import { ownHint } from '../../core/hints.js';
@@ -53,7 +53,6 @@ const EVENTS = { ball: ['mushrooms', 'moon', 'wind', 'stars'], hockey: ['mushroo
 const EVENT_EVERY = 28, EVENT_TIME = 14, STAR_EVERY = 13;
 const OVERTIME = 60;
 const clamp = THREE.MathUtils.clamp, _v = new THREE.Vector3();
-const CLOSEST = 0.66; // how near the camera comes: this much of the whole pitch in view
 
 function makeBumper() {
   const g = new THREE.Group();
@@ -73,26 +72,8 @@ function makeBumper() {
 }
 
 export const Cup = {
-  /** The camera drifts a little toward the ball, and shakes after a goal. */
-  followBall(ball, dt) {
-    const C = (this.cam ||= { k: 1, x: 0, z: 0 }), f = this.field, near = this.state === 'play' && shakeScale() > 0; // ("Calm screen": it stays where it is)
-    let k = 1, x = ball.x * 0.1, z = 0;
-    if (near) { // the ball and every person, with room round them
-      const who = [ball, ...this.ents.filter((e) => e.p)], xs = who.map((o) => o.x), zs = who.map((o) => o.z), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
-      k = clamp(Math.max(((x1 - x0) / 2 + 6) / f.hx, ((z1 - z0) / 2 + 4) / f.hz), CLOSEST, 1);
-      x = clamp((x0 + x1) / 2, -f.hx * (1 - k), f.hx * (1 - k));
-      z = clamp((z0 + z1) / 2, -f.hz * (1 - k), f.hz * (1 - k) * 1.3);
-    }
-    const s = Math.min(1, dt * (k > C.k ? 2.6 : 1.1)), m = Math.min(1, dt * 2); // (away quickly, closer slowly)
-    C.k += (k - C.k) * s; C.x += (x - C.x) * m; C.z += (z - C.z) * m;
-    this.camera.position.copy(this.camBase).multiplyScalar(C.k).add(_v.set(C.x, 0, C.z));
-    if (this.shake > 0) {
-      this.shake -= dt;
-      this.camera.position.x += (Math.random() - 0.5) * this.shake * shakeScale();
-      this.camera.position.y += (Math.random() - 0.5) * this.shake * shakeScale();
-    }
-    this.camera.lookAt(C.x, 0, C.z + C.k);
-  },
+  /** The camera: on the ball and every person while they play, on the whole pitch otherwise (core/closeup.js). */
+  followBall(ball, dt) { closeUp(this, this.state === 'play' ? [ball, ...this.ents.filter((e) => e.p)] : null, this.field, dt, { lean: ball.x * 0.1 }); },
 
   // ---------- places ----------
 

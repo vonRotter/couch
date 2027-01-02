@@ -348,7 +348,6 @@ export const Siege = {
     let html = `<div class="pill hud-title">${this.wave < 0 ? t('snowball.mode.siege') : t('sg.wave', { n: this.wave + 1 })}</div><div class="pill">${t('sg.cups', { n: this.cups })}</div>`;
     html += n ? `<div class="pill">${t('sg.left', { n })}</div>` : this.state === 'play' && !this.ending ? `<div class="pill"><b>${t('sg.build', { n: Math.ceil(Math.max(0, this.rest)) })}</b></div>` : '';
     if (boss) html += `<div class="pill">${t('sg.boss')} <span style="display:inline-block;width:9em;height:.6em;border-radius:9px;background:#eee;overflow:hidden"><span style="display:block;height:100%;width:${Math.round((boss.hp / boss.max) * 100)}%;background:#4cc9f0"></span></span></div>`;
-    if (this.state === 'intro' || (this.state === 'play' && this.time - this.playStart < 25)) html += `<div class="pill" style="font-size:clamp(12px,1.2vw,19px)">${t('snowball.controls')}</div>`;
     return html;
   },
 };

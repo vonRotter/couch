@@ -28,6 +28,13 @@ const TUNNEL_WALL = 0.25;
 
 export const MAP_KEYS = ['meadow', 'creek', 'peaks'];
 
+/** The light over each map: a sunny morning, a pink evening, and a night with stars. snow: what the field and all round it are coloured. teams: the two halves. */
+export const MOODS = {
+  meadow: { sky: ['#7cc4ff', '#eef8ff'], snow: '#e4f1ff', far: 0xbcdcff, bank: 0xf2f8ff, teams: ['#ffdc8a', '#8fd6f5'], sun: [0xfff0d6, 2.0], hemi: [0xeaf4ff, 0x9fc0f0, 1.45] },
+  creek: { sky: ['#7f86d6', '#ffc7b0'], snow: '#f3d9ea', far: 0xe2b9dc, bank: 0xffe6ee, teams: ['#ffb978', '#a9b4f2'], sun: [0xffcf9e, 2.0], hemi: [0xf0dcff, 0xb39ad6, 1.35] },
+  peaks: { sky: ['#141a4a', '#4a5aa8'], snow: '#a9bbf0', far: 0x6f86d6, bank: 0xbccaff, teams: ['#e8b98c', '#6fb4f5'], sun: [0xe6ecff, 1.6], hemi: [0xc4d0ff, 0x6674c0, 1.4] },
+};
+
 export const MAPS = {
   // Simple and open: one gentle hill in the middle, a few rocks and ice blocks to hide behind.
   meadow: {

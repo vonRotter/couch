@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { COLORS, toon, sharedGeo } from '../../core/palette.js';
+import { COLORS, toon, basic, sharedGeo } from '../../core/palette.js';
 
 // Meshes for Snowball Fort: scenery, targets, flags, gift icons. Everything is built from primitives.
 
@@ -81,7 +81,9 @@ export function makeFort(teamColor, HZ) {
     const banner = new THREE.Mesh(sharedGeo('sbBanner', () => new THREE.BoxGeometry(0.03, 0.4, 0.7)), toon(teamColor));
     banner.position.set(0, 4.25, z + 0.35);
     tower.castShadow = roof.castShadow = true;
-    g.add(tower, roof, pole, banner);
+    const light = new THREE.Mesh(sharedGeo('sbTowerWindow', () => new THREE.PlaneGeometry(0.42, 0.6)), basic(0xffd873));
+    light.position.set(0, 1.45, z + 0.94);
+    g.add(tower, roof, pole, banner, light);
   }
   return g;
 }

@@ -325,7 +325,8 @@ team's bells, flags and snowman heads; a gold target is worth 3), King of the Hi
 your team stands in the ring; on some maps the hill moves) and Capture the Flag (carry their flag
 to your home pad; first to 3). Maps: Fort Meadow (a gentle hill, rocks and ice blocks), Frosty Creek
 (a creek with two bridges and a see-through ice tunnel) and Glacier Peaks (a central peak, ice walls
-and slippery lanes). Tap B to throw (auto-aim as wide as each player's aim help), hold B to scoop snow, A builds a snow wall,
+and slippery lanes, by night); each has a light and colours of its own (`MOODS` in maps.js). There are at least two in each team, a line over
+your own head says what to try next, and the camera comes closer on the hill and with the flags (`core/closeup.js`). Tap B to throw (auto-aim as wide as each player's aim help), hold B to scoop snow, A builds a snow wall,
 and C uses a gift: giant snowball, triple throw, speed boots, instant fort or freeze bomb. A hit
 makes a player slip for a moment and drop a flag they carry; nobody is knocked out. Helper bots
 even out the teams and play each objective.

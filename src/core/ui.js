@@ -140,7 +140,7 @@ export class UI {
       .map((r, i) => `
         <div class="result-card" style="--c:${r.css}; animation-delay:${0.15 + i * 0.12}s">
           ${r.crown ? '<div class="crown-badge">★</div>' : ''}
-          <div class="bean"><span class="eye"></span><span class="eye"></span></div>
+          <img class="result-face" src="${this.faceOf(r.css)}" alt="">
           <div class="result-name">${r.sym ?? symHtml(r.css)}${esc(r.name)}</div>
           <div class="result-value">${esc(r.value)}</div>
           ${r.detail ? `<div class="result-detail">${esc(r.detail)}</div>` : ''}
