@@ -376,7 +376,7 @@ html, body {
 .prof-card.together { --c: #ff8c42; }
 
 /* Joining on the couch: who are you? (core/profiles.js JoinPicker) */
-.join-tray { position: absolute; left: 0; right: 0; bottom: clamp(64px, 9vh, 96px); display: flex; gap: 12px; justify-content: center; align-items: flex-end; flex-wrap: wrap; }
+.join-tray { position: absolute; left: 0; right: 0; bottom: 29vh; display: flex; gap: 12px; justify-content: center; align-items: flex-end; flex-wrap: wrap; }
 .join-card { background: rgba(255, 255, 255, 0.96); border-radius: 20px; padding: 10px 14px; box-shadow: 0 6px 0 rgba(43, 35, 64, 0.2); min-width: clamp(150px, 14vw, 210px); animation: pop-in 0.3s cubic-bezier(.2,1.5,.4,1); }
 .join-title { font-weight: 700; font-size: clamp(15px, 1.5vw, 22px); text-align: center; }
 .join-title small { display: block; font-weight: 600; opacity: 0.6; font-size: 0.7em; }

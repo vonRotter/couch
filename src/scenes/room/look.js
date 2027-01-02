@@ -202,7 +202,7 @@ function band(b, h0, h1, c, { out = 0.008, from = 0, wide = Math.PI * 2 } = {}) 
 
 /** The top, in the profile's colour; what it does to the sleeves comes back: short ones, or striped. */
 export function topOn(b, top, c, trousers) {
-  const white = 0xfff6e6;
+  const white = 0xfff6e6, gold = c === 0xffc93c ? 0xf4593f : 0xffd23f; // (a star that shows on a yellow top too)
   b.turn(BODY, c, 0, 0.42, 0);
   if (top === 'hoodie') {
     b.tor(0.17, 0.075, shade(c, 0.86), 0, 0.96, -0.05, { r: [Math.PI / 2 - 0.35, 0, 0], s: [1.05, 1, 1] }); // the hood
@@ -212,7 +212,7 @@ export function topOn(b, top, c, trousers) {
   }
   b.tor(0.135, 0.032, top === 'football' ? white : shade(c, 0.84), 0, 0.965, 0, { r: [Math.PI / 2, 0, 0] }); // the collar
   if (top === 'stripes') { for (const h of [0.05, 0.17, 0.29, 0.41]) band(b, h, h + 0.055, white); return { stripes: true }; }
-  if (top === 'star') { b.add(star(0.115, 0.035), 0xffd23f, 0, 0.69, 0.26, { r: [-0.12, 0, 0] }); return { short: true }; }
+  if (top === 'star') { b.add(star(0.115, 0.035), gold, 0, 0.69, 0.26, { r: [-0.12, 0, 0] }); return { short: true }; }
   if (top === 'football') {
     for (const s of [-1, 1]) band(b, 0.02, 0.44, white, { from: s * 1.35, wide: 0.26 });
     b.add(new THREE.BoxGeometry(0.13, 0.035, 0.03), white, 0.005, 0.765, 0.272, { r: [-0.2, 0, 0] }).add(new THREE.BoxGeometry(0.035, 0.18, 0.03), white, 0.03, 0.685, 0.282, { r: [-0.12, 0, -0.32] }); // a 7
@@ -237,7 +237,7 @@ export function topOn(b, top, c, trousers) {
   const red = c === 0xff5d73 || c === 0xff8c42 ? 0x3f6fd6 : 0xd8433b, pts = [[0.27, 0.53], [0.33, 0.4], [0.39, 0.15], [0.47, -0.2]].map(([r, h]) => new THREE.Vector2(r, h));
   for (const [p, k] of [[[...pts].reverse(), 1], [pts.map((q) => new THREE.Vector2(q.x - 0.012, q.y)), 0.8]]) b.add(new THREE.LatheGeometry(p, 16, Math.PI - 1.25, 2.5), shade(red, k), 0, 0.42, 0);
   b.tor(0.2, 0.035, red, 0, 0.94, 0, { r: [Math.PI / 2, 0, 0] });
-  b.add(star(0.105, 0.035), 0xffd23f, 0, 0.7, 0.258, { r: [-0.12, 0, 0] });
-  band(b, 0.06, 0.12, 0xffd23f, { out: 0.012 });
+  b.add(star(0.105, 0.035), gold, 0, 0.7, 0.258, { r: [-0.12, 0, 0] });
+  band(b, 0.06, 0.12, gold, { out: 0.012 });
   return {};
 }
