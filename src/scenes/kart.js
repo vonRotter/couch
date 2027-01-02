@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { MiniGame } from '../core/minigame.js';
-import { splitCells } from '../core/splitscreen.js';
+import { splitCells, placeHud } from '../core/splitscreen.js';
 import { t } from '../core/i18n.js';
 import { Character } from '../core/character.js';
 import { COLORS, PLAYER_COLORS, toon, sharedGeo } from '../core/palette.js';
@@ -561,15 +561,12 @@ export class KartScene extends MiniGame {
     const cells = splitCells(this.players.length);
     this.karts.forEach((k, i) => {
       if (!k.hud) return;
-      const c = cells[i];
       const lap = Math.min(this.laps, Math.max(1, k.lap));
       const item = k.rollT > 0 ? '<div class="kart-item rolling">?</div>' : k.item ? `<div class="kart-item" style="--ic:${ITEMS[k.item].css}">${t(`kart.item.${k.item}`)}</div>` : '<div class="kart-item empty"></div>';
       const status = k.finished ? `<div class="kart-done">${t('kart.finished', { ord: ord(this.finishOrder.indexOf(k)) })}</div>` : k.msg && this.time < k.msgT ? `<div class="kart-msg">${t(k.msg)}</div>` : '';
       const html = `<div class="kart-place">${ord(k.place)}</div><div class="kart-lap">${esc(k.p.name)} · ${t('kart.lap', { a: lap, b: this.laps })}</div>${item}${status}`;
       if (html !== k.hudCache) { k.hud.innerHTML = html; k.hudCache = html; }
-      k.hud.style.transform = `translate(${c.x}px, ${c.y}px)`;
-      k.hud.style.width = `${c.w}px`;
-      k.hud.style.height = `${c.h}px`;
+      placeHud(k.hud, cells, i);
     });
   }
 

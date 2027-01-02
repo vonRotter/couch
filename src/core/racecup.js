@@ -1,3 +1,4 @@
+import { mapSize } from './splitscreen.js';
 import { addStrings, t } from './i18n.js';
 import { VotePicker } from './vote.js';
 
@@ -91,7 +92,7 @@ export const makeRaceCup = ({ list, game, course, win }) => ({
 
   updateMap() {
     if (!this.map) return;
-    const n = this.players.length, H = window.innerHeight, size = Math.min(H * 0.24, 230);
+    const n = this.players.length, H = window.innerHeight, size = mapSize();
     this[list].forEach((k, i) => { const [x, z] = this.mapSpot(k); this.mapDots[i]?.setAttribute('transform', `translate(${(x - this.mapAt.x0).toFixed(1)} ${(z - this.mapAt.z0).toFixed(1)})`); });
     this.map.style.width = this.map.style.height = `${size}px`;
     this.map.style.transform = n === 1 ? `translate(${window.innerWidth - size - 12}px, ${H - size - 12}px)` : `translate(${n === 2 ? window.innerWidth - size - 150 : window.innerWidth / 2 - size / 2}px, ${H / 2 - size / 2}px)`;

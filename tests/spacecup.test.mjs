@@ -86,6 +86,19 @@ await test('the story flight: the plain first course, no rivals, no shots, rings
 });
 
 await sim(page, 0.5);
+await test('four players: the map in the middle covers none of their numbers', async () => {
+  await hub(page, 4);
+  await page.evaluate(() => window.game.startGame('space', { track: 0 }));
+  await page.waitForFunction(() => window.game.current?.key === 'space' && window.game.current.players.length === 4 && !window.game.switching, null, { timeout: 60000 });
+  await sim(page, 0.3);
+  const r = await page.evaluate(() => {
+    const k = window.game.current; k.state = 'play'; k.updateHud(); k.updateMap();
+    const m = document.querySelector('.kart-map').getBoundingClientRect(), all = [...document.querySelectorAll('.kart-place, .kart-lap, .space-tank, .space-gate')];
+    return { n: all.length, hidden: all.filter((e) => { const b = e.getBoundingClientRect(); return b.right > m.left && b.left < m.right && b.bottom > m.top && b.top < m.bottom; }).map((e) => e.className) };
+  });
+  assert(r.n === 16 && !r.hidden.length, JSON.stringify(r));
+});
+
 await test('no console errors', async () => { assert(!page.errors.length, page.errors.slice(0, 5).join('\n')); });
 await close(page);
 done();

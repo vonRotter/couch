@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { MiniGame } from '../core/minigame.js';
-import { splitCells } from '../core/splitscreen.js';
+import { splitCells, placeHud } from '../core/splitscreen.js';
 import { t } from '../core/i18n.js';
 import { Character } from '../core/character.js';
 import { COLORS, PLAYER_COLORS, toon, basic, sharedGeo } from '../core/palette.js';
@@ -390,16 +390,13 @@ export class SpaceScene extends MiniGame {
     const cells = splitCells(this.players.length);
     this.ships.forEach((s, i) => {
       if (!s.hud) return;
-      const c = cells[i];
       const lap = Math.min(this.laps, s.lap + 1);
       const tank = `<div class="space-tank ${s.boostLocked ? 'locked' : ''} ${s.flash > 0 ? 'flash' : ''}"><span style="width:${Math.round(s.energy * 100)}%"></span></div>`;
       const status = s.finished ? `<div class="kart-done">${t('kart.finished', { ord: ord(this.finishOrder.indexOf(s)) })}</div>` : s.msg && this.time < s.msgT ? `<div class="kart-msg">${t(s.msg)}</div>` : '';
       const gate = `<div class="space-gate">${t('space.gate', { a: s.next + 1, b: GATES })}</div>`;
       const html = `<div class="kart-place">${ord(s.place)}</div><div class="kart-lap">${esc(s.p.name)} · ${t('kart.lap', { a: lap, b: this.laps })}</div>${s.finished ? '' : gate}${tank}${status}`;
       if (html !== s.hudCache) { s.hud.innerHTML = html; s.hudCache = html; }
-      s.hud.style.transform = `translate(${c.x}px, ${c.y}px)`;
-      s.hud.style.width = `${c.w}px`;
-      s.hud.style.height = `${c.h}px`;
+      placeHud(s.hud, cells, i);
     });
   }
 
