@@ -295,8 +295,6 @@ function apply(P, ev, d = {}) {
       if (key === 'platformer' && d.cleared && d.falls === 0) trial(P, 'sky.clean');
       if (key === 'duckhunt' && d.round >= 3) trial(P, 'duck.r3');
       if (key === 'duckhunt' && d.perfects > 0) trial(P, 'duck.perfect');
-      if (key === 'guides' && d.stars >= 3) trial(P, 'guides.three');
-      if (key === 'castle' && d.stars >= 3) trial(P, 'castle.three');
       return;
     }
     case 'overcame': playedOnce(P, 'platformer'); master(P, 'platformer', `lv${d.part.slice(4)}`); return;

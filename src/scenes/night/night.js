@@ -28,8 +28,8 @@ import './what.js';
 
 const COUCH = { x: -8.5, y: 0.82, z: 1.35 }, TABLE = { x: -6.35, z: 1.35, top: 0.5 };
 const SHELF = [
-  ['rivals', ['kart', 'football', 'hockey', 'brawl', 'spacefall', 'snowball', 'paint', 'golf', 'slalom', 'runner', 'space', 'splash', 'dogfight', 'hideseek', 'duckhunt', 'castle']],
-  ['coop', ['platformer', 'cook', 'bubble', 'portal', 'keep', 'cave', 'guides']],
+  ['rivals', ['kart', 'football', 'hockey', 'brawl', 'spacefall', 'snowball', 'paint', 'golf', 'slalom', 'runner', 'space', 'splash', 'dogfight', 'hideseek', 'duckhunt']],
+  ['coop', ['platformer', 'cook', 'bubble', 'portal', 'keep', 'cave']],
   ['learn', ['learnmix', 'spelling', 'math']],
   ['small', [...ROUNDS.map((q) => q.key), 'finale']],
 ];

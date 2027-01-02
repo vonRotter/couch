@@ -26,7 +26,6 @@ export const BIG = {
   hockey: { team: true, opts: () => ({ length: 90 }) },
   snowball: { team: true, opts: () => ({ mode: any(['targets', 'koth']), map: any(['meadow', 'creek', 'peaks']), length: 90 }) },
   splash: { team: true, opts: () => ({ island: any(['cookie', 'towers', 'donuts']) }) },
-  castle: { team: true, opts: () => ({ mode: 'versus', field: any(['hills', 'gorge', 'tower']), length: 150 }) },
 };
 
 const PLACE = [4, 3, 2, 1, 1, 1]; // points for first, second, ...; a big game or the golden one counts twice

@@ -6,7 +6,7 @@ import { profileSettings } from './assist.js';
 import { withMovedTime } from './moved.js';
 import { menuDevices } from './assistmenu.js';
 import {
-  GENRES, SKILLS, TRIALS, GAMES, MEDALS, LEVEL_NAMES, loadPassport, skillLevel, lastDays, flushPlayTime, gameName,
+  GENRES, SKILLS, GAMES, MEDALS, LEVEL_NAMES, loadPassport, skillLevel, lastDays, flushPlayTime, gameName,
 } from './passport.js';
 
 // The parent page (development step 3): for grown-ups, behind a hold so children do not wander in. In a menu
@@ -27,7 +27,7 @@ addStrings({
     'pg.min': '{n} min', 'pg.h': '{h} h {m} min', 'pg.genres': 'Kinds of games tried ({n} of {m})', 'pg.noGenres': 'none yet',
     'pg.puzzles': 'Puzzle locks on the island',
     'pg.skills': 'Skills practised', 'pg.games': 'Most played', 'pg.noGames': 'nothing yet', 'pg.times': '{n}×',
-    'pg.trials': 'Coach’s trials done: {n} of {m}', 'pg.assist': 'Help me play: on now', 'pg.assistNone': 'nothing (all default)',
+    'pg.trials': 'Challenges done: {n}', 'pg.assist': 'Help me play: on now', 'pg.assistNone': 'nothing (all default)',
     'pg.offers': 'Help offers taken', 'pg.offersNone': 'none', 'pg.skips': 'Skipped parts', 'pg.skipsNone': 'none',
     'pg.offer.timing': 'forgiving timing', 'pg.offer.aim': 'more aim help', 'pg.offer.speed': 'slower game', 'pg.offer.skip': 'skip a part',
     'pg.tutOff': 'Tutorials and tips: off', 'pg.tutSkipped': 'Tutorials skipped',
@@ -39,7 +39,7 @@ addStrings({
     'pg.min': '{n} min', 'pg.h': '{h} t {m} min', 'pg.genres': 'Slags spill prøvd ({n} av {m})', 'pg.noGenres': 'ingen ennå',
     'pg.puzzles': 'Gåtelåser på øya',
     'pg.skills': 'Ferdigheter øvd på', 'pg.games': 'Mest spilt', 'pg.noGames': 'ingenting ennå', 'pg.times': '{n}×',
-    'pg.trials': 'Trenerens prøver klart: {n} av {m}', 'pg.assist': 'Hjelp meg å spille: på nå', 'pg.assistNone': 'ingenting (alt standard)',
+    'pg.trials': 'Utfordringer klart: {n}', 'pg.assist': 'Hjelp meg å spille: på nå', 'pg.assistNone': 'ingenting (alt standard)',
     'pg.offers': 'Hjelp som ble tatt imot', 'pg.offersNone': 'ingen', 'pg.skips': 'Deler som ble hoppet over', 'pg.skipsNone': 'ingen',
     'pg.offer.timing': 'snill timing', 'pg.offer.aim': 'mer siktehjelp', 'pg.offer.speed': 'saktere spill', 'pg.offer.skip': 'hoppe over en del',
     'pg.tutOff': 'Opplæring og tips: av', 'pg.tutSkipped': 'Opplæring hoppet over',
@@ -164,7 +164,7 @@ export class ParentPage {
         <div>
           <h3>🏅 ${esc(t('pg.skills'))}</h3>
           <div class="pg-chips">${skills}</div>
-          <h3>🏆 ${esc(t('pg.trials', { n: trials, m: TRIALS.length }))}</h3>
+          <h3>🏆 ${esc(t('pg.trials', { n: trials }))}</h3>
           <h3>🙌 ${esc(t('pg.assist'))}</h3>
           <div class="pg-chips">${on.length ? on.map((x) => `<span>${esc(x)}</span>`).join('') : esc(t('pg.assistNone'))}</div>
           <h3>💬 ${esc(t('pg.offers'))}</h3>

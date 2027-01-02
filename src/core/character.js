@@ -313,7 +313,7 @@ export class Character {
     }
 
     this.eyes = new THREE.Group();
-    const big = BIG_EYES[kind];
+    const big = this.bigEyes = BIG_EYES[kind]; // (a monster has its own kind: see core/animals.js)
     for (const s of big ? [] : [-1, 1]) {
       const eye = mesh(sphere(0.068), toon(COLORS.ink), s * look.x, 0, 0);
       eye.scale.set(0.9, 1.25, 0.6);

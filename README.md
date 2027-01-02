@@ -25,8 +25,9 @@ English and Norwegian (bokmål), with optional read-aloud. Built with three.js.
 | Box of crystals | [Crystal Caves](https://vonrotter.github.io/crystalcaves/) |
 | Aquarium | [The Aquarium](https://vonrotter.github.io/aquarium/) |
 | Television | Sky Hop and Laser Ducks (here), and the nine classics in the island's Game Hall |
-| Building blocks | Knights & Builders: The Golden Bean (here) |
+| Building blocks | [Knights & Builders](https://vonrotter.github.io/knightsandbuilders/) |
 | Tin robots | [Bean Brigade](https://vonrotter.github.io/beanbrigade/) |
+| Wind-up grumbles | [Grumble Guides](https://vonrotter.github.io/grumbleguides/) |
 | Little island | [The Island](https://vonrotter.github.io/island/) |
 | Rocket | [Starhop](https://vonrotter.github.io/starhop/) |
 | Spaceships | [Tachyon](https://vonrotter.github.io/tachyon/) |
@@ -330,43 +331,6 @@ Detective Grumble (`hideseek/tricks.js`), who goes by what he sees and hears: pr
 checked yet. Five stars alone for finding everybody in both your rounds and staying hidden in both of his.
 `tests/hideplaces.test.mjs`.
 
-**Knights & Builders** (two teams, match length by vote; a kid-friendly take on King Arthur's
-Gold). A side-view map with terrain you can dig and build, and a stone fort with a flag for each team.
-After the team pick, everyone chooses a class: Builder (B builds wood blocks, doors, ladders and
-bounce pads where you aim, hold B to take a block down, C picks the next piece), Knight (B swings a
-foam sword, hold for a big slash, C raises a shield that also glides) or Archer (hold B to draw
-suction-cup arrows, C shoots a rope arrow to climb). The first 45 seconds are a build phase behind a
-magic wall. Then grab the other team's flag and carry it to yours. Foam hits only push and wobble;
-three hits (or one big slash) floats you home in a bubble for 3 seconds. Helper bots even out the
-teams. A builder sees a preview of the piece in their color where it will go; name tags show each player's own keys until they get the hang of it.
-**Playing alone** (one player and bots) there is no class to pick: you are the **Knight-Builder** and fight
-and build at the same time: B swings the foam sword (hold for a big slash), C builds where you aim (hold C to
-keep building, or on a block to take it down), stick down + B picks the next piece (no shield). With two or
-more players the classes stay as above.
-
-Three battlefields by vote (`castle/fields.js`): Green Hills, River Gorge (a bridge over deep water: whoever falls in floats home, and so
-does a flag), and the Old Watchtower (a tower to climb and a tunnel under it). A balloon drops boom berries in the middle: [B] throws one, it
-takes walls down, bonks foes, and lifts friends high into the air. For the last minute the Big Grumble marches on the castle of the team in
-the lead; that team can hit him until he turns round, and if he gets to the flag he throws it out onto the field. Alone you get four or five
-stars for winning. `tests/castlefields.test.mjs`.
-
-**Knights & Builders: The Golden Bean** (co-op campaign; vote Campaign on the Knights & Builders pad).
-All players on one team, each with a class. Bean troopers march toward the Golden Bean Princess on
-their own: build bridges and ladders, pull gate levers, break cages to free captured troopers, stop
-pillow catapults and bonk the grumble knights, archers and builders (builders repair their walls and
-take your ladders apart). Enough troopers must get home, more with more players. Seven levels on a
-level map, each introducing something new: Bridge Meadow, Ladder Cliffs, The Gatehouse, Pillow
-Towers, Busy Builders, The Grand Siege and Castle Grumblegrump, where the princess waits. Up to 3
-stars per level (goal, every trooper home, within par time); progress is saved. Bonked grumbles
-float home and, after a few times, turn friendly; in the end everyone goes to the princess's party.
-Every level is a land of its own (`castle/looks.js`): a morning meadow, golden autumn, pines in the evening sun, snow, a misty
-marsh, a night under the stars with torches, and dusk below the castle. Bonks fill the team's **horn**; a knight blows it with
-up + B, and for nine seconds the troopers run, hit hard, and stand their ground. Before the keep the **Grumble Duke** holds the
-road in his Grumpwagon (`castle/duke.js`): swords bounce off it, but it cannot stop when it charges, so a wall of blocks (two
-high once he is angry) or his own gatehouse makes it crash, and then it can be hit.
-Alone you are the Knight-Builder here too (B sword, C build, stick down + B next piece; no class pick, the
-sword smashes grumble doors and the hammer still bonks); a tent turns you into the archer and back.
-
 **Pillow Keep** (co-op dungeon crawl, Gauntlet and Diablo style, five random floors; the pillow fort in the
 living room is the bigger game for one). Everyone picks
 a class: Knight, Archer, Wizard or Bard (the first time, each player's [A], [B] and [C] then come one at a
@@ -382,18 +346,6 @@ In free play the team votes on the stairs (`src/scenes/keep/dares.js`): two **da
 grumbles), Thick Pajamas, the Bedtime Bell (a time limit), and Pillow Fall each make the next floor harder and give a reward that lasts for
 the rest of the run. If everybody naps at once, you wake at the start of the floor with half of your coins gone. The whole keep is three
 stars, one more for two dares, and one for never napping all together. `tests/keepdares.test.mjs`, robot team in `keepbot.mjs`.
-
-**Grumble Guides** (co-op puzzle, Lemmings style, 12 levels). Grumbles pop out of a hot-air balloon
-and march along; guide enough of them home. Every player has a cursor ring: A gives the grumble under
-it the current job, C switches job, and holding B runs the game at triple speed. Jobs: Stopper (A
-again lets it go), Bridge, Stairs, Dig down, Tunnel, Umbrella, Climber (straight up any wall), and Gum pop (a bubble that bursts
-and takes the dirt around it along; the grumble floats back to the start; pink shows beforehand which dirt will go); the job bar shows what is left, and a job
-that did nothing goes back into it. A level whose jobs are all used with nobody able to get home ends by itself and says so; a lost level gives no stars. Levels 6 to 12 add
-mushrooms that throw grumbles up, pipes, and a bell that opens the gates (`guides/levels2.js`, `guides/more.js`; worked solutions
-for every level in `tests/guides.test.mjs`).
-Grumbles never get hurt: a long fall bounces them back up dizzy, and water floats them back to the
-start in a bubble. 1 to 3 stars per level (goal, halfway to everyone, everyone home); levels unlock in
-order and progress is saved.
 
 **Splash Squad** (two teams, turn based, Worms style). Beans on a cookie-and-cake island over the
 sea take turns: 20 seconds to walk (stick), jump (A), pick a tool (C) and hold B to charge a throw.
@@ -622,7 +574,7 @@ src/
     night/           playing together: the couch, the shelf, and the game night
     game-icons.js    a little model of each game, for the boxes and the story's map
     <game>.js  <game>/   one game each; party.js with party/ has one file per round, learnmix.js with learn/ the
-                     learning rounds, castle-campaign.js the Golden Bean, keep.js the co-op Pillow Keep
+                     learning rounds, keep.js the co-op Pillow Keep
 ```
 
 - **A new game together:** subclass `MiniGame`, register it in `GAMES` in `main.js`, and put it on the

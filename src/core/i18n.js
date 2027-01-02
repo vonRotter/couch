@@ -26,7 +26,7 @@ const en = {
 
   'hub.title': 'Couch Party',
   'game.tachyon': 'Tachyon', 'game.starlite': 'Starlite', 'game.foothold': 'Foothold', 'game.starhop': 'Starhop', 'game.soulspire': 'Soulspire', 'game.beanopocene': 'Beanopocene', 'game.tenning': 'Tenning',
-  'game.lighthouse': 'Lighthouse Caves', 'game.adventure': 'Pudding Island', 'game.breach': 'Bean Brigade', 'game.keepsolo': 'Pillow Keep',
+  'game.lighthouse': 'Lighthouse Caves', 'game.adventure': 'Pudding Island', 'game.breach': 'Bean Brigade', 'game.keepsolo': 'Pillow Keep', 'game.castle': 'Knights & Builders', 'game.guides': 'Grumble Guides',
   'game.snake': 'Wiggle Worm', 'game.blocks': 'Block Drop', 'game.maze': 'Tunnel Trek', 'game.crates': 'Crate Shove', 'game.simon': 'Echo Bells',
   'game.lights': 'Sleepy Lanterns', 'game.bonk': 'Brick Bonk', 'game.pong': 'Paddle Pals', 'game.rocks': 'Rock Patrol',
   'solo.welcome': 'Welcome home, {name}!',
@@ -148,7 +148,7 @@ const no = {
 
   'hub.title': 'Sofafest',
   'game.tachyon': 'Tachyon', 'game.starlite': 'Starlite', 'game.foothold': 'Foothold', 'game.starhop': 'Starhop', 'game.soulspire': 'Soulspire', 'game.beanopocene': 'Beanopocene', 'game.tenning': 'Tenning',
-  'game.lighthouse': 'Fyrtårnhulene', 'game.adventure': 'Puddingøya', 'game.breach': 'Bønnebrigaden', 'game.keepsolo': 'Puteborgen',
+  'game.lighthouse': 'Fyrtårnhulene', 'game.adventure': 'Puddingøya', 'game.breach': 'Bønnebrigaden', 'game.keepsolo': 'Puteborgen', 'game.castle': 'Riddere og byggere', 'game.guides': 'Krypeførerne',
   'game.snake': 'Vrikkeormen', 'game.blocks': 'Klossregn', 'game.maze': 'Tunneltur', 'game.crates': 'Kassedytt', 'game.simon': 'Ekkobjeller',
   'game.lights': 'Søvnige lykter', 'game.bonk': 'Murbonk', 'game.pong': 'Racketvenner', 'game.rocks': 'Steinpatruljen',
   'solo.welcome': 'Velkommen hjem, {name}!',

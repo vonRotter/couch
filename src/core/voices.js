@@ -40,7 +40,6 @@ const SPEAKERS = {
   narrator: 'narrator',
   'room.child': 'child', // the living room: what the child thinks
   'story.king': 'villain', // the Grumble King (scenes/story)
-  'kc.duke': { type: 'villain', pitch: 0.1 }, // the Golden Bean (scenes/castle)
   'kc.princess': 'cheerful',
   'kc.captain': 'gruff',
 };

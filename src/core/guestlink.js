@@ -21,6 +21,8 @@ const WON = {
   beanbrigade: ['beaten'],
   crystalcaves: ['beaten'],
   pillowkeep: ['beaten'],
+  grumbleguides: ['beaten'], // the last level
+  knightsandbuilders: ['beaten'], // the Golden Bean, to the princess
 };
 
 /**

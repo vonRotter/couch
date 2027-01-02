@@ -2,7 +2,7 @@
 // still know them by their old keys, and each writes down its own play time.
 
 /** The game's address on our site -> its old key. */
-const OLD_KEY = { lighthousecaves: 'lighthouse', puddingisland: 'adventure', beanbrigade: 'breach', crystalcaves: 'cave', pillowkeep: 'keepsolo', aquarium: 'dive' };
+const OLD_KEY = { lighthousecaves: 'lighthouse', puddingisland: 'adventure', beanbrigade: 'breach', crystalcaves: 'cave', pillowkeep: 'keepsolo', aquarium: 'dive', grumbleguides: 'guides', knightsandbuilders: 'castle' };
 export const oldKey = (repo) => OLD_KEY[repo] || repo;
 
 /** The seconds a moved game wrote down for a day ('YYYY-MM-DD'): p.<id>.time.<game> = { v: 1, days: { day: seconds } }. */

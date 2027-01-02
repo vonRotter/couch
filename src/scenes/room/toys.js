@@ -172,6 +172,40 @@ function robots() {
   return { g: grp(mat, b.mesh(), ...R, bug), live(dt, k, t) { R.forEach((r, i) => { r.rotation.z = Math.sin(t * 5 + i * 2) * 0.09 * k; r.position.y = Math.max(0, Math.sin(t * 5 + i * 2)) * 0.06 * k; r.eye.material.emissiveIntensity = 0.8 + 2 * k; }); bug.position.x = 0.85 + Math.sin(t * 7) * 0.04 * k; bug.position.y = Math.abs(Math.sin(t * 4)) * 0.1 * k; } };
 }
 
+/** Wind-up grumbles marching over books and a ruler, to a little door: Grumble Guides. */
+function marchers() {
+  const b = new Build(), ruler = new Build();
+  const book = (x, y, c, w, r) => b.box(w, 0.14, 0.52, c, x, y, 0, { r: [0, r, 0], round: 0.02 }).box(w - 0.05, 0.1, 0.5, 0xfff6e0, x + 0.035, y + 0.02, 0.015, { r: [0, r, 0], round: 0.01 });
+  book(-0.6, 0, 0x5f8fc4, 0.72, 0.05); book(-0.62, 0.14, 0xd86a5c, 0.68, -0.07); book(-0.6, 0.28, 0x7dbb77, 0.64, 0.03);
+  book(0.6, 0, 0xe9b44c, 0.74, -0.04); book(0.62, 0.14, 0x8a6fb0, 0.68, 0.06);
+  const T = Math.atan2(-0.14, 0.66); // (the ruler lies on the edges of both piles)
+  ruler.box(0.98, 0.02, 0.2, 0xf4d98a, 0, 0, 0, { round: 0.005 });
+  for (let i = 0; i < 12; i++) ruler.box(0.008, 0.004, i % 4 ? 0.05 : 0.09, 0x6b4a2c, -0.44 + i * 0.08, 0.02, 0.07 - (i % 4 ? 0 : 0.02), { round: 0 });
+  const R = at(ruler.mesh(), 0, 0.365, 0); R.rotation.z = T;
+  // the door home
+  b.box(0.06, 0.36, 0.3, 0x9a6440, 0.86, 0.28, -0.0, { round: 0.02 }).cyl(0.15, 0.15, 0.06, 0x9a6440, 0.86, 0.64, 0, { r: [0, 0, Math.PI / 2], seg: 20 });
+  const light = lit(new THREE.BoxGeometry(0.02, 0.28, 0.2), 0xffc66a, 0.9, 0.825, 0.43, 0);
+  const grumble = (c) => {
+    const g = new Build().sph(0.095, c, 0, 0.12, 0, { s: [1, 1.08, 0.95] }).sph(0.032, 0xffffff, 0.07, 0.155, 0.036).sph(0.032, 0xffffff, 0.07, 0.155, -0.036).sph(0.016, 0x2b2340, 0.098, 0.155, 0.034).sph(0.016, 0x2b2340, 0.098, 0.155, -0.034)
+      .sph(0.035, 0x4a3a78, 0.015, 0.02, 0.05, { s: [1.3, 0.7, 0.8] }).sph(0.035, 0x4a3a78, 0.015, 0.02, -0.05, { s: [1.3, 0.7, 0.8] }).cyl(0.009, 0.009, 0.08, 0xd9a441, -0.12, 0.13, 0, { r: [0, 0, Math.PI / 2] });
+    for (const s of [-1, 1]) g.add(new THREE.ConeGeometry(0.022, 0.06, 8), 0xfff0d8, 0, 0.225, s * 0.045, { r: [s * 0.4, 0, 0] });
+    const key = at(new Build().tor(0.03, 0.01, 0xd9a441, 0, 0.032, 0).tor(0.03, 0.01, 0xd9a441, 0, -0.032, 0).mesh(), -0.165, 0.13, 0); // (it turns while they march)
+    key.rotation.y = Math.PI / 2;
+    return Object.assign(grp(g.mesh(), key), { key });
+  };
+  const G = [0x7b6cf6, 0x9b72dc, 0x6a8cf0, 0x8f5fd0].map(grumble), X0 = -0.86, X1 = 0.82;
+  const high = (x) => (x < -0.36 ? 0.42 : x > 0.36 ? 0.28 : THREE.MathUtils.lerp(0.445, 0.305, (x + 0.36) / 0.72));
+  let way = 0;
+  const walk = (k, t) => G.forEach((g, i) => {
+    const u = (way + 0.1 + i * 0.25) % 1, x = X0 + (X1 - X0) * u;
+    g.position.set(x, high(x) + Math.abs(Math.sin(t * 9 + i)) * 0.025 * k, 0);
+    g.rotation.z = Math.sin(t * 9 + i) * 0.14 * k; g.key.rotation.x = t * 5 * k;
+    g.scale.setScalar(Math.max(0.01, Math.min(1, u * 12, (1 - u) * 12))); // (in at the door, and out at the far end)
+  });
+  walk(0, 0);
+  return { g: grp(b.mesh(), R, light, ...G), live(dt, k, t) { way += dt * 0.13 * k; walk(k, t); light.material.emissiveIntensity = 0.9 + 1.5 * k; } };
+}
+
 /** An island of clay on a tray, with a farm and a boat: the island. */
 function island() {
   const b = new Build();
@@ -350,8 +384,9 @@ export const TOYS = [
   { id: 'crystals', make: crystals, name: 'game.cave', at: [4.3, 1.0, -4.9], stand: [4.3, -3.6], r: 0.85, top: 1.2, go: { guest: 'crystalcaves' } },
   { id: 'aquarium', make: aquarium, name: 'room.dive', at: [8.1, 0, -4.35], turn: -0.18, stand: [7.8, -2.75], r: 1.5, top: 2.45, focus: [1.35, 4.4], block: [1.5, 0.65], go: { guest: 'aquarium' } },
   { id: 'tv', make: television, name: 'room.arcade', at: [8.75, 0, 0.1], turn: -1.05, stand: [7.0, 1.0], r: 1.4, top: 2.45, block: [0.75, 1.05], go: { arcade: true } },
-  { id: 'castle', make: castle, name: 'game.castle', at: [-4.5, 0.03, -0.35], turn: 0.1, stand: [-4.4, 0.95], r: 1.05, top: 1.35, block: [1.15, 0.5], go: { game: 'castle', opts: { mode: 'campaign' } } },
+  { id: 'castle', make: castle, name: 'game.castle', at: [-4.5, 0.03, -0.35], turn: 0.1, stand: [-4.4, 0.95], r: 1.05, top: 1.35, block: [1.15, 0.5], go: { guest: 'knightsandbuilders' } },
   { id: 'robots', make: robots, name: 'game.breach', at: [-3.6, 0.03, 3.2], turn: 0, stand: [-3.5, 4.75], r: 1.25, top: 1.1, block: [1.1, 0.85], go: { guest: 'beanbrigade' } },
+  { id: 'marchers', make: marchers, name: 'game.guides', at: [-1.0, 0.03, 3.75], turn: -0.08, stand: [-1.0, 4.8], r: 1.0, top: 0.95, block: [0.95, 0.35], go: { guest: 'grumbleguides' } },
   { id: 'island', make: island, name: 'room.island', at: [-0.4, 0.03, 0.75], turn: 0.3, stand: [-0.4, 2.25], r: 1.25, top: 1.05, block: [1.02, 1.02], go: { guest: 'island' } },
   { id: 'rocket', make: rocket, name: 'game.starhop', at: [3.1, 0.03, 0.3], turn: 0.3, stand: [3.2, 1.35], r: 1.0, top: 1.95, block: [0.45, 0.45], go: { guest: 'starhop' } },
   { id: 'ships', make: ships, name: 'game.tachyon', at: [5.4, 0.03, -0.1], turn: 0, stand: [5.3, 1.05], r: 1.0, top: 1.45, block: [0.5, 0.5], go: { guest: 'tachyon' } },

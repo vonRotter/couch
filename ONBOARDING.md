@@ -40,8 +40,6 @@ already), **mixed** (a good start, then too much at once), **all at once** (ever
 | --- | --- | --- | --- |
 | Sky Hop | solo + co-op | good (fixed) | was: four new things in the first 40 m of level 1; now one per stretch, the double jump alone |
 | Laser Ducks | solo + co-op | good | one action |
-| Grumble Guides | solo + co-op | good | one job per level |
-| Golden Bean campaign | solo + co-op | good | one new thing per level; solo players get the Knight-Builder's two jobs at once |
 | Crystal Caves | solo + co-op | good (fixed) | was: five actions and hearts on the card; now one button at a time (the first cave is still random) |
 | School House games | solo + co-op | good | one action (run or jump to the answer) and a level picker |
 | Bubble Buddies | co-op | mixed | blowing bubbles and popping trapped ones are both on the card; bouncing on bubbles is never taught |
@@ -59,9 +57,8 @@ already), **mixed** (a good start, then too much at once), **all at once** (ever
 | Bean Golf | co-op | good | a warm-up hole; fine aim is optional |
 | Snowball Fort | co-op | all at once | throw, scoop, wall, gifts and a mode vote |
 | Garden Hide & Seek | co-op | good | hide or seek, one action |
-| Knights & Builders | co-op | all at once | team, class, build phase and three buttons per class |
 | Pillow Keep | co-op | good (fixed) | was: three buttons per class at once; now [A], [B], [C] one at a time per player after the class pick |
-| Grumble Guides, Sky Hop, Laser Ducks, Golden Bean (co-op) | co-op | as above | – |
+| Sky Hop, Laser Ducks (co-op) | co-op | as above | – |
 | Splash Squad | co-op | all at once | walk, aim, jump, tool change and a held throw on the first turn |
 | Paint Pilots | co-op | all at once | nose, boost, paint, roll and stalling |
 | Party Mix | co-op | good | each round has its own ready card with one or two actions |
@@ -98,9 +95,6 @@ already), **mixed** (a good start, then too much at once), **all at once** (ever
   *Suggestion:* the first match ever as Snow Targets on Fort Meadow without a vote, gifts from the second
   minute.
 - **Garden Hide & Seek.** One action per role. Good.
-- **Knights & Builders.** All at once: team, class, a 45 s build phase and three buttons per class. Name tags
-  show the keys until they are used, which helps. *Suggestion:* the build phase could name only "build" for
-  builders and "practise on the dummy" for knights and archers.
 - **Pillow Keep.** All at once: class pick and three buttons per class in a random dungeon. **Fixed (step by step):** after the class picker each player gets their class's [A], then [B], then [C]
   above their bean, each when the last one was used; the card names only the goal.
 - **Splash Squad.** All at once on the first turn. *Suggestion:* the first turn of a match: water balloon only,
@@ -127,7 +121,7 @@ every tutorial again). The parent page lists "Tutorials and tips: off" and how m
 | Crystal Caves' step-by-step buttons | the first card; the pause menu | – |
 | Pillow Keep's step-by-step buttons | the first card (after the class picker); the pause menu | – |
 | Læringsmiks' how-to cards (also the School House's Klokka, Pengebutikken, Rimord) | the first card | quick cards: shown 4 s, any jump starts (a master test's own card waits for a jump, except on another try) |
-| First-time tips: Grumble Guides' level tips, Spacefall's ship tips, Snowball Fort's tips, Paint Pilots' stall tip, Rooftop Rush's signs | Tutorials and tips off | – |
+| First-time tips: Spacefall's ship tips, Snowball Fort's tips, Paint Pilots' stall tip, Rooftop Rush's signs | Tutorials and tips off | – |
 
 Not tutorials (not skippable on purpose): Party Mix's ready cards (everyone taps when ready), and the learning
 games' level pickers.

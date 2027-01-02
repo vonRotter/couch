@@ -33,10 +33,7 @@ import { HideSeekScene } from './scenes/hideseek.js';
 import { SnowballScene } from './scenes/snowball.js';
 import { LearnMixScene } from './scenes/learnmix.js';
 import { GolfScene } from './scenes/golf.js';
-import { CastleScene } from './scenes/castle.js';
-import { castleEntry } from './scenes/castle-campaign.js';
 import { KeepScene } from './scenes/keep.js';
-import { GuidesScene } from './scenes/guides.js';
 import { SplashScene } from './scenes/splash.js';
 import { CaveScene } from './scenes/cave.js';
 import { DogfightScene } from './scenes/dogfight.js';
@@ -81,9 +78,7 @@ export const GAMES = {
   hideseek: { Scene: HideSeekScene },
   snowball: { Scene: SnowballScene },
   golf: { Scene: GolfScene },
-  castle: { Scene: castleEntry(CastleScene) }, // Versus, or the Golden Bean campaign with opts.mode 'campaign'
   keep: { Scene: KeepScene },
-  guides: { Scene: GuidesScene },
   splash: { Scene: SplashScene },
   cave: { Scene: CaveScene },
   dogfight: { Scene: DogfightScene },

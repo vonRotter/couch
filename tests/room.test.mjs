@@ -79,23 +79,24 @@ const tests = {
       G.launchGuest = keep.guest; G.startGame = keep.start; G.goTogether = keep.tog;
       return log;
     });
-    assert.deepEqual(res, ['guest pillowkeep', 'guest lighthousecaves', 'guest puddingisland', 'guest soulspire', 'guest beanopocene', 'guest crystalcaves', 'guest aquarium', 'tv 11', 'game castle campaign', 'guest beanbrigade', 'guest island', 'guest starhop', 'guest tachyon', 'guest foothold', 'guest starlite', 'guest tenning', 'together']);
+    assert.deepEqual(res, ['guest pillowkeep', 'guest lighthousecaves', 'guest puddingisland', 'guest soulspire', 'guest beanopocene', 'guest crystalcaves', 'guest aquarium', 'tv 11', 'guest knightsandbuilders', 'guest beanbrigade', 'guest grumbleguides', 'guest island', 'guest starhop', 'guest tachyon', 'guest foothold', 'guest starlite', 'guest tenning', 'together']);
   },
 
   async 'play: E by a toy starts it, and its game comes home to it'(page) {
     await home(page);
-    await R(page, (r) => { r.pos.set(...r.toy('castle').stand); });
+    await R(page, (r) => { r.pos.set(...r.toy('tv').stand); });
     await sim(page, 0.3);
-    assert.match(await R(page, (r) => r.nameEl.textContent), /Knights/);
-    await press(page, 'KeyE');
+    assert.match(await R(page, (r) => r.nameEl.textContent), /./);
+    await press(page, 'KeyE'); await sim(page, 0.3);
+    await press(page, 'KeyE'); // (the first game on the list: Sky Hop)
     assert.equal(await R(page, (r) => r.mode), 'imagine');
     assert.match(await R(page, (r) => r.sayEl.textContent), /./);
     await sim(page, 2.4);
-    await at(page, 'CastleCampaignScene');
-    await page.evaluate(() => window.game.goHub('castle'));
+    await at(page, 'PlatformerScene');
+    await page.evaluate(() => window.game.goHub('platformer'));
     await at(page, 'RoomScene');
-    const r = await R(page, (r) => ({ near: r.near?.id, sit: r.child.sitting, saved: r.save.played.castle }));
-    assert.deepEqual(r, { near: 'castle', sit: true, saved: 1 });
+    const r = await R(page, (r) => ({ near: r.near?.id, sit: r.child.sitting, saved: r.save.played.tv }));
+    assert.deepEqual(r, { near: 'tv', sit: true, saved: 1 });
     await sim(page, 1.2);
     assert.equal(await R(page, (r) => r.child.sitting), false, 'and gets up');
   },
@@ -110,7 +111,7 @@ const tests = {
     assert.equal(await R(page, (r) => r.mode), 'walk');
     await press(page, 'Escape'); await sim(page, 0.3);
     await press(page, 'KeyS'); await press(page, 'KeyE');
-    assert.equal(await R(page, (r) => r.list.rows().length), 17);
+    assert.equal(await R(page, (r) => r.list.rows().length), 18);
     await sim(page, 0.3);
     await press(page, 'Escape'); await sim(page, 0.3);
     assert.equal(await R(page, (r) => r.list?.i), 1, 'back to the menu');
@@ -148,7 +149,7 @@ const tests = {
     await R(page, (r, G) => { G.goHub(); });
     await at(page, 'RoomScene');
     await R(page, (r) => { r.pos.set(...r.toy('tv').stand); r.launch = (go) => { window.__went = go; }; });
-    await sim(page, 0.3);
+    await sim(page, 1.2); // (the child gets up from the floor first)
     await press(page, 'KeyE');
     await sim(page, 0.3);
     await press(page, 'KeyS'); await press(page, 'KeyE');

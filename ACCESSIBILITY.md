@@ -25,10 +25,7 @@ time**: Start (`Esc`) freezes every game.
 | Spacefall | – | aim snap, curving missiles | thrust | – | – | respawns |
 | Paint Pilots | – | pellets bend further | – | – | – | respawns |
 | Pillow Keep | longer floor warnings | shots curve | – | – | – | – |
-| Grumble Guides | – | – | fast-forward | lost levels: speed (2), skip (3) | level | try the level again |
-| Golden Bean campaign | – | – | big slash, bow, dig, shield (double tap) | lost levels: speed (2), skip (3) | level | [C] tries the level again |
 | Space Race | – | – | boost, slide | – | – | – |
-| Knights & Builders (Castle versus) | – | – | big slash, bow, take down, shield (double tap) | – | – | – |
 | Golf, Splash, Portal Pals | – | – | power and fine aim; throw; reset (hold C) | – | – | Portal: reset room |
 | Story (map and bosses) | – | – | map: back, leave; frost boss: snowball (double tap) | boss time-ups: speed (2), skip (3) | Grumble King fights (he gives up, one star) | stages |
 | Ice Hockey | – | – | charge a shot | – | – | – |
@@ -50,7 +47,7 @@ level's restarts and reset when you leave the game.
 - 5 tries: a **slower game** (75 %), if the game runs at full speed.
 - 7 tries: **skip this part**, where the game can skip it.
 - At least 2 tries between two offers; each offer once per game visit (a skip once per part). Games where
-  one try is long ask sooner (Grumble Guides, the Golden Bean campaign: speed at 2, skip at 3).
+  one try is long may ask sooner.
 - The Story's Grumble King gives up when skipped (one star, ↷ on the map until beaten) and asks sooner (speed at 2, skip
   at 3); the Story map and its stages share one count (`scene.struggleKey`).
 - The offer is a small card over the frozen game, read aloud. It listens only after a moment (a child still
