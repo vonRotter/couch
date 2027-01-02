@@ -1,6 +1,7 @@
 import { BaseScene } from './scene.js';
 import { PLAYER_COLORS, COLORS } from './palette.js';
 import { t } from './i18n.js';
+import { clearHints } from './hints.js';
 import { say } from './voice.js';
 import { recordSchool } from './edu.js';
 import { report as passportReport } from './passport.js';
@@ -40,6 +41,7 @@ export class MiniGame extends BaseScene {
   finish({ title, subtitle, rows, stars = 2, action = t('footer.continue'), won = true }) {
     if (this.state === 'results') return;
     this.state = 'results';
+    clearHints(this);
     this.resultsDelay = 1.6;
     this.wonIt = won; // the players won, or played a match against each other to its end (a lost cup, cave or siege: false)
     this.playTime = this.time - (this.playStart ?? 0);

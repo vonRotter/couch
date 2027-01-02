@@ -15,8 +15,7 @@ function tidy(scene, e, at, width) {
   const half = e.hintW / 2 + 6;
   at.x = Math.max(half, Math.min(width - half, at.x));
   at.y = Math.max(e.hintH + 4, at.y);
-  const all = (scene.hinted ??= new Set()).add(e);
-  for (const o of all) {
+  for (const o of scene.hinted) {
     if (o === e) break; // (the one who came first stays put)
     if (o.hintEl && o.hintAt && Math.abs(o.hintAt.x - at.x) < (o.hintW + e.hintW) / 2 + 4 && Math.abs(o.hintAt.y - at.y) < e.hintH + 3) at.y = o.hintAt.y - e.hintH - 4;
   }
@@ -38,6 +37,12 @@ export function ownHint(scene, e, key, pos, vars) {
   }
   e.hintAt = null;
   if (!e.hintEl) return;
+  (scene.hinted ??= new Set()).add(e);
   e.hintW ||= e.hintEl.offsetWidth; e.hintH ||= e.hintEl.offsetHeight;
   scene.game.ui.place(e.hintEl, pos, scene.camera, false, (at, w) => tidy(scene, e, at, w));
+}
+
+/** All of them away: the game is over, or everybody travels on. */
+export function clearHints(scene) {
+  for (const e of scene.hinted || []) { e.hintEl?.remove(); e.hintEl = e.hintKey = e.hintAt = null; }
 }

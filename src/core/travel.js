@@ -1,3 +1,4 @@
+import { clearHints } from './hints.js';
 import { esc } from './ui.js';
 
 // A game in several parts (Cook-Off's Food Tour, Paint Pilots' Sky Patrol): after a part that was won, a card with its
@@ -13,6 +14,7 @@ export const Travel = {
   /** card: () => { title, stars, subtitle, footer }, called again when the language changes. */
   travelOn({ card, rows, opts }) {
     this.state = 'travel';
+    clearHints(this);
     this.journey = { card, rows, opts, t: 0 };
     this.game.audio.play('fanfare');
     this.renderTravel();

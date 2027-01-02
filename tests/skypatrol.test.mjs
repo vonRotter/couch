@@ -104,9 +104,10 @@ await test('hints: boost, paint when somebody is in front of you, roll when they
   const r = await page.evaluate(() => {
     const k = window.game.current; window.begin(); const [e, o, ...rest] = k.ents, out = [], see = () => out.push(k.hintFor(e)); for (const x of rest) x.state = 'gone';
     window.air(e, 0, 15); window.air(o, -60, 15); e.hits = 0; see(); e.boostedT = 1; see(); window.air(o, 12, 15); see(); window.air(o, -10, 15); e.hits = 2; see(); e.rolled = e.shot = true; see(); e.washed = true; see();
+    e.boostedT = 0; k.updateTag(e); out.push(document.querySelectorAll('.own-hint').length); k.end(); out.push(document.querySelectorAll('.own-hint').length);
     return out.join();
   });
-  assert(r === 'dogfight.h.boost,,dogfight.h.paint,dogfight.h.roll,dogfight.h.wash,', r);
+  assert(r === 'dogfight.h.boost,,dogfight.h.paint,dogfight.h.roll,dogfight.h.wash,,1,0', r);
 });
 
 await sim(page, 0.3);
