@@ -113,6 +113,13 @@ const ICONS = {
     g.add(stick);
     g.add(mesh(cyl('puck', 0.32, 0.32, 0.16, 20), toon(COLORS.ink), 0.55, -0.62, 0.25));
   },
+  moving(g) { // a sofa with a lamp on it
+    g.add(mesh(box('mvSeat', 1.7, 0.4, 0.75, 0.12), toon(0xe8524f), 0, -0.35, 0.05));
+    g.add(mesh(box('mvBack', 1.7, 0.7, 0.28, 0.12), toon(0xe8524f), 0, 0.05, -0.28));
+    for (const s of [-1, 1]) { g.add(mesh(box('mvArm', 0.28, 0.6, 0.8, 0.12), toon(0xd8433b), s * 0.78, -0.2, 0.05)); g.add(mesh(box('mvPad', 0.6, 0.16, 0.5, 0.07), toon(0xff8a7a), s * 0.32, -0.1, 0.12)); }
+    g.add(mesh(cyl('mvPole', 0.04, 0.04, 0.7, 8), toon(COLORS.ink), 0.3, 0.3, 0.1));
+    g.add(mesh(cyl('mvShade', 0.16, 0.32, 0.38, 20), toon(0xffc93c), 0.3, 0.78, 0.1));
+  },
   slalom(g) {
     g.add(mesh(sharedGeo('icon-snow', () => new THREE.ConeGeometry(0.9, 1.0, 9)), toon(COLORS.white), 0, -0.45, 0));
     [[-0.45, 0xff5d73], [0.45, 0x4c9bf0]].forEach(([x, c]) => {

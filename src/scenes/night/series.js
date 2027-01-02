@@ -24,6 +24,7 @@ export const BIG = {
   duckhunt: { opts: () => ({ mode: 'A', rules: 'versus' }) },
   football: { team: true, opts: () => ({ length: 90 }) },
   hockey: { team: true, opts: () => ({ length: 90 }) },
+  moving: { team: true, opts: () => ({ length: 90, street: any(['garden', 'canal', 'snow']) }) },
   snowball: { team: true, opts: () => ({ mode: any(['targets', 'koth']), map: any(['meadow', 'creek', 'peaks']), length: 90 }) },
   splash: { team: true, opts: () => ({ island: any(['cookie', 'towers', 'donuts']) }) },
 };

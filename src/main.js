@@ -25,6 +25,7 @@ import { MathScene } from './scenes/math.js';
 import { FootballScene } from './scenes/football.js';
 import { SlalomScene } from './scenes/slalom.js';
 import { HockeyScene } from './scenes/hockey.js';
+import { MovingScene } from './scenes/moving.js';
 import { PartyScene } from './scenes/party.js';
 import { SpaceScene } from './scenes/space.js';
 import { RunnerScene } from './scenes/runner.js';
@@ -71,6 +72,7 @@ export const GAMES = {
   football: { Scene: FootballScene },
   slalom: { Scene: SlalomScene },
   hockey: { Scene: HockeyScene },
+  moving: { Scene: MovingScene },
   party: { Scene: PartyScene },
   space: { Scene: SpaceScene },
   runner: { Scene: RunnerScene },

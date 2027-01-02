@@ -113,6 +113,7 @@ export const GAMES = {
   space: { genre: 'racing', skills: ['steering'] },
   football: { genre: 'sports', skills: ['teamwork', 'steering'] },
   hockey: { genre: 'sports', skills: ['teamwork', 'aiming'] },
+  moving: { genre: 'party', skills: ['teamwork', 'planning'] },
   golf: { genre: 'sports', skills: ['aiming', 'planning'] },
   party: { genre: 'party', skills: ['timing', 'reading'] },
   brawl: { genre: 'party', skills: ['reading', 'timing'] },

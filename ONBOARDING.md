@@ -49,6 +49,7 @@ already), **mixed** (a good start, then too much at once), **all at once** (ever
 | Kart Party | co-op | mixed | steering is automatic-friendly; hop, drift and items arrive together |
 | Mega Ball | co-op | mixed | team pick, then kick, dash and header at once |
 | Ice Hockey | co-op | mixed | grab, shoot (hold), dash-steal and poke at once |
+| Moving Day | co-op | good | one thing at a time over your own head (lift, where to, put it down) until something is home; then throwing and shoving, when there is use for them |
 | Snow Slalom | co-op | mixed | steering is enough at first; tuck, brake, jump and push-off are all on the card |
 | Portal Pals | co-op | mixed | room 1 needs two portals right away; one portal colour first would help |
 | Space Race | co-op | good | steer and boost; the slide is optional |

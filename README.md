@@ -236,6 +236,16 @@ someone close by. The puck bounces off the boards, and you can skate behind the 
 uneven team gets a Goalie Bot that saves about half the hard shots. Match length by vote,
 with golden-goal overtime. Against grumbles it is a cup, as in Mega Ball; the story stage is one match against goalies only.
 
+**Moving Day** (two teams, 2 to 6 players; `src/scenes/moving.js` and `src/scenes/moving/`). Two houses, a street between them, and a removal
+van. What stands on the floor at home when the clock stops is what you have: 1 for small things, 2 for middling ones, 4 for long ones, and 6 for
+the golden bathtub, which comes with half a minute left. B lifts and puts down. Small things go over your head, and A throws them: over a wall, to
+a friend who catches them, or at somebody from the other team. Long things take one person at each end and have to be turned to get through a door;
+one alone drags them slowly, and two who press A together can heave them. With empty hands A is a shove, and whoever is shoved drops what they
+hold. You may take things back out of the neighbours' house. The streets: Garden Street, Canal Street (one bridge; what lands in the water comes
+ashore at whoever has least), and Snow Street (slippery outside). A draw goes on until the next thing is home. Each team has at least two: grumbles
+help, and take the other end of what you drag. Everybody on one team plays three jobs against the Slow Movers, Grumble & Sons, and the Night Movers.
+`carry.js` has the rules without any drawing. Tests: `tests/moving.test.mjs`.
+
 **Snow Slalom** (race, shared camera). Everyone skis down the same steep, rolling hill at once, through red and blue gates: each gate is
 a point, every fifth in a row one more, and a row makes you faster. The course has three parts (`slalom/more.js`): the
 forest with snowmen and ramps; the ice canyon with blue ice you slide on, logs to jump, and penguins on their way across; and the

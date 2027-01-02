@@ -34,7 +34,7 @@ time**: Start (`Esc`) freezes every game.
 | Mattejakt, Bokstavballonger, learning rounds and their master tests | more time to answer; rafts sink slower | – | – | – | – | – |
 | Party rounds: quiz, Spot the Difference | more time | – | – | – | – | – |
 | Party rounds: Count the Critters | – | – | – | – | – | – (now shapes as well as colours) |
-| Other games (Bubble Buddies, Paint Party, Bonk Brawl, Kart, Mega Ball, Slalom, Hide & Seek, Cave, other Party rounds rounds; Dig and Paint by Numbers: hold to toggle) | – | – | – | – | – | pause menu Retry; the games' own (Cave: fresh cave) |
+| Other games (Bubble Buddies, Paint Party, Bonk Brawl, Kart, Mega Ball, Moving Day, Slalom, Hide & Seek, Cave, other Party rounds rounds; Dig and Paint by Numbers: hold to toggle) | – | – | – | – | – | pause menu Retry; the games' own (Cave: fresh cave) |
 
 ## How help is offered
 
